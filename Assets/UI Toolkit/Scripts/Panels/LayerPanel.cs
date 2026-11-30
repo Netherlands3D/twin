@@ -292,14 +292,21 @@ namespace Netherlands3D.UI.Panels
             var newSelection = new List<LayerData>();
             foreach (LayerData layer in treeView.selectedItems.ToList()) //to list makes a copy and avoids a collectionmodified error
             {
-                if (layer.HasSelectedAncestor())
+                if (!layer.HasSelectedAncestor())
                 {
-                    newSelection.Add(layer);
+                    var copy = App.Layers.Copy(layer);
+                    var originals = layer.GetLayerDataTree();
+                    var copies = copy.GetLayerDataTree();
+                    for (var i = 0; i < originals.Count; i++)
+                    {
+                        if (originals[i].IsSelected)
+                        {
+                            //Select the copies of the original selection.
+                            newSelection.Add(copies[i]);
+                        }
+                    }
                 }
-                else
-                {
-                    newSelection.Add(App.Layers.Copy(layer));
-                }
+                
             }
             
             ProjectData.Current.RootLayer.DeselectAllLayers();
