@@ -78,9 +78,17 @@ namespace Netherlands3D.AssetLibrary
             // Register extra catalogs as OGC API catalogs
             // TODO: when we introduce extra types of remote Catalogs - make a service that detects the type of catalog
             // and use the correct object construction
+            //temporary solution to make tyrgron catalog work
             foreach (var extraCatalog in extraCatalogs)
             {
-                Import(await OgcApiCatalog.CreateAsync(extraCatalog));
+                if (TygronCatalog.IsTygronUrl(extraCatalog))
+                {
+                    Import(await TygronCatalog.CreateAsync(extraCatalog));
+                }
+                else
+                {
+                    Import(await OgcApiCatalog.CreateAsync(extraCatalog));
+                }
             }
         }
 
