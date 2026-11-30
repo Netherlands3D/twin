@@ -376,6 +376,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: eu.netherlands3d.twin::Netherlands3D.UI_Toolkit.Scripts.Behaviours.DashboardBehaviour
   configuration: {fileID: 11400000, guid: ef4fdd9a7713bc0458843a4884b6e1c5, type: 2}
   dashboardFunctionality: {fileID: 11400000, guid: a0b242efecc94870933456231b6fca4b, type: 2}
+  minimapConfig: {fileID: 11400000, guid: e6d0b533c91ab9249906b9d224cb6b6f, type: 2}
 --- !u!114 &6000328000754631239
 MonoBehaviour:
   m_ObjectHideFlags: 0
