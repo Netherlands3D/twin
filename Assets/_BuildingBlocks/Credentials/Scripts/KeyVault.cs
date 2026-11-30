@@ -7,7 +7,6 @@ using Netherlands3D.Credentials.StoredAuthorization;
 using KindMen.Uxios;
 using KindMen.Uxios.Errors;
 using KindMen.Uxios.Errors.Http;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using RSG;
 
 namespace Netherlands3D.Credentials
@@ -60,7 +59,7 @@ namespace Netherlands3D.Credentials
         {
             var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
             
-            if (inputUri.IsStoredInProject())
+            if (inputUri.Scheme == "project") //todo reference to uri extentions
             {
                 OnAuthorizationTypeDetermined.Invoke(new Public(domain));
                 return;

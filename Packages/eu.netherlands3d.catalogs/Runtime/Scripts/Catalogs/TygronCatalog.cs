@@ -4,11 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs.CatalogItems;
+using Netherlands3D.Credentials;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.SerializableGisExpressions;
+using UnityEngine.Events;
 
 namespace Netherlands3D.Catalogs.Catalogs
 {
-    public class TygronCatalog : ICatalog
+    public class TygronCatalog : ICatalog, ICredentialHandler
     {
         private readonly string baseUrl;
         private string token;
@@ -99,20 +102,12 @@ namespace Netherlands3D.Catalogs.Catalogs
         /// <summary>
         /// Creates a Tygron catalog asynchronously.
         /// </summary>
-        public static async Task<TygronCatalog> CreateAsync(string url)
+        public static async Task<TygronCatalog> CreateAsync(Uri uri) //todo tygroncatalog as icredentiallistener
         {
+            string url = uri.ToString();
             if (!IsTygronUrl(url))
                 throw new ArgumentException("The provided URL is not a valid Tygron URL.", nameof(url));
-
-            var uri = new Uri(url);
             var catalog = new TygronCatalog(url);
-
-            // Extract token from URL if it is present.
-            var queryParameters = System.Web.HttpUtility.ParseQueryString(uri.Query);
-            var token = queryParameters["token"];
-
-            if (!string.IsNullOrEmpty(token))
-                catalog.SetCredentials(token);
 
             // TODO: Retrieve Tygron session information and populate catalog properties.
             await catalog.InitializeAsync();
@@ -307,5 +302,21 @@ namespace Netherlands3D.Catalogs.Catalogs
         }
 
         #endregion
+
+        public Uri Uri { get; set; }
+        public string UserName { get; set; }
+        public string PasswordOrKeyOrTokenOrCode { get; set; }
+        public UnityEvent<Uri, StoredAuthorization> OnAuthorizationHandled { get; set; }
+        public UnityEvent<Uri, StoredAuthorization> OnAuthorizationUnchanged { get; set; }
+        public StoredAuthorization Authorization { get; }
+        public void ApplyCredentials()
+        {
+            throw new NotImplementedException();
+        }
+
+        public void ClearCredentials()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

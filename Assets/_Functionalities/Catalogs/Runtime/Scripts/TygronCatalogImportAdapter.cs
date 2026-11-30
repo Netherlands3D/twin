@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.DataTypeAdapters;
@@ -24,7 +25,7 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
 
         public async Task<ICatalogItem> Execute(LocalFile localFile)
         {
-            var catalogItem = await TygronCatalog.CreateAsync(localFile.SourceUrl);
+            var catalogItem = await TygronCatalog.CreateAsync(new Uri(localFile.SourceUrl));
 
             assetLibrary.Import(catalogItem);
 

@@ -81,11 +81,11 @@ namespace Netherlands3D.AssetLibrary
             //temporary solution to make tyrgron catalog work
             foreach (var extraCatalog in extraCatalogs)
             {
-                if (TygronCatalog.IsTygronUrl(extraCatalog))
-                {
-                    Import(await TygronCatalog.CreateAsync(extraCatalog));
-                }
-                else
+                // if (TygronCatalog.IsTygronUrl(extraCatalog))
+                // {
+                //     Import(await TygronCatalog.CreateAsync(extraCatalog));
+                // }
+                // else
                 {
                     Import(await OgcApiCatalog.CreateAsync(extraCatalog));
                 }
