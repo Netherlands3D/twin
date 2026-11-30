@@ -88,3 +88,5 @@ crashlytics-build.properties
 
 #Original versions file of the package switcher
 manifest_original_versions.json
+
+/standalone/
