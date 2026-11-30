@@ -1,83 +1,168 @@
+
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+
 using System;
 using System.Runtime.InteropServices;
+using Netherlands3D.Cursor;
 using UnityEngine;
 
-namespace Netherlands3D.Cursor
+public class WindowsCursorUpdater : MonoBehaviour
 {
-    internal class WindowsCursorUpdater : MonoBehaviour
+    private const int GWLP_WNDPROC = -4;
+    private const uint WM_SETCURSOR = 0x0020;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetActiveWindow();
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr SetWindowLongPtr(
+        IntPtr hWnd,
+        int nIndex,
+        IntPtr dwNewLong
+    );
+
+    [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
+    private static extern IntPtr CallWindowProc(
+        IntPtr lpPrevWndFunc,
+        IntPtr hWnd,
+        uint msg,
+        IntPtr wParam,
+        IntPtr lParam
+    );
+
+    [DllImport("kernel32.dll")]
+    private static extern void SetLastError(uint dwErrCode);
+
+    private delegate IntPtr WndProcDelegate(
+        IntPtr hWnd,
+        uint msg,
+        IntPtr wParam,
+        IntPtr lParam
+    );
+
+    private static PointerStyle.Style current = PointerStyle.Style.AUTO;
+
+    private static IntPtr hwnd = IntPtr.Zero;
+    private static IntPtr oldProc = IntPtr.Zero;
+
+    private static WndProcDelegate newProc;
+    private static WindowsCursorUpdater instance;
+
+    private static bool loggedCursorMessage;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Init()
     {
-        private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        if (instance != null)
+            return;
 
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetActiveWindow();
+        GameObject go = new GameObject("WindowsCursorUpdater");
 
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-        private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+        instance = go.AddComponent<WindowsCursorUpdater>();
 
-        [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
-        private static extern IntPtr CallWindowProc(IntPtr lpPrevWndFunc, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        DontDestroyOnLoad(go);
+    }
 
-        private const int GWLP_WNDPROC = -4;
-        private const uint WM_SETCURSOR = 0x0020;
-        private const int HTCLIENT = 1;
+    public static void Set(PointerStyle.Style style)
+    {
+        current = style;
 
-        private static PointerStyle.Style current = PointerStyle.Style.AUTO;
-        private static IntPtr hwnd = IntPtr.Zero;
-        private static IntPtr oldProc = IntPtr.Zero;
-        private static WndProcDelegate newProc; // keep a reference so it is not garbage collected
+        WindowsCursor.ApplyNative(style);
+    }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Init()
+    private void Update()
+    {
+        if (hwnd == IntPtr.Zero)
         {
-#if !UNITY_EDITOR
-            var go = new GameObject("WindowsCursorUpdater");
-            DontDestroyOnLoad(go);
-            go.AddComponent<WindowsCursorUpdater>();
-#endif
+            InstallHook();
+        }
+    }
+
+    private void InstallHook()
+    {
+        IntPtr window = GetActiveWindow();
+
+        if (window == IntPtr.Zero)
+            return;
+
+        newProc = WndProcMethod;
+
+        IntPtr newProcPtr = Marshal.GetFunctionPointerForDelegate(newProc);
+
+        SetLastError(0);
+
+        IntPtr previousProc = SetWindowLongPtr(
+            window,
+            GWLP_WNDPROC,
+            newProcPtr
+        );
+
+        if (previousProc == IntPtr.Zero)
+        {
+            int error = Marshal.GetLastWin32Error();
+
+            Debug.LogError(
+                "WindowsCursorUpdater: Failed to install hook. Error: " + error
+            );
+
+            return;
         }
 
-        public static void Set(PointerStyle.Style style)
+        hwnd = window;
+        oldProc = previousProc;
+
+        Debug.LogError(
+            "WindowsCursorUpdater: Hook installed. HWND: " + hwnd
+        );
+    }
+
+    
+    private static IntPtr WndProcMethod(
+        IntPtr hWnd,
+        uint msg,
+        IntPtr wParam,
+        IntPtr lParam)
+    {
+        IntPtr result = CallWindowProc(
+            oldProc,
+            hWnd,
+            msg,
+            wParam,
+            lParam
+        );
+
+        if (current != PointerStyle.Style.AUTO &&
+            (msg == WM_SETCURSOR || msg == 0x0200))
         {
-            current = style;
+            WindowsCursor.ApplyNative(current);
         }
 
-        private void Update()
+        return result;
+    }
+
+
+    private void OnDestroy()
+    {
+        if (hwnd != IntPtr.Zero && oldProc != IntPtr.Zero)
         {
-            // The window may not exist yet in the first frame, so keep trying until we have it
-            if (hwnd != IntPtr.Zero) return;
-
-            hwnd = GetActiveWindow();
-            if (hwnd == IntPtr.Zero) return;
-
-            newProc = WndProc;
-            oldProc = SetWindowLongPtr(hwnd, GWLP_WNDPROC, Marshal.GetFunctionPointerForDelegate(newProc));
+            SetWindowLongPtr(
+                hwnd,
+                GWLP_WNDPROC,
+                oldProc
+            );
         }
 
-        private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
-        {
-            if (msg == WM_SETCURSOR && current != PointerStyle.Style.AUTO)
-            {
-                int hitTest = (int)(lParam.ToInt64() & 0xFFFF);
-                if (hitTest == HTCLIENT)
-                {
-                    WindowsCursor.ApplyNative(current);
-                    return (IntPtr)1; // we handled it, Unity does not get to change it
-                }
-            }
+        hwnd = IntPtr.Zero;
+        oldProc = IntPtr.Zero;
+        newProc = null;
 
-            return CallWindowProc(oldProc, hWnd, msg, wParam, lParam);
-        }
+        loggedCursorMessage = false;
 
-        private void OnDestroy()
+        if (instance == this)
         {
-            if (hwnd != IntPtr.Zero && oldProc != IntPtr.Zero)
-            {
-                SetWindowLongPtr(hwnd, GWLP_WNDPROC, oldProc);
-                hwnd = IntPtr.Zero;
-                oldProc = IntPtr.Zero;
-            }
+            instance = null;
         }
     }
 }
+
 #endif
