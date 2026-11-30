@@ -49,7 +49,7 @@ namespace Netherlands3D.Catalogs.Catalogs
             if (!uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            return uri.AbsolutePath.Equals("/web/wms", StringComparison.OrdinalIgnoreCase) || uri.AbsolutePath.Equals("/api/session/wfs", StringComparison.OrdinalIgnoreCase);
+            return uri.AbsolutePath.Equals("/api/session/", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
