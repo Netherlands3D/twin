@@ -15,29 +15,34 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
     [RequireComponent(typeof(AppRootBehaviour))]
     public class DashboardBehaviour : MonoBehaviour
     {
+        private const string DashboardOpenClass = "app--dashboard-open";
+
         [SerializeField] private Configuration configuration;
         [SerializeField] private Functionality dashboardFunctionality;
 
         private InputService input;
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
+        private VisualElement appContainer;
         private ToolbarNavigation toolbarNavigation;
         private Button closeButton;
-        private VisualElement previousFocus;
+        private bool initialized;
         private bool isOpen;
 
         private void Start()
         {
             appRoot = GetComponent<AppRootBehaviour>();
+            appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = appRoot.Root.Q<Button>("CloseDashboard");
             input = ServiceLocator.GetService<InputService>();
+            initialized = true;
             Subscribe();
         }
 
         private void OnEnable()
         {
-            if (input != null)
+            if (initialized)
                 Subscribe();
         }
 
@@ -54,18 +59,13 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
         private void OnDisable()
         {
-            if (toggleDashboardAction != null)
-            {
-                toggleDashboardAction.performed -= OnToggleDashboard;
-                toggleDashboardAction = null;
-            }
+            if (!initialized || toggleDashboardAction == null) return;
 
-            if (toolbarNavigation != null)
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
-            if (closeButton != null)
-                closeButton.clicked -= CloseDashboard;
-            if (dashboardFunctionality != null)
-                dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+            toggleDashboardAction.performed -= OnToggleDashboard;
+            toggleDashboardAction = null;
+            toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+            closeButton.clicked -= CloseDashboard;
+            dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard();
         }
 
@@ -80,15 +80,9 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         {
             if (!isActiveAndEnabled || !dashboardFunctionality.IsEnabled || isOpen) return;
 
-            previousFocus = appRoot.Root.focusController?.focusedElement as VisualElement;
             isOpen = true;
+            appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetDashboardVisible(true);
-            // Move focus after the dashboard has become visible.
-            closeButton.schedule.Execute(() =>
-            {
-                if (isOpen)
-                    closeButton.Focus();
-            });
         }
 
         private void CloseDashboard()
@@ -96,17 +90,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             if (!isOpen) return;
 
             isOpen = false;
+            appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetDashboardVisible(false);
-            var elementToFocus = previousFocus;
-            previousFocus = null;
-            if (elementToFocus?.panel == null) return;
-
-            // Restore focus after the viewer has become visible again.
-            appRoot.Root.schedule.Execute(() =>
-            {
-                if (!isOpen && elementToFocus.panel == appRoot.Root.panel)
-                    elementToFocus.Focus();
-            });
         }
     }
 }
