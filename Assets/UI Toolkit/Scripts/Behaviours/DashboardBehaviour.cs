@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Netherlands3D.Coordinates;
+using Netherlands3D.Minimap;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Cameras;
 using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.DataSets;
 using Netherlands3D.Twin.Functionalities;
+using Netherlands3D.Twin.FloatingOrigin;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.Panels;
@@ -29,6 +32,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
         [SerializeField] private Configuration configuration;
         [SerializeField] private Functionality dashboardFunctionality;
+        [SerializeField] private MinimapConfig minimapConfig;
 
         private InputService input;
         private InputAction toggleDashboardAction;
@@ -51,6 +55,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         private VisualElement dashboardVignette;
         private VisualElement dashboardMapArea;
         private MapViewport dashboardMinimap;
+        private CameraService cameraService;
+        private bool minimapInitialized;
         private VisualElement dashboardBottomSection;
         private VisualElement dashboardBottomInfo;
         private VisualElement dashboardBottomTools;
@@ -78,6 +84,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             // The NL3D dropdown's text style is available after its UXML has been deserialized.
             mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
+            cameraService = ServiceLocator.GetService<CameraService>();
             Subscribe();
         }
 
@@ -107,6 +114,10 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             mapColorPanel.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardBottomInfo.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardBottomTools.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap.RegisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap.CoordinateMoveRequested.AddListener(MoveCameraToMinimapCoordinate);
+            cameraService.OnPositionChanged.AddListener(OnMinimapCameraPositionChanged);
+            cameraService.OnSwitchCamera.AddListener(OnMinimapCameraChanged);
             ObjectBinding = new DashboardObjectBinding(Netherlands3D.Twin.App.Layers, ProjectDataHandler.Instance, dashboardFunctionality);
             mapStyling = new DashboardMapStyling(ObjectBinding);
             ObjectBinding.Changed += OnMapDataChanged;
@@ -123,6 +134,13 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardBottomInfo?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardBottomTools?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap?.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap?.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
+            if (cameraService != null)
+            {
+                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
+                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
+            }
             mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
             paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             mapStyling?.Dispose();
@@ -143,7 +161,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
                 closeButton.clicked -= CloseDashboard;
             if (dashboardFunctionality != null)
                 dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
-            CloseDashboard();
+            CloseDashboard(synchronizePerspective: false);
         }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
@@ -228,6 +246,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             SynchronizePerspective(dashboardOverlay.Q<ToolbarNavigation>());
             MoveViewportEdges();
             appRoot.SetDashboardVisible(true);
+            RefreshDashboardMinimap();
             dashboardOverlay.StartDataBinding();
             RefreshMapColors();
             // Move focus after the dashboard has become visible.
@@ -274,6 +293,48 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-legend", width < legendWidth || height < legendHeight);
         }
 
+        private void OnMinimapGeometryChanged(GeometryChangedEvent evt)
+        {
+            // WMTSPanel preserves the current map center during ordinary size changes.
+            if (!minimapInitialized || !(evt.oldRect.width > 0) || !(evt.oldRect.height > 0))
+                RefreshDashboardMinimap();
+        }
+
+        private void OnMinimapCameraChanged(Camera camera) => RefreshDashboardMinimap();
+
+        private void RefreshDashboardMinimap()
+        {
+            if (!isOpen || dashboardMinimap.resolvedStyle.display == DisplayStyle.None || !(dashboardMinimap.layout.width > 0) || !(dashboardMinimap.layout.height > 0))
+                return;
+
+            if (!minimapInitialized)
+            {
+                dashboardMinimap.Initialize(minimapConfig);
+                minimapInitialized = true;
+            }
+
+            OnMinimapCameraPositionChanged(cameraService.ActiveCamera.transform.position);
+        }
+
+        private void OnMinimapCameraPositionChanged(Vector3 position)
+        {
+            if (!isOpen || !minimapInitialized || dashboardMinimap.resolvedStyle.display == DisplayStyle.None)
+                return;
+
+            dashboardMinimap.SetLocation(new Coordinate(position).Convert(CoordinateSystem.RDNAP));
+        }
+
+        private void MoveCameraToMinimapCoordinate(Coordinate coordinate)
+        {
+            if (!isOpen || !coordinate.IsValid()) return;
+
+            var activeCamera = cameraService.ActiveCamera;
+            var destination = coordinate.Convert(CoordinateSystem.RDNAP);
+            destination.height = activeCamera.transform.position.y;
+            if (activeCamera.TryGetComponent<WorldTransform>(out var worldTransform))
+                worldTransform.MoveToCoordinate(destination);
+        }
+
         private void MoveViewportEdges()
         {
             viewportEdgeAnchor = appRoot.Root.parent;
@@ -297,13 +358,16 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             viewportEdgeAnchor = null;
         }
 
-        private void CloseDashboard()
+        private void CloseDashboard() => CloseDashboard(synchronizePerspective: true);
+
+        private void CloseDashboard(bool synchronizePerspective)
         {
             if (!isOpen) return;
 
             isOpen = false;
             RestoreViewportEdges();
-            SynchronizePerspective(toolbarNavigation);
+            if (synchronizePerspective)
+                SynchronizePerspective(toolbarNavigation);
             appRoot.SetDashboardVisible(false);
             dashboardOverlay.StopDataBinding();
             RefreshMapColors();
