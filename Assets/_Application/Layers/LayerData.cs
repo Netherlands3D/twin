@@ -144,7 +144,6 @@ namespace Netherlands3D.Twin.Layers
 
                 return layerProperties;
             }
-            set => layerProperties = value;
         }
 
         [JsonIgnore]
@@ -267,7 +266,7 @@ namespace Netherlands3D.Twin.Layers
             copy.activeSelf = activeSelf;
             copy.color = color;
             copy.IsExpanded = IsExpanded;
-            copy.LayerProperties = LayerProperties.Select(lp => lp.Clone()).ToList();
+            copy.layerProperties = LayerProperties.Select(lp => lp.Clone()).ToList();
 
             foreach (var child in children)
             {
