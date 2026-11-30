@@ -63,6 +63,7 @@ namespace Netherlands3D.Twin.Projects
 
         private string lastSavePath;
         private Functionality dashboarding;
+        private DashboardProjectSaveController dashboardProjectSaveController;
 
         public static ProjectDataHandler Instance
         {
@@ -126,6 +127,8 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnDisable()
         {
+            dashboardProjectSaveController?.Dispose();
+            dashboardProjectSaveController = null;
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
             
             ToolService tools = ServiceLocator.GetService<ToolService>();
@@ -156,7 +159,16 @@ namespace Netherlands3D.Twin.Projects
 
         public void SaveProject()
         {
-            SaveAsFile();
+            if (Configurator.IsDashboardingEnabled)
+            {
+                dashboardProjectSaveController ??= new DashboardProjectSaveController(this, DefaultFileName, ProjectFileExtension);
+                dashboardProjectSaveController.Show();
+            }
+            else
+            {
+                SaveAsFile();
+            }
+
             ToolService tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
         }
@@ -349,6 +361,21 @@ namespace Netherlands3D.Twin.Projects
             SaveFile(lastSavePath);
         }
 
+        internal void WriteProjectContents(ZipOutputStream outputStream)
+        {
+            var previousStream = zipOutputStream;
+            zipOutputStream = outputStream;
+            try
+            {
+                WriteProjectToZip(ProjectData.Current, outputStream);
+                WriteProjectAssetsToZipfile(ProjectData.Current, outputStream);
+            }
+            finally
+            {
+                zipOutputStream = previousStream;
+            }
+        }
+
         private void WriteProjectAssetsToZipfile(ProjectData projectData, ZipOutputStream zipOutputStream)
         {
             var projectAssets = projectData
@@ -366,7 +393,7 @@ namespace Netherlands3D.Twin.Projects
             var relativePath = layerAsset.Uri.LocalPath.TrimStart('\\', '/');
             var absolutePath = Path.Combine(Application.persistentDataPath, relativePath);
             
-            var entry = new ZipEntry(relativePath);
+            var entry = CreateZipEntry(relativePath, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
             byte[] fileBytes = File.ReadAllBytes(absolutePath);
             zipOutputStream.Write(fileBytes, 0, fileBytes.Length);
@@ -375,10 +402,18 @@ namespace Netherlands3D.Twin.Projects
         private void WriteProjectToZip(ProjectData projectData, ZipOutputStream zipOutputStream)
         {
             var jsonProject = JsonConvert.SerializeObject(projectData, serializerSettings);
-            var entry = new ZipEntry(ProjectJsonFileNameInZip);
+            var entry = CreateZipEntry(ProjectJsonFileNameInZip, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
             byte[] jsonBytes = System.Text.Encoding.UTF8.GetBytes(jsonProject.ToString());
             zipOutputStream.Write(jsonBytes, 0, jsonBytes.Length);
+        }
+
+        private static ZipEntry CreateZipEntry(string name, ZipOutputStream outputStream)
+        {
+            return new ZipEntry(name)
+            {
+                AESKeySize = string.IsNullOrEmpty(outputStream.Password) ? 0 : 256
+            };
         }
 
         private void SaveFile(string lastSavePath)
@@ -426,7 +461,7 @@ namespace Netherlands3D.Twin.Projects
 
             byte[] buffer = new byte[4096];
             var randomFileTag = DateTime.Now.ToString("yyyyMMddHHmmss");
-            ZipEntry entry = new ZipEntry(randomFileTag + "_" + fileName);
+            ZipEntry entry = CreateZipEntry(randomFileTag + "_" + fileName, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
 
             using FileStream fs = File.OpenRead(persistentDataPath);
@@ -442,6 +477,16 @@ namespace Netherlands3D.Twin.Projects
         public void DownloadedProject()
         {
             Debug.Log("Downloading project file succeeded");
+        }
+
+        public void DashboardProjectDownloadCompleted(string requestId)
+        {
+            dashboardProjectSaveController?.CompleteDownload(requestId, true);
+        }
+
+        public void DashboardProjectDownloadFailed(string requestId)
+        {
+            dashboardProjectSaveController?.CompleteDownload(requestId, false);
         }
     }
 }

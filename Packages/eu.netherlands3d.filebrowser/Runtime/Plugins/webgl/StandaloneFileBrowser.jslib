@@ -271,46 +271,100 @@ SetFileImporterCallbackObject: function (objectNamePtr) {
         }
     },
 
-    DownloadFromIndexedDB: function (filePath, callbackObject, callbackMethod) {
-        var fileNameString = UTF8ToString(filePath);
-        var callbackObjectString = UTF8ToString(callbackObject);
-        var callbackMethodString = UTF8ToString(callbackMethod);
-
-        console.log("Set callback object to " + callbackObjectString);
-        console.log("Set callback method to " + callbackMethodString);
-
+    $DownloadIndexedDBFile: function (filename, onSuccess, onError) {
+        var connection = null;
+        var finished = false;
+        function finish(error) {
+            if (finished) return;
+            finished = true;
+            if (connection) connection.close();
+            if (error) onError(error);
+            else onSuccess();
+        }
         var dbConnectionRequest = window.indexedDB.open("/idbfs", window.dbVersion);
         dbConnectionRequest.onsuccess = function () {
-            console.log("Connected to database");
-            window.databaseConnection = dbConnectionRequest.result;
+            connection = dbConnectionRequest.result;
+            if (finished) { connection.close(); return; }
+            try {
+                var transaction = connection.transaction(["FILE_DATA"], "readonly");
+                var dbRequest = transaction.objectStore("FILE_DATA").get(window.databaseName + "/" + filename);
+                transaction.onabort = function () { finish("read"); };
+                dbRequest.onerror = function () { finish("read"); };
+                dbRequest.onsuccess = function (e) {
+                    if (finished) return;
+                    var url = null;
+                    var link = null;
+                    try {
+                        if (!e.target.result) { finish("read"); return; }
+                        var blob = new Blob([e.target.result.contents], {type: 'application/octetstream'});
+                        url = window.URL.createObjectURL(blob);
+                        link = document.createElement("a");
+                        link.href = url;
+                        link.setAttribute("download", filename.replace(/^.*[\\\/]/, ''));
+                        document.body.appendChild(link);
+                        link.click();
+                        window.setTimeout(function () {
+                            window.URL.revokeObjectURL(url);
+                            link.remove();
+                            finish(null);
+                        }, 0);
+                    } catch (error) {
+                        if (url) window.URL.revokeObjectURL(url);
+                        if (link) link.remove();
+                        finish("download");
+                    }
+                };
+            } catch (error) {
+                finish("read");
+            }
+        };
+        dbConnectionRequest.onblocked = function () { finish("database"); };
+        dbConnectionRequest.onerror = function () { finish("database"); };
+    },
 
-            var transaction = window.databaseConnection.transaction(["FILE_DATA"], "readonly");
-            var indexedFilePath = window.databaseName + "/" + fileNameString;
-            console.log("Downloading from IndexedDB file: " + indexedFilePath);
+    DownloadFromIndexedDB__deps: ['$DownloadIndexedDBFile'],
+    DownloadFromIndexedDB: function (filePath, callbackObject, callbackMethod) {
+        var filename = UTF8ToString(filePath);
+        var target = UTF8ToString(callbackObject);
+        var method = UTF8ToString(callbackMethod);
+        DownloadIndexedDBFile(filename, function () {
+            SendMessage(target, method, filename);
+        }, function (error) {
+            if (error === "database") alert("Kan geen verbinding maken met de indexedDatabase");
+        });
+    },
 
-            var dbRequest = transaction.objectStore("FILE_DATA").get(indexedFilePath);
-            dbRequest.onsuccess = function (e) {
-                var blob = new Blob([e.target.result.contents], {type: 'application/octetstream'});
-                var url = window.URL.createObjectURL(blob);
-                var onlyFileName = fileNameString.replace(/^.*[\\\/]/, '');
-                const a = document.createElement("a");
-                a.href = url;
-                a.setAttribute("download", onlyFileName);
-                document.body.appendChild(a);
-                a.click();
-                window.setTimeout(function () {
-                    window.URL.revokeObjectURL(url);
-                    document.body.removeChild(a);
-                    SendMessage(callbackObjectString, callbackMethodString, fileNameString);
-                }, 0);
-                window.databaseConnection.close();
-            };
-            dbRequest.onerror = function () {
-                window.databaseConnection.close();
-            };
+    DownloadFilesFromIndexedDB__deps: ['$DownloadIndexedDBFile'],
+    DownloadFilesFromIndexedDB: function (filenames, callbackObject, completedMethod, failedMethod, requestId) {
+        var target = UTF8ToString(callbackObject);
+        var completed = UTF8ToString(completedMethod);
+        var failed = UTF8ToString(failedMethod);
+        var id = UTF8ToString(requestId);
+        var files;
+        var index = 0;
+        var finished = false;
+        function finish(succeeded) {
+            if (finished) return;
+            finished = true;
+            SendMessage(target, succeeded ? completed : failed, id);
         }
-        dbConnectionRequest.onerror = function () {
-            alert("Kan geen verbinding maken met de indexedDatabase");
+        function next() {
+            if (finished) return;
+            if (index === files.length) { finish(true); return; }
+            try {
+                DownloadIndexedDBFile(files[index++], next, function () { finish(false); });
+            } catch (error) {
+                finish(false);
+            }
+        }
+        try {
+            files = JSON.parse(UTF8ToString(filenames));
+            FS.syncfs(false, function (error) {
+                if (error) finish(false);
+                else next();
+            });
+        } catch (error) {
+            finish(false);
         }
     },
 

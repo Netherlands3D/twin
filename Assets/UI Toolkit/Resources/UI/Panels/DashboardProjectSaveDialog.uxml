@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:nl3d="Netherlands3D.UI.Components" editor-extension-mode="False" class="dashboard-project-save-overlay">
+    <ui:VisualElement class="dashboard-project-save-dialog text-base">
+        <nl3d:Header icon="Save" text="Project opslaan" />
+        <ui:VisualElement name="Divider" class="panel-divider" />
+        <nl3d:CheckboxToggle name="ProtectProject" LabelText="Beveiligen met een wachtwoord" value="false" class="dashboard-project-save-dialog__option" />
+        <ui:VisualElement name="PasswordFields" class="dashboard-project-save-dialog__password-fields hidden">
+            <ui:VisualElement class="dashboard-project-save-dialog__password-row">
+                <ui:Label text="Wachtwoord" class="text-header" />
+                <nl3d:TextField name="Password" label="Wachtwoord" password="true" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ConfirmationRow" class="dashboard-project-save-dialog__password-row">
+                <ui:Label text="Herhaal het wachtwoord" class="text-header" />
+                <nl3d:TextField name="ConfirmPassword" label="Herhaal het wachtwoord" password="true" />
+            </ui:VisualElement>
+            <nl3d:TextCallOut text="&lt;b&gt;Hiermee sla je twee versies op:&lt;/b&gt; een beveiligde versie om te delen en een versie zonder wachtwoord om verder te bewerken." class="dashboard-project-save-dialog__message" />
+        </ui:VisualElement>
+        <nl3d:TextCallOut name="OverwriteWarning" text="Er bestaan al projectbestanden met deze naam. Wil je deze vervangen?" class="dashboard-project-save-dialog__message hidden" />
+        <ui:Label name="Error" class="dashboard-project-save-dialog__error hidden" />
+        <ui:VisualElement class="dashboard-project-save-dialog__buttons">
+            <nl3d:Button name="Cancel" LabelText="Annuleren" button-style="Normal" />
+            <nl3d:Button name="Save" LabelText="Opslaan" button-style="Normal" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
