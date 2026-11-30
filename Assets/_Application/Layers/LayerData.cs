@@ -262,6 +262,7 @@ namespace Netherlands3D.Twin.Layers
         public LayerData Clone()
         {
             var copy = new LayerData(name);
+            copy.IsNew = false;
             copy.prefabId = prefabId;
             copy.activeSelf = activeSelf;
             copy.color = color;
