@@ -15,7 +15,7 @@ namespace Netherlands3D.Timeline
         protected TimelineStatusStylingLayerPropertyData timelineStatusStylingLayerPropertyData;
         protected TimelineLegendBehaviour timelineLegendBehaviour;
         
-        private TimeService timeService;
+        protected TimeService timeService;
 
         protected virtual void Awake()
         {
