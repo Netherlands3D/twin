@@ -25,6 +25,7 @@
         <ui:VisualElement name="HudMain" picking-mode="Ignore" class="dashboard-hud__main">
             <nl3d:DashboardHeader name="DashboardHeader"/>
             <ui:VisualElement name="DashboardMapArea" picking-mode="Ignore" class="dashboard-hud__map-area">
+                <ui:VisualElement name="DashboardVignette" picking-mode="Ignore" class="dashboard-hud__vignette"/>
                 <ui:VisualElement name="DashboardMapColors" class="dashboard-map-layers dashboard-theme">
                     <nl3d:ContentContainer text="Kaartkleuren" container-style="Normal" expanded="true" show-divider="true" class="dashboard-map-layers__container">
                         <ui:Label name="MapColorEmpty" text="Geen gegevens beschikbaar"/>
@@ -34,6 +35,15 @@
                             <ui:VisualElement name="ColorLegend" class="dashboard-map-layers__legend"/>
                         </ui:VisualElement>
                     </nl3d:ContentContainer>
+                </ui:VisualElement>
+                <ui:VisualElement name="DashboardBottomSection" picking-mode="Ignore" class="dashboard-hud__bottom-section">
+                    <ui:VisualElement picking-mode="Ignore" class="dashboard-hud__bottom-info">
+                        <nl3d:Footer/>
+                    </ui:VisualElement>
+                    <ui:VisualElement picking-mode="Ignore" class="dashboard-hud__bottom-tools">
+                        <nl3d:ToolbarNavigation/>
+                    </ui:VisualElement>
+                    <nl3d:MapViewport name="DashboardMinimap" bottom-left="0, 300000" top-right="280000, 620000" layer-start-index="3" resize-on-hover="true" class="map-viewport--fixed-size"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="PhaseChangesPanel" class="dashboard-hud__phase-changes hidden">
