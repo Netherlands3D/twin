@@ -2,6 +2,7 @@
     <ui:VisualElement class="dashboard-project-save-dialog text-base">
         <nl3d:Header icon="Save" text="Project opslaan" />
         <ui:VisualElement name="Divider" class="panel-divider" />
+        <nl3d:TextCallOut name="OpenMessage" text="Dit project is beveiligd. Vul het wachtwoord in om het te openen." class="dashboard-project-save-dialog__open-message hidden" />
         <nl3d:CheckboxToggle name="ProtectProject" LabelText="Beveiligen met een wachtwoord" value="false" class="dashboard-project-save-dialog__option" />
         <ui:VisualElement name="PasswordFields" class="dashboard-project-save-dialog__password-fields hidden">
             <ui:VisualElement class="dashboard-project-save-dialog__password-row">
@@ -12,7 +13,7 @@
                 <ui:Label text="Herhaal het wachtwoord" class="text-header" />
                 <nl3d:TextField name="ConfirmPassword" label="Herhaal het wachtwoord" password="true" />
             </ui:VisualElement>
-            <nl3d:TextCallOut text="&lt;b&gt;Hiermee sla je twee versies op:&lt;/b&gt; een beveiligde versie om te delen en een versie zonder wachtwoord om verder te bewerken." class="dashboard-project-save-dialog__message" />
+            <nl3d:TextCallOut name="SaveMessage" text="&lt;b&gt;Hiermee sla je twee versies op:&lt;/b&gt; een beveiligde versie om te delen en een versie zonder wachtwoord om verder te bewerken." class="dashboard-project-save-dialog__message" />
         </ui:VisualElement>
         <nl3d:TextCallOut name="OverwriteWarning" text="Er bestaan al projectbestanden met deze naam. Wil je deze vervangen?" class="dashboard-project-save-dialog__message hidden" />
         <ui:Label name="Error" class="dashboard-project-save-dialog__error hidden" />

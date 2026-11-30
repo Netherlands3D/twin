@@ -64,6 +64,7 @@ namespace Netherlands3D.Twin.Projects
         private string lastSavePath;
         private Functionality dashboarding;
         private DashboardProjectSaveController dashboardProjectSaveController;
+        private DashboardProjectLoadController dashboardProjectLoadController;
 
         public static ProjectDataHandler Instance
         {
@@ -127,6 +128,8 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnDisable()
         {
+            dashboardProjectLoadController?.Dispose();
+            dashboardProjectLoadController = null;
             dashboardProjectSaveController?.Dispose();
             dashboardProjectSaveController = null;
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
@@ -159,6 +162,7 @@ namespace Netherlands3D.Twin.Projects
 
         public void SaveProject()
         {
+            dashboardProjectLoadController?.Cancel();
             if (Configurator.IsDashboardingEnabled)
             {
                 dashboardProjectSaveController ??= new DashboardProjectSaveController(this, DefaultFileName, ProjectFileExtension);
@@ -190,49 +194,94 @@ namespace Netherlands3D.Twin.Projects
 
         public ProjectData LoadFromFile(string filePath)
         {
+            return LoadFromFile(filePath, false);
+        }
+
+        internal ProjectData LoadLocalFile(string filePath)
+        {
+            return LoadFromFile(filePath, true);
+        }
+
+        private ProjectData LoadFromFile(string filePath, bool allowPasswordPrompt)
+        {
             OnLoadStarted.Invoke();
 
             if (filePath.ToLower().EndsWith(".nl3d"))
             {
                 Debug.Log("loading nl3d file: " + filePath);
-                App.Layers.Remove(ProjectData.Current.RootLayer);
-                ProjectData.Current.ClearFunctionalityData();
-            
-                Resources.UnloadUnusedAssets();
-
-                // Open the zip file
-                using FileStream fs = File.OpenRead(filePath);
-
-                //Extract specific project.json from zip using CsharpLib
-                using ZipFile zf = new(fs);
-
-                foreach (ZipEntry zipEntry in zf)
+                ZipFile archive;
+                try
                 {
-                    // TODO: this does not yet support directories
-                    if (!zipEntry.IsFile) continue;
-
-                    using Stream zipStream = zf.GetInputStream(zipEntry);
-                    if (zipEntry.Name == ProjectJsonFileNameInZip)
-                    {
-                        using StreamReader sr = new(zipStream);
-                        string json = sr.ReadToEnd();
-
-                        LoadJSON(json);
-                        continue;
-                    }
-                
-                    string fullZipToPath = Path.Combine(Application.persistentDataPath, zipEntry.Name);
-                    using FileStream streamWriter = File.Create(fullZipToPath);
-                    zipStream.CopyTo(streamWriter);
+                    archive = new ZipFile(filePath);
                 }
-                var project = ProjectData.Current;
-                UpdateCsvAssets(project, zf);
-                OnLoadCompleted.Invoke(project);
-                return project;
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ZipException)
+                {
+                    Debug.LogWarning($"Project archive could not be opened ({exception.GetType().Name}).");
+                    App.Snackbar.DisplayError("Dit projectbestand kan niet worden geopend. Controleer of het een geldig NL3D-project is.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                using ZipFile zf = archive;
+                var projectEntry = zf.GetEntry(ProjectJsonFileNameInZip);
+                if (projectEntry == null || !projectEntry.IsFile)
+                {
+                    App.Snackbar.DisplayError("Dit projectbestand bevat geen project.json en kan niet worden geopend.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                if (projectEntry.IsCrypted)
+                {
+                    if (allowPasswordPrompt && Configurator.IsDashboardingEnabled)
+                    {
+                        dashboardProjectLoadController ??= new DashboardProjectLoadController(this, ProjectJsonFileNameInZip);
+                        dashboardProjectLoadController.Show(filePath);
+                        return null;
+                    }
+
+                    App.Snackbar.DisplayError("Dit project is beveiligd met een wachtwoord en kan hier niet worden geopend.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                return LoadProjectArchive(zf);
             }
 
             OnLoadFailed.Invoke();
             return null;
+        }
+
+        internal ProjectData LoadProjectArchive(ZipFile zf)
+        {
+            App.Layers.Remove(ProjectData.Current.RootLayer);
+            ProjectData.Current.ClearFunctionalityData();
+
+            Resources.UnloadUnusedAssets();
+
+            foreach (ZipEntry zipEntry in zf)
+            {
+                // TODO: this does not yet support directories
+                if (!zipEntry.IsFile) continue;
+
+                using Stream zipStream = zf.GetInputStream(zipEntry);
+                if (zipEntry.Name == ProjectJsonFileNameInZip)
+                {
+                    using StreamReader sr = new(zipStream);
+                    string json = sr.ReadToEnd();
+
+                    LoadJSON(json);
+                    continue;
+                }
+
+                string fullZipToPath = Path.Combine(Application.persistentDataPath, zipEntry.Name);
+                using FileStream streamWriter = File.Create(fullZipToPath);
+                zipStream.CopyTo(streamWriter);
+            }
+            var project = ProjectData.Current;
+            UpdateCsvAssets(project, zf);
+            OnLoadCompleted.Invoke(project);
+            return project;
         }
 
         private void OnDashboardingChanged()

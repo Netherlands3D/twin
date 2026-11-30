@@ -27,6 +27,10 @@
     margin-top: 0;
 }
 
+.dashboard-project-save-dialog__open-message {
+    margin-bottom: var(--spacing-3);
+}
+
 .dashboard-project-save-dialog > #ProtectProject {
     margin-top: 0;
 }
