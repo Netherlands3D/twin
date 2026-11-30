@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using CsvHelper;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin.DataSets;
@@ -15,10 +16,16 @@ namespace Netherlands3D.Twin.DataTypeAdapters
     {
         public bool Supports(LocalFile localFile)
         {
+            if (DashboardXlsx.IsWorkbook(localFile.LocalFilePath))
+                return true;
+
+            if (!string.Equals(Path.GetExtension(localFile.LocalFilePath), ".csv", StringComparison.OrdinalIgnoreCase))
+                return false;
+
             try
             {
                 using var reader = File.OpenText(localFile.LocalFilePath);
-                return DashboardCsv.HasDashboardColumns(reader);
+                return !DashboardCsv.HasBuildingColorColumns(reader);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException)
             {
@@ -28,31 +35,35 @@ namespace Netherlands3D.Twin.DataTypeAdapters
 
         public LayerPresetArgs Execute(LocalFile localFile)
         {
-            if (!FileTypeAdapter.CanImportCsv())
+            var workbook = DashboardXlsx.IsWorkbook(localFile.LocalFilePath);
+            var format = workbook ? "XLSX" : "CSV";
+            if (!FileTypeAdapter.CanImportCsv(format))
                 return null;
 
             DashboardData data;
             try
             {
-                using var reader = File.OpenText(localFile.LocalFilePath);
-                data = DashboardCsv.Read(reader);
+                data = DashboardCsv.ReadFile(localFile.LocalFilePath);
+            }
+            catch (DashboardImportFormatException exception)
+            {
+                App.Snackbar.DisplayError($"Dit {format}-bestand kan niet worden ingeladen. {exception.Message}");
+                return null;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException or FormatException)
             {
-                App.Snackbar.DisplayError("Dit CSV-bestand kan niet worden ingeladen. Controleer de kolommen en het bestandsformaat.");
+                App.Snackbar.DisplayError($"Dit {format}-bestand kan niet worden ingeladen. Controleer het bestandsformaat.");
                 return null;
             }
 
             if (data.Housing.Count == 0 && data.NonHousing.Count == 0 && data.ProgramChanges.Count == 0)
             {
-                App.Snackbar.DisplayError("Dit CSV-bestand bevat geen bruikbare gegevens." + GetSkippedLinesMessage(data));
+                App.Snackbar.DisplayError($"Dit {format}-bestand bevat geen bruikbare gegevens." + GetSkippedLinesMessage(data));
                 return null;
             }
 
             if (data.SkippedRowCount > 0)
-            {
-                App.Snackbar.DisplayError("Het CSV-bestand is ingeladen." + GetSkippedLinesMessage(data));
-            }
+                App.Snackbar.DisplayError($"Het {format}-bestand is ingeladen met overgeslagen rijen." + GetSkippedLinesMessage(data));
 
             var source = AssetUriFactory.ConvertLocalFileToAssetUri(localFile);
             var preset = new DashboardCsvPreset.Args(localFile.FileName, new DashboardCsvPropertyData(source, data));
@@ -75,12 +86,10 @@ namespace Netherlands3D.Twin.DataTypeAdapters
 
         private static string GetSkippedLinesMessage(DashboardData data)
         {
-            return data.SkippedRowCount switch
-            {
-                0 => string.Empty,
-                1 => $" Regel {data.SkippedLineNumbers[0]} is overgeslagen.",
-                _ => $" De regels {string.Join(", ", data.SkippedLineNumbers)} zijn overgeslagen."
-            };
+            if (data.SkippedRowCount == 0)
+                return string.Empty;
+
+            return "\n" + string.Join("\n", data.SkippedRows.Select(row => $"Rij {row.LineNumber}: {row.Reason}"));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Services;
@@ -158,7 +159,8 @@ namespace Netherlands3D.UI.Panels
             {
                 credentialHandler.ClearCredentials();
                 Uri uri = new Uri(value);
-                if (uri.IsAbsoluteUri && uri.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) && !FileTypeAdapter.CanImportCsv())
+                var extension = uri.IsAbsoluteUri ? Path.GetExtension(uri.AbsolutePath).ToLowerInvariant() : string.Empty;
+                if ((extension is ".csv" or ".xlsx") && !FileTypeAdapter.CanImportCsv(extension.TrimStart('.').ToUpperInvariant()))
                     return;
 
                 credentialHandler.Uri = uri;
