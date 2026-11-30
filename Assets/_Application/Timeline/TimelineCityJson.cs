@@ -56,7 +56,7 @@ namespace Netherlands3D.Timeline
                         newStates.TryAdd(timestamp.value, visualization.LayerData.Color);
                     }
 
-                    SetFeatureAttributeForTime(timeService.Time, co, collection);
+                    SetFeatureAttributeForTime(ProjectData.Current.CurrentDateTime, co, collection);
                 }
             }
 

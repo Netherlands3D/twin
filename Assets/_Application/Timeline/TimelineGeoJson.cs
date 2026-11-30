@@ -43,7 +43,7 @@ namespace Netherlands3D.Timeline
                     newStates.TryAdd(timestamp.value, visualization.LayerData.Color);
                 }
 
-                SetFeatureAttributeForTime(timeService.Time, feature, collection);
+                SetFeatureAttributeForTime(ProjectData.Current.CurrentDateTime, feature, collection);
                 
                 // todo: if rules.Count > maxValue -> melding naar gebruiker dat het misschien niet goed gaat (maxValue is tbd)
                 timelineStatusStylingLayerPropertyData.AddNewRulesForStatuses(newStates);
