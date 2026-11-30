@@ -41,87 +41,35 @@ namespace Netherlands3D.Cursor
             if (style == PointerStyle.Style.AUTO)
             {
                 WindowsCursorUpdater.Set(style);
-
-                UnityEngine.Cursor.SetCursor(
-                    null,
-                    Vector2.zero,
-                    CursorMode.Auto
-                );
-
+                UnityEngine.Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
                 return;
             }
-
             UnityEngine.Cursor.visible = true;
-
             WindowsCursorUpdater.Set(style);
         }
 
-        internal static void ApplyNative(
-            PointerStyle.Style style
-        )
+        internal static void ApplyNative(PointerStyle.Style style)
         {
             int id = style switch
             {
-                PointerStyle.Style.POINTER =>
-                    IDC_HAND,
-
-                PointerStyle.Style.TEXT or
-                PointerStyle.Style.VERTICAL_TEXT =>
-                    IDC_IBEAM,
-
-                PointerStyle.Style.WAIT =>
-                    IDC_WAIT,
-
-                PointerStyle.Style.PROGRESS =>
-                    IDC_APPSTARTING,
-
-                PointerStyle.Style.CROSSHAIR or
-                PointerStyle.Style.CELL =>
-                    IDC_CROSS,
-
-                PointerStyle.Style.HELP =>
-                    IDC_HELP,
-
-                PointerStyle.Style.NOT_ALLOWED or
-                PointerStyle.Style.NO_DROP =>
-                    IDC_NO,
-
-                PointerStyle.Style.MOVE or
-                PointerStyle.Style.ALL_SCROLL or
-                PointerStyle.Style.GRAB or
-                PointerStyle.Style.GRABBING =>
-                    IDC_SIZEALL,
-
-                PointerStyle.Style.COL_RESIZE or
-                PointerStyle.Style.E_RESIZE or
-                PointerStyle.Style.W_RESIZE or
-                PointerStyle.Style.EW_RESIZE =>
-                    IDC_SIZEWE,
-
-                PointerStyle.Style.ROW_RESIZE or
-                PointerStyle.Style.N_RESIZE or
-                PointerStyle.Style.S_RESIZE or
-                PointerStyle.Style.NS_RESIZE =>
-                    IDC_SIZENS,
-
-                PointerStyle.Style.NE_RESIZE or
-                PointerStyle.Style.SW_RESIZE or
-                PointerStyle.Style.NESW_RESIZE =>
-                    IDC_SIZENESW,
-
-                PointerStyle.Style.NW_RESIZE or
-                PointerStyle.Style.SE_RESIZE or
-                PointerStyle.Style.NWSE_RESIZE =>
-                    IDC_SIZENWSE,
-
+                PointerStyle.Style.POINTER => IDC_ARROW,
+                PointerStyle.Style.TEXT or PointerStyle.Style.VERTICAL_TEXT => IDC_IBEAM,
+                PointerStyle.Style.WAIT => IDC_WAIT,
+                PointerStyle.Style.PROGRESS => IDC_APPSTARTING,
+                PointerStyle.Style.CROSSHAIR or PointerStyle.Style.CELL => IDC_CROSS,
+                PointerStyle.Style.HELP => IDC_HELP,
+                PointerStyle.Style.NOT_ALLOWED or PointerStyle.Style.NO_DROP => IDC_NO,
+                PointerStyle.Style.MOVE or PointerStyle.Style.ALL_SCROLL => IDC_SIZEALL,
+                PointerStyle.Style.GRAB => IDC_HAND,
+                PointerStyle.Style.GRABBING => IDC_SIZEALL,
+                PointerStyle.Style.COL_RESIZE or PointerStyle.Style.E_RESIZE or PointerStyle.Style.W_RESIZE or PointerStyle.Style.EW_RESIZE => IDC_SIZEWE,
+                PointerStyle.Style.ROW_RESIZE or PointerStyle.Style.N_RESIZE or PointerStyle.Style.S_RESIZE or PointerStyle.Style.NS_RESIZE => IDC_SIZENS,
+                PointerStyle.Style.NE_RESIZE or PointerStyle.Style.SW_RESIZE or PointerStyle.Style.NESW_RESIZE => IDC_SIZENESW,
+                PointerStyle.Style.NW_RESIZE or PointerStyle.Style.SE_RESIZE or PointerStyle.Style.NWSE_RESIZE => IDC_SIZENWSE,
                 _ => IDC_ARROW
             };
 
-            IntPtr cursor = LoadCursor(
-                IntPtr.Zero,
-                new IntPtr(id)
-            );
-
+            IntPtr cursor = LoadCursor(IntPtr.Zero, new IntPtr(id));
             if (cursor != IntPtr.Zero)
                 SetCursor(cursor);
         }
