@@ -784,6 +784,8 @@ namespace Netherlands3D.UI.Components
         {
             if (currentTime == lastCurrentTime) return;
             
+            if(!Application.isPlaying) return;
+            
             timeService.UseCurrentTime = false;
             timeService.Time = currentTime;
             lastCurrentTime = currentTime;
