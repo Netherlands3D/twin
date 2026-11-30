@@ -1,6 +1,7 @@
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
 using System;
 using System.Runtime.InteropServices;
+using UnityEngine;
 
 namespace Netherlands3D.Cursor
 {
@@ -12,7 +13,6 @@ namespace Netherlands3D.Cursor
         [DllImport("user32.dll")]
         private static extern IntPtr SetCursor(IntPtr hCursor);
 
-        // Standard cursor IDs (IDC_*)
         private const int IDC_ARROW = 32512;
         private const int IDC_IBEAM = 32513;
         private const int IDC_WAIT = 32514;
@@ -28,6 +28,20 @@ namespace Netherlands3D.Cursor
         private const int IDC_HELP = 32651;
 
         public static void Apply(PointerStyle.Style style)
+        {
+            WindowsCursorUpdater.Set(style);
+
+            if (style == PointerStyle.Style.AUTO)
+            {
+                // give control back to Unity
+                UnityEngine.Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+                return;
+            }
+
+            ApplyNative(style);
+        }
+
+        internal static void ApplyNative(PointerStyle.Style style)
         {
             int id = style switch
             {
