@@ -1,0 +1,12 @@
+.app--functionality-dashboarding {
+    --icon-dashboard: url("project://database/Assets/Sprites/UI/Icons/Type=Dashboard,%20Color=white,%20Size=medium.png");
+}
+
+.app--functionality-dashboarding .icon.image-dashboard {
+    background-image: var(--icon-dashboard);
+}
+
+.app.app--dashboard-open {
+    margin: 0;
+    padding: 0;
+}
