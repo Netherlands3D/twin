@@ -19,7 +19,6 @@ namespace Netherlands3D
         private HashSet<VisualElement> huds = new();
 
         private DefaultHUD defaultHud;
-        private FPVHUD fpvhud;
         
         //the excuted order of this script should be executed very early to ensure the presence of the approot. 
         private void Awake()
@@ -28,9 +27,6 @@ namespace Netherlands3D
             appRoot = appDocument?.rootVisualElement;
             defaultHud = appRoot.Q<DefaultHUD>();
             huds.Add(defaultHud);
-            
-            fpvhud = new FPVHUD(); //todo: move this reference to fpv classes
-            RegisterHUD(fpvhud);
         }
 
         private void Start()
@@ -38,18 +34,6 @@ namespace Netherlands3D
             SetHudVisible(defaultHud, true);
         }
         
-
-        //todo: in the future we might want to create a list of huds we can switch between, so we avoid multiple true/false permutations, but for now we only have 2, so this is not needed yet
-        public void DisableFPVUI()
-        {
-            SetHudVisible(fpvhud, false);
-        }
-
-        public void EnableFPVUI()
-        {
-            SetHudVisible(fpvhud, true);
-        }
-
         /// <summary>
         /// Some UI elements should behave differently (i.e. be shown) when a functionality is enabled. This code
         /// will add a class on the top-most level so that each component can decide how to respond when a functionality
