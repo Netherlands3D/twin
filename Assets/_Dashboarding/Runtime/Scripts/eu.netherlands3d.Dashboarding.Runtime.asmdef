@@ -1,0 +1,16 @@
+{
+    "name": "eu.netherlands3d.dashboarding.Runtime",
+    "rootNamespace": "Netherlands3D.Dashboarding",
+    "references": [
+        "GUID:62201132dbbaf094ea723182597cd288"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
