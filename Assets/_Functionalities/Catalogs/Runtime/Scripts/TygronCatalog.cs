@@ -229,15 +229,15 @@ namespace Netherlands3D.Catalogs.Catalogs
             {
                 var capabilities = new WmsGetCapabilities(capabilitiesUri, xml);
 
-                // Same source the WMS import adapter uses, so catalog layers == imported layers.
-                // Width/height/transparent are overwritten by the layer prefab later.
                 foreach (var map in capabilities.GetMaps(256, 256, true))
                 {
-                    var query = $"SERVICE=WMS&VERSION={map.version}&REQUEST=GetMap" +
-                                $"&LAYERS={Uri.EscapeDataString(map.name)}" +
-                                $"&STYLES={Uri.EscapeDataString(map.style ?? "")}" +
-                                $"&{map.spatialReferenceType}={map.spatialReference}" +
-                                "&FORMAT=image/png&TRANSPARENT=true";
+                    var query =
+                        $"SERVICE=WMS&VERSION={map.version}&REQUEST=GetMap" +
+                        $"&LAYERS={Uri.EscapeDataString(map.name)}" +
+                        $"&STYLES={Uri.EscapeDataString(map.style ?? "default")}" +
+                        $"&{map.spatialReferenceType}={Uri.EscapeDataString(map.spatialReference)}" +
+                        $"&FORMAT={Uri.EscapeDataString("image/png")}" +
+                        "&TRANSPARENT=TRUE";
 
                     records.Add(CreateServiceRecord(
                         $"{service.Id}_{map.name}",
