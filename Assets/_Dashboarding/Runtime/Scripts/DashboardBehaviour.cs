@@ -1,18 +1,20 @@
+using System;
 using Netherlands3D.Services;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
+using Netherlands3D.Dashboarding.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
 
-namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
+namespace Netherlands3D.Dashboarding
 {
     /// <summary>
     /// Controls Dashboarding activation, the temporary test override and the dashboard view.
     /// </summary>
-    [RequireComponent(typeof(AppRootBehaviour))]
     public class DashboardBehaviour : MonoBehaviour
     {
         private const string DashboardOpenClass = "app--dashboard-open";
@@ -29,12 +31,20 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         private bool initialized;
         private bool isOpen;
 
+        private DashboardHUD dashboardHud;
+
+        private void Awake()
+        {
+            dashboardHud = new DashboardHUD();
+            appRoot = App.UIRoot;
+            appRoot.RegisterHUD(dashboardHud);
+        }
+
         private void Start()
         {
-            appRoot = GetComponent<AppRootBehaviour>();
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = appRoot.Root.Q<Button>("CloseDashboard");
+            closeButton = dashboardHud.Q<Button>("CloseDashboard");
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             Subscribe();
@@ -67,6 +77,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             closeButton.clicked -= CloseDashboard;
             dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard();
+            appRoot.UnregisterHUD(dashboardHud);
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -82,7 +93,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
-            appRoot.SetDashboardVisible(true);
+            appRoot.SetHudVisible(dashboardHud, true);
+            // appRoot.SetDashboardVisible(true);
         }
 
         private void CloseDashboard()
@@ -91,7 +103,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
-            appRoot.SetDashboardVisible(false);
+            appRoot.SetHudVisible(dashboardHud, false);
         }
     }
 }
