@@ -72,7 +72,7 @@ namespace Netherlands3D
             appRoot.RemoveFromClassList("app--functionality-" + functionality.Id);
         }
 
-        internal void SetDashboardVisible(bool visible)
+        public void SetDashboardVisible(bool visible)
         {
             if (visible)
             {
