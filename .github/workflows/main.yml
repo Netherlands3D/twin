@@ -173,6 +173,39 @@ jobs:
         # see: https://github.com/actions/download-artifact      
         uses: actions/upload-artifact@v4
         with: { name: '${{ env.DEVELOPMENT_BUILD_ARTEFACT_NAME }}', path: '${{ env.BUILD_OUTPUT_FOLDER }}' }
+
+  # Publish the optimized dashboard user-test build to an isolated Protofunk
+  # GitHub Pages repository. This never changes NL3D's main deployment.
+  deploy-dashboard-preview:
+    name: 'Deploy Dashboard Preview to Protofunk Pages'
+    if: github.ref_name == 'feature/db-usertest' && vars.PROTOFUNK_DASHBOARD_PAGES_ENABLED == 'true'
+    needs: [ 'build' ]
+    permissions: { contents: read }
+    concurrency:
+      group: protofunk-dashboard-preview
+      cancel-in-progress: true
+
+    environment:
+      name: 'protofunk-dashboard-preview'
+      url: 'https://protofunk.github.io/twin-dashboard/'
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Download optimized dashboard artifact'
+        uses: actions/download-artifact@v4
+        with:
+          name: '${{ env.PRODUCTION_BUILD_ARTEFACT_NAME }}'
+          path: '${{ env.BUILD_OUTPUT_FOLDER }}'
+
+      - name: 'Publish dashboard preview to external GitHub Pages repository'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: '${{ secrets.PROTOFUNK_DASHBOARD_PAGES_DEPLOY_KEY }}'
+          external_repository: 'Protofunk/twin-dashboard'
+          publish_branch: 'gh-pages'
+          publish_dir: '${{ env.BUILD_OUTPUT_FOLDER }}'
+          enable_jekyll: false
+          full_commit_message: 'Deploy NL3D dashboard preview from ${{ github.sha }}'
       
   build-docker-image:
     name: '🐳 Build and Publish Docker Image'
