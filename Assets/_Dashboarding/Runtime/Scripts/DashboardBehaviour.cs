@@ -1,4 +1,5 @@
 using Netherlands3D.Services;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
@@ -12,7 +13,6 @@ namespace Netherlands3D.Dashboarding
     /// <summary>
     /// Controls Dashboarding activation, the temporary test override and the dashboard view.
     /// </summary>
-    [RequireComponent(typeof(AppRootBehaviour))]
     public class DashboardBehaviour : MonoBehaviour
     {
         private const string DashboardOpenClass = "app--dashboard-open";
@@ -31,7 +31,7 @@ namespace Netherlands3D.Dashboarding
 
         private void Start()
         {
-            appRoot = GetComponent<AppRootBehaviour>();
+            appRoot = App.UIRoot;
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = appRoot.Root.Q<Button>("CloseDashboard");
