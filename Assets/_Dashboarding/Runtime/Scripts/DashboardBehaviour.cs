@@ -4,7 +4,7 @@ using Netherlands3D.Twin.Functionalities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
+namespace Netherlands3D.Dasboarding
 {
     /// <summary>
     /// Controls Dashboarding activation and the temporary test override.
