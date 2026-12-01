@@ -11,10 +11,7 @@
     left: 50%;
 }
 
-.dashboard-overlay {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+.app.app--dashboard-open {
+    margin: 0;
+    padding: 0;
 }

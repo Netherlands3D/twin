@@ -47,6 +47,9 @@ namespace Netherlands3D.Twin.Projects
 
         public SaveRequest Prepare()
         {
+            if (!ProjectExportAccess.IsAllowed)
+                return null;
+
             if (!Configurator.IsDashboardingEnabled)
                 throw new InvalidOperationException("Password-protected project saving requires Dashboarding to be enabled.");
 
@@ -74,6 +77,9 @@ namespace Netherlands3D.Twin.Projects
 
         public void Save(SaveRequest request, string password)
         {
+            if (!ProjectExportAccess.IsAllowed)
+                return;
+
             if (!Configurator.IsDashboardingEnabled || string.IsNullOrEmpty(password))
                 throw new InvalidOperationException("Dashboarding and a password are required to save protected project copies.");
             if (IsDownloading)

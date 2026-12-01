@@ -34,4 +34,4 @@ MonoBehaviour:
       type: {class: FunctionalityData, ns: Netherlands3D.Twin.Functionalities, asm: eu.netherlands3d.twin.functionalities}
       data:
         Id: dashboarding
-        IsEnabled: 0
+        IsEnabled: 1

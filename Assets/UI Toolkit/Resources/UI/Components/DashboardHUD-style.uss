@@ -1,6 +1,11 @@
 @import url("../_DashboardTheme.uss");
 @import url("Chart-style.uss");
 
+.dashboard-overlay {
+    flex-grow: 1;
+    min-height: 0;
+}
+
 /* body */
 
 .dashboard-hud__body {

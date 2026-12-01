@@ -27,9 +27,9 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
     /// <summary>
     /// Controls Dashboarding activation, the temporary test override and the dashboard view.
     /// </summary>
-    [RequireComponent(typeof(AppRootBehaviour))]
     public class DashboardBehaviour : MonoBehaviour
     {
+        private const string DashboardOpenClass = "app--dashboard-open";
         private static readonly CustomStyleProperty<float> MinimapMinWidth = new("--dashboard-minimap-min-width");
         private static readonly CustomStyleProperty<float> MinimapMinHeight = new("--dashboard-minimap-min-height");
         private static readonly CustomStyleProperty<float> MinimapExpandedMinWidth = new("--dashboard-minimap-expanded-min-width");
@@ -84,15 +84,20 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         private VisualElement viewportEdgeAnchor;
         private readonly List<(VisualElement Edge, int Index)> viewportEdges = new();
 
+        private void Awake()
+        {
+            dashboardOverlay = new DashboardHUD();
+            appRoot = Netherlands3D.Twin.App.UIRoot;
+            appRoot.RegisterHUD(dashboardOverlay);
+        }
+
         private void Start()
         {
-            appRoot = GetComponent<AppRootBehaviour>();
-            dashboardOverlay = appRoot.Root.Q<DashboardHUD>("DashboardOverlay");
             dashboardAnnotation = dashboardOverlay.Q<DashboardAnnotation>("DashboardAnnotation");
             dashboardHeader = dashboardOverlay.Q<DashboardHeader>("DashboardHeader");
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = appRoot.Root.Q<Button>("CloseDashboard");
-            mapColorPanel = appRoot.Root.Q("DashboardMapColors");
+            closeButton = dashboardOverlay.Q<Button>("CloseDashboard");
+            mapColorPanel = dashboardOverlay.Q("DashboardMapColors");
             paletteSource = mapColorPanel;
             mapColorContent = mapColorPanel.Q("MapColorContent");
             mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
@@ -240,6 +245,11 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             if (dashboardFunctionality != null)
                 dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard(synchronizePerspective: false);
+        }
+
+        private void OnDestroy()
+        {
+            appRoot?.UnregisterHUD(dashboardOverlay);
         }
 
         private void RefreshProjectTitle()
@@ -624,9 +634,10 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
             previousFocus = appRoot.Root.focusController?.focusedElement as VisualElement;
             isOpen = true;
+            appRoot.Root.AddToClassList(DashboardOpenClass);
             SynchronizePerspective(dashboardOverlay.Q<ToolbarNavigation>());
             MoveViewportEdges();
-            appRoot.SetDashboardVisible(true);
+            appRoot.SetHudVisible(dashboardOverlay, true);
             RefreshDashboardMinimap();
             ObjectBinding.SetObjPickingEnabled(true);
             if (transformHandles != null)
@@ -762,10 +773,11 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             if (!isOpen) return;
 
             isOpen = false;
+            appRoot.Root.RemoveFromClassList(DashboardOpenClass);
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
-            appRoot.SetDashboardVisible(false);
+            appRoot.SetHudVisible(dashboardOverlay, false);
             ObjectBinding?.SetObjPickingEnabled(false);
             selectionService.Deselect();
             ClearObjectSelection();

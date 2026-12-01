@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI.Panels;
@@ -14,13 +15,15 @@ namespace Netherlands3D
 
         private UIDocument appDocument;
         private VisualElement appRoot;
+        private readonly HashSet<VisualElement> huds = new();
+        private DefaultHUD defaultHud;
+        private FPVHUD fpvHud;
 
         public enum Hud
         {
             None,
             DefaultHUD,
-            FPVHUD,
-            DashboardOverlay
+            FPVHUD
         }
 
         //the excuted order of this script should be executed very early to ensure the presence of the approot. 
@@ -28,18 +31,25 @@ namespace Netherlands3D
         {
             appDocument = GetComponent<UIDocument>();
             appRoot = appDocument?.rootVisualElement;
+            defaultHud = appRoot.Q<DefaultHUD>();
+            fpvHud = appRoot.Q<FPVHUD>();
+            huds.Add(defaultHud);
+            huds.Add(fpvHud);
         }
 
         private void Start()
         {
-            DisableFPVUI();
+            SetHudVisible(defaultHud, true);
         }
 
         public void SwitchToHud(Hud hud)
         {
-            appRoot.Q<DefaultHUD>().EnableInClassList(UtilityClassConstants.HIDDEN, hud != Hud.DefaultHUD);
-            appRoot.Q<FPVHUD>().EnableInClassList(UtilityClassConstants.HIDDEN, hud != Hud.FPVHUD);
-            appRoot.Q<VisualElement>("DashboardOverlay").EnableInClassList(UtilityClassConstants.HIDDEN, hud != Hud.DashboardOverlay);
+            VisualElement selected = hud switch
+            {
+                Hud.FPVHUD => fpvHud,
+                _ => defaultHud
+            };
+            SetHudVisible(selected, hud != Hud.None);
         }
 
         //todo: in the future we might want to create a list of huds we can switch between, so we avoid multiple true/false permutations, but for now we only have 2, so this is not needed yet
@@ -72,16 +82,30 @@ namespace Netherlands3D
             appRoot.RemoveFromClassList("app--functionality-" + functionality.Id);
         }
 
-        internal void SetDashboardVisible(bool visible)
+        public void SetHudVisible(VisualElement selectedHud, bool visible)
         {
-            if (visible)
-            {
-                SwitchToHud(Hud.DashboardOverlay);
-            }
-            else
-            {
-                SwitchToHud(Hud.DefaultHUD);
-            }
+            var visibleHud = visible ? selectedHud : defaultHud;
+            foreach (var hud in huds)
+                hud.EnableInClassList(UtilityClassConstants.HIDDEN, hud != visibleHud);
+        }
+
+        public void RegisterHUD(VisualElement hud)
+        {
+            if (hud == null || !huds.Add(hud))
+                return;
+
+            if (hud.parent != Root)
+                Root.Add(hud);
+            hud.AddToClassList(UtilityClassConstants.HIDDEN);
+            hud.pickingMode = PickingMode.Ignore;
+        }
+
+        public void UnregisterHUD(VisualElement hud)
+        {
+            if (hud == null || !huds.Remove(hud))
+                return;
+
+            hud.RemoveFromHierarchy();
         }
 
         public Vector2 GetPanelClickPosition()

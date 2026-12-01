@@ -81,6 +81,7 @@ namespace Netherlands3D.Twin.Projects
                     }
 
                     Close();
+                    ProjectExportAccess.SetAllowed(false);
                     projectDataHandler.LoadProjectArchive(archive);
                 }
                 catch (Exception exception)
