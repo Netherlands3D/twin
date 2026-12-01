@@ -1,8 +1,10 @@
+using System;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
+using Netherlands3D.UI.Panels;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -29,12 +31,20 @@ namespace Netherlands3D.Dashboarding
         private bool initialized;
         private bool isOpen;
 
+        private DashboardHUD dashboardHud;
+
+        private void Awake()
+        {
+            dashboardHud = new DashboardHUD();
+            appRoot = App.UIRoot;
+            appRoot.RegisterHUD(dashboardHud);
+        }
+
         private void Start()
         {
-            appRoot = App.UIRoot;
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = appRoot.Root.Q<Button>("CloseDashboard");
+            closeButton = dashboardHud.Q<Button>("CloseDashboard");
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             Subscribe();
@@ -67,6 +77,7 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked -= CloseDashboard;
             dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard();
+            appRoot.UnregisterHUD(dashboardHud);
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -82,7 +93,8 @@ namespace Netherlands3D.Dashboarding
 
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
-            appRoot.SetDashboardVisible(true);
+            appRoot.SetHudVisible(dashboardHud, true);
+            // appRoot.SetDashboardVisible(true);
         }
 
         private void CloseDashboard()
@@ -91,7 +103,7 @@ namespace Netherlands3D.Dashboarding
 
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
-            appRoot.SetDashboardVisible(false);
+            appRoot.SetHudVisible(dashboardHud, false);
         }
     }
 }
