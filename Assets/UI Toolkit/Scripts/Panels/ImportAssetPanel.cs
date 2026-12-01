@@ -187,6 +187,7 @@ namespace Netherlands3D.UI.Panels
             try
             {
                 var catalog = await TygronCatalog.CreateAsync(uri);
+                catalog.SetStoredAuthorization(auth);
                 assetLibrary.Import(catalog);
                 OnOpenAssetLibrary(null);
                 importSucceeded.Invoke();

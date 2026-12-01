@@ -57,7 +57,7 @@ namespace Netherlands3D.Credentials
         /// </summary>
         public void Authorize(Uri inputUri, string username, string passwordOrKey)
         {
-            var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
+            var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path)); 
             
             if (inputUri.Scheme == "project") //todo reference to uri extentions
             {
