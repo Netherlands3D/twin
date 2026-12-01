@@ -162,6 +162,12 @@ namespace Netherlands3D.Twin.Projects
 
         public void SaveProject()
         {
+            if (!ProjectExportAccess.IsAllowed)
+            {
+                ServiceLocator.GetService<ToolService>().GetTool(ToolType.SaveProject).Close();
+                return;
+            }
+
             dashboardProjectLoadController?.Cancel();
             if (Configurator.IsDashboardingEnabled)
             {
@@ -280,6 +286,7 @@ namespace Netherlands3D.Twin.Projects
             }
             var project = ProjectData.Current;
             UpdateCsvAssets(project, zf);
+            ProjectExportAccess.SetAllowed(!zf.GetEntry(ProjectJsonFileNameInZip).IsCrypted);
             OnLoadCompleted.Invoke(project);
             return project;
         }
@@ -373,6 +380,9 @@ namespace Netherlands3D.Twin.Projects
         
         public void SaveAsFile()
         {
+            if (!ProjectExportAccess.IsAllowed)
+                return;
+
             ProjectData.Current.RefreshUUID();
 
             // Set the timestamp when the data was saved

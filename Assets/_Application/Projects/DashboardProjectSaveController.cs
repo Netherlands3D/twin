@@ -31,7 +31,7 @@ namespace Netherlands3D.Twin.Projects
 
         public void Show()
         {
-            if (dialog != null || !Configurator.IsDashboardingEnabled)
+            if (dialog != null || !Configurator.IsDashboardingEnabled || !ProjectExportAccess.IsAllowed)
                 return;
 
             dialog = new DashboardProjectSaveDialog();

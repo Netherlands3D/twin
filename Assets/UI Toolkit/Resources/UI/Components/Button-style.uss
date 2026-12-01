@@ -140,8 +140,12 @@
     border-color: var(--button-disabled-color);
 }
 .button.button-type-transparent:disabled {
+    --button-disabled-color: var(--color-blue-300);
     opacity: 1;
-    background-color: transparent;
+    background-color: rgba(47, 53, 80, 0.7);
+}
+.button.button-type-transparent:disabled > .icon {
+    -unity-background-image-tint-color: var(--button-disabled-color);
 }
 .button:disabled > #Label {
     color: var(--button-disabled-color);

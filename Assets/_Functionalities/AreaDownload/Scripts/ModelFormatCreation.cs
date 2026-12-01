@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using Netherlands3D.MeshClipping;
+using Netherlands3D.Twin.Projects;
 
 public struct ObjectData
 {
@@ -25,6 +26,9 @@ public abstract class ModelFormatCreation : MonoBehaviour
 
     public void StartDownload(LayerMask includedLayers, Bounds selectedAreaBounds, float minClipBoundsHeight, bool destroyOnCompletion = true)
     {
+        if (!ProjectExportAccess.IsAllowed)
+            return;
+
         StartCoroutine(CreateFile(includedLayers, selectedAreaBounds, minClipBoundsHeight, destroyOnCompletion));
     }
 
