@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
 
-namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
+namespace Netherlands3D.Dasboarding
 {
     /// <summary>
     /// Controls Dashboarding activation, the temporary test override and the dashboard view.
