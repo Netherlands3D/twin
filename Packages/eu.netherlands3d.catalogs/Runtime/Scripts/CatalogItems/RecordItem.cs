@@ -39,7 +39,7 @@ namespace Netherlands3D.Catalogs.CatalogItems
             [CanBeNull] string protocol = null, 
             [CanBeNull] string mediaType = null
         ) : base(id, title, description, metadata) {
-            WithEndpoint(url, protocol, mediaType);
+            WithEndpoint(url, mediaType, protocol);
         }
 
         public void WithEndpoint(Uri uri, string mediaType, string protocol)
