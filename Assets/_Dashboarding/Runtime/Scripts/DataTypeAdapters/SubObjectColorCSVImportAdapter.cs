@@ -1,16 +1,18 @@
 using System;
 using System.IO;
 using CsvHelper;
+using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Dashboarding.Layers.LayerPresets;
+using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles;
+using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Twin.DataSets;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers.LayerPresets;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using UnityEngine.Events;
 
-namespace Netherlands3D.Twin.DataTypeAdapters
+namespace Netherlands3D.Dashboarding.DataTypeAdapters
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/CSVImportAdapter", fileName = "CSVImportAdapter", order = 0)]
     public class SubObjectColorCSVImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetArgs>
@@ -31,8 +33,11 @@ namespace Netherlands3D.Twin.DataTypeAdapters
 
         public LayerPresetArgs Execute(LocalFile localFile)
         {
+            /*
+            TODO: Fix or move to appropriate location.
             if (!FileTypeAdapter.CanImportCsv())
                 return null;
+            */
 
             var prefabIdentifier = layerGameObjectPrefab ? layerGameObjectPrefab.PrefabIdentifier : null;
             if (string.IsNullOrEmpty(prefabIdentifier))

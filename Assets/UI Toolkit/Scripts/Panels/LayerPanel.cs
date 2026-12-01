@@ -176,9 +176,14 @@ namespace Netherlands3D.UI.Panels
             OnRequestRebuild();
         }
 
+        
         private static bool IsCsvLayer(LayerData layer)
         {
+            /*
+            TODO: Fix or move to appropriate location.
             return layer.HasProperty<DashboardCsvPropertyData>() || layer.HasProperty<CartesianTileSubObjectColorPropertyData>();
+            */
+            return false;
         }
 
         public override void OnInspectorClick(InspectorPanel inspector)

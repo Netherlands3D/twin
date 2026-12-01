@@ -42,9 +42,12 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                 return IconImage.POLYGON;
             }
 
+            /*
+            TODO: Fix or move to appropriate location.
             var source = layer.GetProperty<LayerURLPropertyData>()?.Url ?? layer.GetProperty<CartesianTileSubObjectColorPropertyData>()?.Data;
             if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                 return IconImage.CSV;
+            */
 
             return GetIconImage(layer.PrefabIdentifier);
         }
@@ -71,8 +74,11 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                     return IconImage.OBJECT;
                 case ObjectScatterLayerGameObject _:
                     return IconImage.SCATTER_OBJECT;
+                /*
+                TODO: Fix or move to appropriate location
                 case CartesianTileSubObjectColorLayerGameObject _:
                     return IconImage.CSV;
+                */
                 case LASPointCloudLayer _:
                     return IconImage.POINT;
                 case PolygonSelectionLayerGameObject _:

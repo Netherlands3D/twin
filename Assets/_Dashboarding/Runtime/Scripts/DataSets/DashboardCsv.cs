@@ -6,7 +6,7 @@ using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding.DataSets
 {
     public static class DashboardCsv
     {

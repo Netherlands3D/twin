@@ -6,10 +6,11 @@ using System.IO;
 using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
+using Netherlands3D.Twin.DataSets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding.DataSets
 {
     public class CartesianTileSubObjectColorCsv : DataSet<Dictionary<string, Color>>
     {

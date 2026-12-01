@@ -1,6 +1,8 @@
-using Netherlands3D.Twin.Layers.Properties;
+using Netherlands3D.Dashboarding.Layers.Properties;
+using Netherlands3D.Twin.Layers;
+using Netherlands3D.Twin.Layers.LayerPresets;
 
-namespace Netherlands3D.Twin.Layers.LayerPresets
+namespace Netherlands3D.Dashboarding.Layers.LayerPresets
 {
     [LayerPreset("dashboard-csv")]
     public sealed class DashboardCsvPreset : ILayerPreset<DashboardCsvPreset.Args>

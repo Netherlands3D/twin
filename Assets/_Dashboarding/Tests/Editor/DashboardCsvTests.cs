@@ -1,11 +1,11 @@
 using System.IO;
+using Netherlands3D.Dashboarding.DataTypeAdapters;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Twin.DataTypeAdapters;
 using Netherlands3D.Twin.Projects;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Netherlands3D.Twin.Tests
+namespace Netherlands3D.Dashboarding.Tests
 {
     public class DashboardCsvTests
     {

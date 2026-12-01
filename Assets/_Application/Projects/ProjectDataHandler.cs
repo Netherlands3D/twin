@@ -237,6 +237,8 @@ namespace Netherlands3D.Twin.Projects
                 if (layer.IsDisposed)
                     continue;
 
+                /*
+                TODO: Fix or move to appropriate location.
                 var dashboardCsv = layer.GetProperty<DashboardCsvPropertyData>();
                 if (dashboardCsv != null)
                 {
@@ -248,7 +250,10 @@ namespace Netherlands3D.Twin.Projects
                     else if (dashboardCsv.HasLocalSource && dashboardCsv.Data == null)
                         LoadCsvAsset(layer.Name, "Dashboard-CSV", dashboardCsv.LoadFromProjectAsset);
                 }
+                */
 
+                /*
+                TODO: Fix or move to appropriate location.
                 var buildingColorCsv = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
                 if (buildingColorCsv != null)
                 {
@@ -260,6 +265,7 @@ namespace Netherlands3D.Twin.Projects
                     else if (buildingColorCsv.HasLocalSource && buildingColorCsv.Colors == null)
                         LoadCsvAsset(layer.Name, "Gebouwkleuren-CSV", buildingColorCsv.LoadFromProjectAsset);
                 }
+                */
             }
         }
 

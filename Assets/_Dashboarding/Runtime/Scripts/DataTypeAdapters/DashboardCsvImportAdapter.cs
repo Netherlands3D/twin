@@ -1,14 +1,16 @@
 using System;
 using System.IO;
 using CsvHelper;
+using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Dashboarding.Layers.LayerPresets;
+using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Twin.DataSets;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers.LayerPresets;
-using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
 
-namespace Netherlands3D.Twin.DataTypeAdapters
+namespace Netherlands3D.Dashboarding.DataTypeAdapters
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/Dashboard CSV Import Adapter", fileName = "DashboardCsvImportAdapter")]
     public sealed class DashboardCsvImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetArgs>
@@ -28,8 +30,11 @@ namespace Netherlands3D.Twin.DataTypeAdapters
 
         public LayerPresetArgs Execute(LocalFile localFile)
         {
+            /*
+            TODO: Fix or move to appropriate location. 
             if (!FileTypeAdapter.CanImportCsv())
                 return null;
+            */
 
             DashboardData data;
             try

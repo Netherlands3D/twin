@@ -1,10 +1,11 @@
 {
-    "name": "eu.netherlands3d.twin.Editor.Tests",
-    "rootNamespace": "Netherlands3D.Twin.Tests",
+    "name": "eu.netherlands3d.dashboarding.editor.tests",
+    "rootNamespace": "Netherlands3D.Dashboarding.Tests",
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "eu.netherlands3d.twin"
+        "eu.netherlands3d.twin",
+        "eu.netherlands3d.dashboarding"
     ],
     "includePlatforms": [
         "Editor"

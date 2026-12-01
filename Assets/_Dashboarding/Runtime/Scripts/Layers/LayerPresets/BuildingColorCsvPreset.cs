@@ -1,6 +1,8 @@
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
+using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
+using Netherlands3D.Twin.Layers;
+using Netherlands3D.Twin.Layers.LayerPresets;
 
-namespace Netherlands3D.Twin.Layers.LayerPresets
+namespace Netherlands3D.Dashboarding.Layers.LayerPresets
 {
     [LayerPreset("building-color-csv")]
     public sealed class BuildingColorCsvPreset : ILayerPreset<BuildingColorCsvPreset.Args>
