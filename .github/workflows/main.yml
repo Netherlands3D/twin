@@ -1,5 +1,7 @@
 ﻿name: Actions
-on: [push]
+on:
+  push:
+  workflow_dispatch:
 
 env:
   BUILD_OUTPUT_FOLDER: 'build/WebGL/WebGL'
@@ -62,8 +64,9 @@ jobs:
     needs: [ 'test' ]
     permissions: { contents: read }
 
-    # only run this when a commit was pushed to the main branch
-    if: github.ref_name == 'main'
+    # Build main automatically, or make an explicit production build from another branch.
+    # The commit-message marker also works before workflow_dispatch support reaches main.
+    if: github.ref_name == 'main' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[production-build]')
 
     outputs:
       buildVersion: ${{ steps.buildUnity.outputs.buildVersion }} 
@@ -119,6 +122,10 @@ jobs:
     name: '🐞 Build Development Netherlands3D Viewer'
     needs: [ 'test' ]
     permissions: { contents: read }
+
+    # Feature-branch pushes get a development build. Explicit production runs do
+    # not create a second, debug-enabled artifact alongside the release build.
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[production-build]')
 
     runs-on: ubuntu-latest
     steps:

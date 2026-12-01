@@ -46,5 +46,10 @@ namespace Netherlands3D.Twin.Services
         {
             dialogAnchor.Remove(dialog);
         }
+
+        public void AddOverlay(VisualElement overlay)
+        {
+            App.UIRoot.Root.Add(overlay);
+        }
     }
 }
