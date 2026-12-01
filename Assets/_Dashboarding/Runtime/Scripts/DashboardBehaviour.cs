@@ -4,7 +4,7 @@ using Netherlands3D.Twin;
 using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
-using Netherlands3D.UI.Panels;
+using Netherlands3D.Dashboarding.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
