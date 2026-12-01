@@ -7,43 +7,80 @@ using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.SerializableGisExpressions;
-using UnityEngine.Events;
+using UnityEngine;
 
 namespace Netherlands3D.Catalogs.Catalogs
 {
-    public class TygronCatalog : ICatalog, ICredentialHandler
+    public class TygronCatalog : ICatalog
     {
-        private readonly string baseUrl;
-        private string token;
-
         public string Id { get; private set; }
         public string Title { get; private set; }
         public string Description { get; private set; }
 
-        public IDictionary<string, object> Metadata { get; }
-            = new Dictionary<string, object>();
+        public IDictionary<string, object> Metadata { get; } = new Dictionary<string, object>();
 
-        public TygronCatalog(string url)
+        private readonly string baseUrl;
+        private readonly ICredentialHandler credentialHandler;
+
+        private StoredAuthorization authorization;
+
+        private TygronCatalog(Uri uri)
         {
-            baseUrl = url;
+            // Remove query parameters so tokens aren't persisted in the catalog URL.
+            var builder = new UriBuilder(uri)
+            {
+                Query = "",
+                Fragment = ""
+            };
 
-            Id = url;
+            baseUrl = builder.Uri.ToString();
+
+            Id = "tygron";
             Title = "Tygron dossier";
             Description = "Tygron project and map layers";
+
+            credentialHandler = new CredentialPropertyHandler();
+
+            credentialHandler.OnAuthorizationHandled.AddListener(HandleCredentials);
+            credentialHandler.OnAuthorizationUnchanged.AddListener(HandleCredentials);
+
+            credentialHandler.Uri = new Uri(baseUrl);
         }
 
-        /// <summary>
-        /// Sets the credentials used to access the Tygron dossier.
-        /// The token should never be serialized into the project.
-        /// </summary>
-        public void SetCredentials(string token)
+        public static Task<TygronCatalog> CreateAsync(Uri uri)
         {
-            if (string.IsNullOrWhiteSpace(token))
-                throw new ArgumentException("A Tygron token is required.");
+            if (!IsTygronUrl(uri.ToString()))
+                return Task.FromResult<TygronCatalog>(null);
 
-            this.token = token;
+            return Task.FromResult(new TygronCatalog(uri));
         }
-        
+
+        private void HandleCredentials(Uri uri, StoredAuthorization auth)
+        {
+            if (auth is FailedOrUnsupported)
+            {
+                authorization = null;
+                Debug.LogError("Tygron authentication failed.");
+                return;
+            }
+
+            authorization = auth;
+
+            Debug.Log("Tygron authentication succeeded.");
+        }
+
+        public void ApplyCredentials()
+        {
+            credentialHandler.ApplyCredentials();
+        }
+
+        public void Dispose()
+        {
+            credentialHandler.OnAuthorizationHandled.RemoveListener(HandleCredentials);
+            credentialHandler.OnAuthorizationUnchanged.RemoveListener(HandleCredentials);
+            credentialHandler.ClearCredentials();
+        }
+
         public static bool IsTygronUrl(string url)
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -52,20 +89,12 @@ namespace Netherlands3D.Catalogs.Catalogs
             if (!uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            return uri.AbsolutePath.Equals("/api/session/", StringComparison.OrdinalIgnoreCase);
+            return uri.AbsolutePath.TrimEnd('/').Equals("/api/session", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>
-        /// Retrieves the Tygron dossier and converts its contents
-        /// into NL3D catalog items.
-        /// </summary>
-        public async Task<ICatalogItemCollection> BrowseAsync(
-            Pagination pagination = null)
+        public async Task<ICatalogItemCollection> BrowseAsync(Pagination pagination = null)
         {
             EnsureAuthenticated();
-
-            // TODO: Retrieve dossier/session information from Tygron.
-            // TODO: Retrieve available map layers from Tygron.
 
             var session = await GetSessionAsync();
             var layers = await GetLayersAsync();
@@ -73,141 +102,53 @@ namespace Netherlands3D.Catalogs.Catalogs
             Title = session.Title ?? Title;
             Description = session.Description ?? Description;
 
-            var folders = CreateFolders(layers);
-
-            return new TygronCatalogPage(
-                folders,
-                pagination
-            );
+            return new TygronLandingPage(layers.ToList(), pagination);
         }
 
-        public async Task<ICatalogItemCollection> SearchAsync(
-            string query,
-            Pagination pagination = null)
+        public async Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null)
         {
             var collection = await BrowseAsync(pagination);
-
             return await collection.SearchAsync(query, pagination);
         }
 
-        public async Task<ICatalogItemCollection> SearchAsync(
-            Expression expression,
-            Pagination pagination = null)
+        public async Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null)
         {
             var collection = await BrowseAsync(pagination);
-
             return await collection.SearchAsync(expression, pagination);
-        }
-        
-        /// <summary>
-        /// Creates a Tygron catalog asynchronously.
-        /// </summary>
-        public static async Task<TygronCatalog> CreateAsync(Uri uri) //todo tygroncatalog as icredentiallistener
-        {
-            string url = uri.ToString();
-            if (!IsTygronUrl(url))
-                throw new ArgumentException("The provided URL is not a valid Tygron URL.", nameof(url));
-            var catalog = new TygronCatalog(url);
-
-            // TODO: Retrieve Tygron session information and populate catalog properties.
-            await catalog.InitializeAsync();
-
-            return catalog;
-        }
-        
-        private async Task InitializeAsync()
-        {
-            if (string.IsNullOrEmpty(token))
-                return;
-
-            // TODO: Retrieve session information from Tygron.
-            // Update Id, Title and Description using the session response.
         }
 
         private void EnsureAuthenticated()
         {
-            if (string.IsNullOrWhiteSpace(token))
+            if (authorization == null)
             {
-                throw new InvalidOperationException(
-                    "A Tygron token must be provided before browsing this catalog."
-                );
+                throw new InvalidOperationException("Tygron authentication is required before browsing.");
             }
         }
 
-        #region Tygron API
-
-        private async Task<TygronSession> GetSessionAsync()
+        // TODO: Implement using the authenticated Tygron session API.
+        private Task<TygronSession> GetSessionAsync()
         {
-            // TODO:
-            // Request Tygron session information using baseUrl and token.
-            // Return the parsed session information.
-
-            await Task.CompletedTask;
-
-            throw new NotImplementedException(
-                "Tygron session retrieval has not been implemented."
-            );
+            throw new NotImplementedException("Tygron session retrieval has not been implemented.");
         }
 
-        private async Task<IEnumerable<TygronLayer>> GetLayersAsync()
+        // TODO: Implement using the authenticated Tygron session API.
+        private Task<IEnumerable<TygronLayer>> GetLayersAsync()
         {
-            // TODO:
-            // Retrieve available Tygron layers.
-            // Return the parsed layer information.
-
-            await Task.CompletedTask;
-
-            throw new NotImplementedException(
-                "Tygron layer retrieval has not been implemented."
-            );
+            throw new NotImplementedException("Tygron layer retrieval has not been implemented.");
         }
 
-        #endregion
-
-        #region Catalog mapping
-
-        private IEnumerable<ICatalogItem> CreateFolders(
-            IEnumerable<TygronLayer> layers)
+        private static RecordItem CreateRecord(TygronLayer layer)
         {
-            return layers
-                .GroupBy(layer => layer.Category)
-                .Select(group =>
-                    new FolderItem(
-                        group.Key,
-                        group.Key,
-                        null,
-                        new TygronCatalogPage(
-                            group.Select(CreateRecord).ToList()
-                        )
-                    )
-                );
-        }
-
-        private ICatalogItem CreateRecord(TygronLayer layer)
-        {
-            var record = new RecordItem(
-                layer.Id,
-                layer.Title,
-                layer.Description,
-                new Dictionary<string, object>
+            return new RecordItem(layer.Id, layer.Title, layer.Description, new Dictionary<string, object>
                 {
                     { "name", layer.Name },
                     { "category", layer.Category },
                     { "catalogType", "Tygron" }
                 }
             );
-
-            // TODO:
-            // Set the appropriate WMS/WFS endpoint and protocol
-            // using the existing NL3D infrastructure.
-
-            return record;
         }
 
-        #endregion
-
-        #region Models
-
+        // Temporary models until the actual Tygron response models are implemented.
         private class TygronSession
         {
             public string Title { get; set; }
@@ -223,100 +164,145 @@ namespace Netherlands3D.Catalogs.Catalogs
             public string Category { get; set; }
         }
 
-        #endregion
-
-        #region Catalog page
-
-        private class TygronCatalogPage
-            : BaseCatalogItemCollectionPage<List<ICatalogItem>>
+        // First level: categories become folders.
+        private class TygronLandingPage : BaseCatalogItemCollectionPage<List<TygronLayer>>
         {
-            private readonly List<ICatalogItem> items;
+            private readonly List<IGrouping<string, TygronLayer>> categories;
 
-            protected override int MaxNumberOfItems => items.Count;
+            protected override int MaxNumberOfItems => categories.Count;
 
-            public TygronCatalogPage(
-                IEnumerable<ICatalogItem> items,
-                Pagination pagination = null
-            ) : base(items.ToList(), pagination)
+            public TygronLandingPage(List<TygronLayer> source, Pagination pagination = null) : base(source, pagination)
             {
-                this.items = items.ToList();
+                categories = source
+                    .GroupBy(layer =>
+                        string.IsNullOrWhiteSpace(layer.Category)
+                            ? "Other"
+                            : layer.Category)
+                    .ToList();
             }
 
             public override Task<IEnumerable<ICatalogItem>> GetItemsAsync()
             {
-                return Task.FromResult<IEnumerable<ICatalogItem>>(items);
+                var result = categories
+                    .Skip(pagination.Offset)
+                    .Take(pagination.Limit)
+                    .Select(category =>
+                        (ICatalogItem)new FolderItem(
+                            category.Key,
+                            category.Key,
+                            $"Tygron {category.Key}",
+                            new TygronLayerPage(
+                                category.ToList(),
+                                pagination
+                            )
+                        )
+                    )
+                    .ToList();
+
+                return Task.FromResult<IEnumerable<ICatalogItem>>(result);
             }
 
             public override Task<ICatalogItem> GetAsync(string id)
             {
-                return Task.FromResult(
-                    items.FirstOrDefault(item => item.Id == id)
-                );
+                var category = categories.FirstOrDefault(item => item.Key == id);
+
+                if (category == null)
+                    return Task.FromResult<ICatalogItem>(null);
+
+                ICatalogItem result = new FolderItem(category.Key, category.Key, $"Tygron {category.Key}", new TygronLayerPage(category.ToList(), pagination));
+                return Task.FromResult(result);
             }
 
-            public override Task<ICatalogItemCollection> SearchAsync(
-                string query,
-                Pagination pagination = null)
+            public override Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null)
             {
                 pagination ??= new Pagination();
-
-                var filteredItems = items
-                    .Where(item =>
-                        item.Title?.Contains(
+                var filteredLayers = source
+                    .Where(layer =>
+                        layer.Category?.Contains(
                             query,
-                            StringComparison.OrdinalIgnoreCase
-                        ) == true ||
-                        item.Description?.Contains(
+                            StringComparison.OrdinalIgnoreCase) == true ||
+                        layer.Name?.Contains(
                             query,
-                            StringComparison.OrdinalIgnoreCase
-                        ) == true
-                    )
+                            StringComparison.OrdinalIgnoreCase) == true ||
+                        layer.Title?.Contains(
+                            query,
+                            StringComparison.OrdinalIgnoreCase) == true)
                     .ToList();
 
                 return Task.FromResult<ICatalogItemCollection>(
-                    new TygronCatalogPage(filteredItems, pagination)
+                    new TygronLandingPage(filteredLayers, pagination)
                 );
             }
 
-            public override Task<ICatalogItemCollection> SearchAsync(
-                Expression expression,
-                Pagination pagination = null)
+            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null)
             {
-                throw new NotSupportedException(
-                    "Expression-based searching is not supported by Tygron."
-                );
+                throw new NotSupportedException("Expression-based searching is not supported by Tygron.");
             }
 
-            protected override Task<
-                BaseCatalogItemCollectionPage<List<ICatalogItem>>
-            > CreatePageAsyncInternal(
-                List<ICatalogItem> source,
-                Pagination pagination)
+            protected override Task<BaseCatalogItemCollectionPage<List<TygronLayer>>> CreatePageAsyncInternal(List<TygronLayer> src, Pagination p)
             {
-                return Task.FromResult<
-                    BaseCatalogItemCollectionPage<List<ICatalogItem>>
-                >(
-                    new TygronCatalogPage(source, pagination)
-                );
+                return Task.FromResult<BaseCatalogItemCollectionPage<List<TygronLayer>>>(new TygronLandingPage(src, p));
             }
         }
 
-        #endregion
-
-        public Uri Uri { get; set; }
-        public string UserName { get; set; }
-        public string PasswordOrKeyOrTokenOrCode { get; set; }
-        public UnityEvent<Uri, StoredAuthorization> OnAuthorizationHandled { get; set; }
-        public UnityEvent<Uri, StoredAuthorization> OnAuthorizationUnchanged { get; set; }
-        public StoredAuthorization Authorization { get; }
-        public void ApplyCredentials()
+        // Second level: individual Tygron layers become records.
+        private class TygronLayerPage : BaseCatalogItemCollectionPage<List<TygronLayer>>
         {
-            throw new NotImplementedException();
-        }
+            protected override int MaxNumberOfItems => source.Count;
 
-        public void ClearCredentials()
-        {
-            throw new NotImplementedException();
+            public TygronLayerPage(List<TygronLayer> source, Pagination pagination = null) : base(source, pagination)
+            {
+            }
+
+            public override Task<IEnumerable<ICatalogItem>> GetItemsAsync()
+            {
+                var result = source
+                    .Skip(pagination.Offset)
+                    .Take(pagination.Limit)
+                    .Select(layer =>
+                        (ICatalogItem)CreateRecord(layer))
+                    .ToList();
+
+                return Task.FromResult<IEnumerable<ICatalogItem>>(result);
+            }
+
+            public override Task<ICatalogItem> GetAsync(string id)
+            {
+                var layer = source.FirstOrDefault(item => item.Id == id);
+
+                return Task.FromResult<ICatalogItem>(
+                    layer == null ? null : CreateRecord(layer)
+                );
+            }
+
+            public override Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null)
+            {
+                pagination ??= new Pagination();
+                var filteredLayers = source
+                    .Where(layer =>
+                        layer.Name?.Contains(
+                            query,
+                            StringComparison.OrdinalIgnoreCase) == true ||
+                        layer.Title?.Contains(
+                            query,
+                            StringComparison.OrdinalIgnoreCase) == true ||
+                        layer.Description?.Contains(
+                            query,
+                            StringComparison.OrdinalIgnoreCase) == true)
+                    .ToList();
+
+                return Task.FromResult<ICatalogItemCollection>(new TygronLayerPage(filteredLayers, pagination));
+            }
+
+            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null)
+            {
+                throw new NotSupportedException("Expression-based searching is not supported by Tygron.");
+            }
+
+            protected override Task<BaseCatalogItemCollectionPage<List<TygronLayer>>> CreatePageAsyncInternal(List<TygronLayer> src, Pagination p)
+            {
+                return Task.FromResult<BaseCatalogItemCollectionPage<List<TygronLayer>>>(new TygronLayerPage(src, p));
+            }
         }
     }
 }

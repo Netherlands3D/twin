@@ -21,6 +21,7 @@ namespace Netherlands3D.UI.Panels
     {
         public override string Title => "Importeren";
         
+        private AssetLibrary.AssetLibrary assetLibrary;
         private Breadcrumb breadcrumb;
         private ListViewItem uploadButton;
         private ListViewItem goToAssetLibraryButton;
@@ -37,9 +38,13 @@ namespace Netherlands3D.UI.Panels
 
         private VisualElement mainSection;
         private SelectionAreaPanel selectionAreaSection;
-        
-        public ImportAssetPanel() 
+
+        public ImportAssetPanel(){
+        }
+
+        public ImportAssetPanel(AssetLibrary.AssetLibrary assetLibrary) : this()
         {
+            this.assetLibrary = assetLibrary;
             this.CloneComponentTree("Panels");
             this.AddComponentStylesheet("Panels");
             
@@ -182,8 +187,8 @@ namespace Netherlands3D.UI.Panels
             try
             {
                 var catalog = await TygronCatalog.CreateAsync(uri);
-                // Import catalog into your AssetLibrary here.
-
+                assetLibrary.Import(catalog);
+                OnOpenAssetLibrary(null);
                 importSucceeded.Invoke();
             }
             catch (Exception e)
