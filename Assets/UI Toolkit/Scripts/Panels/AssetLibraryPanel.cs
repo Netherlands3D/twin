@@ -8,6 +8,7 @@ using Netherlands3D.UI_Toolkit.Scripts;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using System.Linq;
 using System.Threading.Tasks;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -48,6 +49,7 @@ namespace Netherlands3D.UI.Panels
 
             RegisterCallback<AttachToPanelEvent>(_ =>
             {
+                ProjectData.Current.LoadCatalogsFromProjectData();
                 LoadCatalog(assetLibrary.Catalog);
             });
             listView.selectionChanged += objects =>

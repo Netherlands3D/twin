@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.AssetLibrary.Entries;
 using Netherlands3D.Catalogs;
@@ -14,6 +15,7 @@ using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Functionalities.LayerPresets;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Projects.ExtensionMethods;
@@ -70,49 +72,13 @@ namespace Netherlands3D.AssetLibrary
                 "Application",
                 "Built from ApplicationCatalog asset"
             );
-            
-            
 
             // Register all top-level entries, the entries themselves will ensure their children are registered
             foreach (var entry in items)
             {
                 RegisterEntry(entry);
             }
-
-
-            foreach (var uri in ProjectData.Current.storedCatalogs)
-            {
-                try
-                {
-                    if (TygronCatalog.IsTygronUrl(uri.ToString()))
-                    {
-                        var catalog = await TygronCatalog.CreateAsync(uri,null);
-                        if (catalog != null)
-                            Import(catalog);
-                    }
-                }
-                catch (Exception e)
-                {
-                    Debug.LogError($"Failed to load catalog {uri}: {e}");
-                }
-            }
-
-
-            // // Register extra catalogs as OGC API catalogs
-            // // TODO: when we introduce extra types of remote Catalogs - make a service that detects the type of catalog
-            // // and use the correct object construction
-            // //temporary solution to make tyrgron catalog work
-            // foreach (var extraCatalog in extraCatalogs)
-            // {
-            //     // if (TygronCatalog.IsTygronUrl(extraCatalog))
-            //     // {
-            //     //     Import(await TygronCatalog.CreateAsync(extraCatalog));
-            //     // }
-            //     // else
-            //     {
-            //         Import(await OgcApiCatalog.CreateAsync(extraCatalog));
-            //     }
-            // }
+            
         }
 
         public LayerGameObject GetPrefabById(string identifier)
@@ -150,8 +116,14 @@ namespace Netherlands3D.AssetLibrary
 
             Catalog.Add(catalogItem);
             
-            if (!ProjectData.Current.storedCatalogs.Contains(catalogItem.Uri))
-                ProjectData.Current.storedCatalogs.Add(catalogItem.Uri);
+            if(catalogItem.Uri == null) return;
+            
+            bool alreadyStored = ProjectData.Current.storedCatalogs.Any(stored => stored.Id == catalogItem.Id && stored.Uri == catalogItem.Uri);
+            if (!alreadyStored)
+            {
+                var storedCatalog = new StoredCatalog(catalogItem.Id, catalogItem.Title, catalogItem.Uri);
+                ProjectData.Current.storedCatalogs.Add(storedCatalog);
+            }
         }
 
         public async void Load(string id)
