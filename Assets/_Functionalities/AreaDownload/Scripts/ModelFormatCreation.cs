@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
@@ -29,7 +30,22 @@ public abstract class ModelFormatCreation : MonoBehaviour
         if (!ProjectExportAccess.IsAllowed)
             return;
 
-        StartCoroutine(CreateFile(includedLayers, selectedAreaBounds, minClipBoundsHeight, destroyOnCompletion));
+        StartCoroutine(CreateFileWhileAllowed(CreateFile(includedLayers, selectedAreaBounds, minClipBoundsHeight, destroyOnCompletion), destroyOnCompletion));
+    }
+
+    private IEnumerator CreateFileWhileAllowed(IEnumerator export, bool destroyOnCompletion)
+    {
+        try
+        {
+            while (ProjectExportAccess.IsAllowed && export.MoveNext())
+                yield return export.Current;
+        }
+        finally
+        {
+            (export as IDisposable)?.Dispose();
+            if (!ProjectExportAccess.IsAllowed && destroyOnCompletion)
+                Destroy(gameObject);
+        }
     }
 
     protected abstract IEnumerator CreateFile(LayerMask includedLayers, Bounds selectedAreaBounds, float minClipBoundsHeight, bool destroyOnCompletion = true);

@@ -8,22 +8,24 @@ namespace Netherlands3D.Twin.Projects
     {
         internal const string RestrictedTooltip = "Niet beschikbaar bij een beveiligd project";
 
-        public static bool IsAllowed { get; private set; } = true;
+        private static bool isAllowed = true;
+
+        public static bool IsAllowed => !Application.isPlaying || isAllowed;
         public static event Action Changed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            IsAllowed = true;
+            isAllowed = true;
             Changed = null;
         }
 
         internal static void SetAllowed(bool allowed)
         {
-            if (IsAllowed == allowed)
+            if (isAllowed == allowed)
                 return;
 
-            IsAllowed = allowed;
+            isAllowed = allowed;
             Changed?.Invoke();
         }
 
@@ -32,13 +34,15 @@ namespace Netherlands3D.Twin.Projects
             var originalTooltip = control.tooltip;
             void Update()
             {
-                control.SetEnabled(IsAllowed);
-                control.tooltip = IsAllowed ? originalTooltip : RestrictedTooltip;
+                var allowed = control.panel?.contextType != ContextType.Player || IsAllowed;
+                control.SetEnabled(allowed);
+                control.tooltip = allowed ? originalTooltip : RestrictedTooltip;
             }
 
             control.RegisterCallback<AttachToPanelEvent>(_ =>
             {
-                Changed += Update;
+                if (Application.isPlaying && control.panel?.contextType == ContextType.Player)
+                    Changed += Update;
                 Update();
             });
             control.RegisterCallback<DetachFromPanelEvent>(_ => Changed -= Update);

@@ -276,7 +276,12 @@ namespace Netherlands3D.Twin.Projects
                     using StreamReader sr = new(zipStream);
                     string json = sr.ReadToEnd();
 
-                    LoadJSON(json);
+                    if (!LoadJSON(json))
+                    {
+                        App.Snackbar.DisplayError("De projectgegevens konden niet worden geladen.");
+                        OnLoadFailed.Invoke();
+                        return null;
+                    }
                     continue;
                 }
 
@@ -359,7 +364,7 @@ namespace Netherlands3D.Twin.Projects
             SerializationBinder = new DataContractSerializationBinder(new DefaultSerializationBinder())
         };
         
-        private void LoadJSON(string json)
+        private bool LoadJSON(string json)
         {
             try
             {
@@ -368,6 +373,7 @@ namespace Netherlands3D.Twin.Projects
             catch(Exception e)
             {
                 Debug.LogException(e);
+                return false;
             }
 
             ProjectData.Current.RootLayer.ReconstructParentsRecursive();
@@ -376,6 +382,7 @@ namespace Netherlands3D.Twin.Projects
             Debug.Log("Loaded project with uuid: " + ProjectData.Current.UUID);
             ProjectData.Current.OnDataChanged.Invoke(ProjectData.Current);
             ProjectData.Current.LoadVisualizations();
+            return true;
         }
         
         public void SaveAsFile()
