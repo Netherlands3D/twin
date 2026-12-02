@@ -30,6 +30,8 @@ namespace Netherlands3D.CityJson.Structure
         public Vector3Double MaxExtent { get; private set; }
         public Vector3Double RelativeCenter => (MaxExtent - MinExtent) / 2;
         public Vector3Double AbsoluteCenter => (MaxExtent + MinExtent) / 2;
+        
+        public Vector3Double SourceOrigin { get; private set; }
 
         public CoordinateSystem CoordinateSystem { get; private set; } = CoordinateSystem.Undefined;
 
@@ -147,6 +149,7 @@ namespace Netherlands3D.CityJson.Structure
             }
 
             var absoluteCenter = AbsoluteCenter;
+            SourceOrigin = absoluteCenter;
             if (CoordinateSystems.TryFindValidCoordinates(absoluteCenter.x, absoluteCenter.y, absoluteCenter.z, out var possibleCoordinates))
             {
                 CoordinateSystem = (CoordinateSystem)possibleCoordinates[0].CoordinateSystem;
