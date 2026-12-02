@@ -7,6 +7,7 @@ using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Catalogs.Catalogs.Strategies;
+using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Events;
 using Netherlands3D.Functionalities.AssetBundles;
@@ -138,7 +139,7 @@ namespace Netherlands3D.AssetLibrary
         public void Load(RecordItem recordItem)
         {
             if (recordItem.Url.IsRemoteAsset())
-                App.Layers.AddFromUrl(recordItem.Url, new Public(recordItem.Url)); //todo: Exceptions should still be handled
+                 App.Layers.AddFromUrl(recordItem.Url, recordItem.StoredAuthorization); //todo: Exceptions should still be handled
             else if (recordItem.Url.IsStreamingAssets())
                 App.Layers.Add(new AssetBundleLayerPreset.Args(recordItem.Url, recordItem.Title));
             else

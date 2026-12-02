@@ -48,8 +48,8 @@ namespace Netherlands3D.Catalogs.Catalogs
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
                 return false;
 
-            return uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase)
-                   && uri.AbsolutePath.TrimEnd('/').Equals("/api/session", StringComparison.OrdinalIgnoreCase);
+            return uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase);
+            //&& uri.AbsolutePath.TrimEnd('/').Equals("/api/session", StringComparison.OrdinalIgnoreCase);
         }
 
         // ---------------------------------------------------------------
@@ -266,7 +266,9 @@ namespace Netherlands3D.Catalogs.Catalogs
                 id, title, description,
                 metadata: metadata ?? new Dictionary<string, object>(),
                 url: url,
-                protocol: protocol
+                protocol: protocol,
+                null,
+                authorization
             );
         }
 

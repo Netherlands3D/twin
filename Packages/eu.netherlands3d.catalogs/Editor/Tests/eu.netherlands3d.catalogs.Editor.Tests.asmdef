@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "eu.netherlands3d.catalogs.Runtime",
-        "eu.netherlands3d.serializable-gis-expressions"
+        "eu.netherlands3d.serializable-gis-expressions",
+        "eu.netherlands3d.credentials"
     ],
     "includePlatforms": [
         "Editor"

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using JetBrains.Annotations;
+using Netherlands3D.Credentials.StoredAuthorization;
 
 namespace Netherlands3D.Catalogs.CatalogItems
 {
@@ -29,17 +30,18 @@ namespace Netherlands3D.Catalogs.CatalogItems
         /// </summary>
         [CanBeNull]
         public string MediaType { get; private set; }
+        
+        [CanBeNull]
+        public StoredAuthorization StoredAuthorization { get; private set; }
 
-        public RecordItem(
-            string id, 
-            string title, 
-            string description = null,
-            IDictionary<string, object> metadata = null,
-            [CanBeNull] Uri url = null, 
-            [CanBeNull] string protocol = null, 
-            [CanBeNull] string mediaType = null
-        ) : base(id, title, description, metadata) {
+        public RecordItem(string id, string title, string description = null, IDictionary<string, object> metadata = null, [CanBeNull] Uri url = null, [CanBeNull] string protocol = null, [CanBeNull] string mediaType = null,  [CanBeNull] StoredAuthorization authorization = null)
+            : base(id, title, description, metadata) 
+        {
             WithEndpoint(url, mediaType, protocol);
+            if(authorization != null)
+                WithAuthorization(authorization);
+            else
+                WithAuthorization(new Public(url));
         }
 
         public void WithEndpoint(Uri uri, string mediaType, string protocol)
@@ -47,6 +49,11 @@ namespace Netherlands3D.Catalogs.CatalogItems
             Url = uri;
             Protocol = protocol;
             MediaType = mediaType;
+        }
+
+        public void WithAuthorization(StoredAuthorization auth)
+        {
+            StoredAuthorization = auth;
         }
     }
 }

@@ -133,6 +133,7 @@ namespace Netherlands3D.UI.Panels
                 credentialPanel.SetAcceptedState();
                 credentialPanel.Show(false);
                 
+                //todo this needs to become generic to check if this is a catalog
                 if (TygronCatalog.IsTygronUrl(uri.ToString()))
                 {
                     ImportTygronCatalog(uri, auth);
