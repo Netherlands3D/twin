@@ -44,7 +44,7 @@ namespace Netherlands3D.Dashboarding.Tests
 
         private static string GetFixturePath(string fileName)
         {
-            return Path.Combine(Application.dataPath, "_Application", "Tests", "Editor", fileName);
+            return Path.Combine(Application.dataPath, "_Dashboarding", "Tests", "Editor", fileName);
         }
     }
 }
