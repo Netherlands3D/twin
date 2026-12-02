@@ -43,7 +43,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             }
 
             /*
-            TODO: Fix or move to appropriate location.
+            TODO: Fix or move to appropriate location. (blocked by https://gemeente-amsterdam.atlassian.net/browse/S3DA-2436)
             var source = layer.GetProperty<LayerURLPropertyData>()?.Url ?? layer.GetProperty<CartesianTileSubObjectColorPropertyData>()?.Data;
             if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                 return IconImage.CSV;
@@ -81,7 +81,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                 case ObjectScatterLayerGameObject _:
                     return IconImage.SCATTER_OBJECT;
                 /*
-                TODO: Fix or move to appropriate location
+                TODO: Fix or move to appropriate location. Blocked by https://gemeente-amsterdam.atlassian.net/browse/S3DA-2436
                 case CartesianTileSubObjectColorLayerGameObject _:
                     return IconImage.CSV;
                 */

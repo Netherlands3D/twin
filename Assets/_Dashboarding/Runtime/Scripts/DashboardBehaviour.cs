@@ -35,6 +35,8 @@ namespace Netherlands3D.Dashboarding
         private DashboardHUD dashboardHud;
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
+        private DashboardingFileTypeAdapter dashboardingFileTypeAdapter;
+        
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -44,6 +46,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             appRoot.RegisterHUD(dashboardHud);
 
+            dashboardingFileTypeAdapter = new DashboardingFileTypeAdapter(dashboardingFunctionality);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler, dashboardingFunctionality);
         }
 

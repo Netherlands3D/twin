@@ -30,12 +30,9 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
 
         public LayerPresetArgs Execute(LocalFile localFile)
         {
-            /*
-            TODO: Fix or move to appropriate location. 
-            if (!FileTypeAdapter.CanImportCsv())
+            if (!DashboardingFileTypeAdapter.CanImportCsv())
                 return null;
-            */
-
+            
             DashboardData data;
             try
             {

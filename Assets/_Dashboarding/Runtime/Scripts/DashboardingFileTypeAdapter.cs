@@ -3,13 +3,13 @@ using Netherlands3D.Twin.Functionalities;
 
 namespace Netherlands3D.Dashboarding
 {
-    public class DashboardFileTypeAdapter
+    public class DashboardingFileTypeAdapter
     {
         private static Functionality dashboardingFunctionality;
         
-        public DashboardFileTypeAdapter(Functionality dashboardingFunctionality)
+        public DashboardingFileTypeAdapter(Functionality dashboardingFunctionality)
         {
-            DashboardFileTypeAdapter.dashboardingFunctionality = dashboardingFunctionality;
+            DashboardingFileTypeAdapter.dashboardingFunctionality = dashboardingFunctionality;
         }
 
         internal static bool CanImportCsv()
