@@ -48,6 +48,12 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                 return IconImage.CSV;
             */
+            
+            if (layer.PrefabIdentifier == null) 
+            {
+                Debug.LogError($"layer has no prefabIdentifier specified");
+                return IconImage.HELP;
+            }
 
             return GetIconImage(layer.PrefabIdentifier);
         }
