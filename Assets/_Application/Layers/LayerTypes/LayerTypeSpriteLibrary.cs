@@ -59,7 +59,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         
         public static void RegisterIconByProperty<T>(Func<T, string> function) where T : LayerPropertyData
         {
-            iconsByProperty[typeof(T)] = property => function((T)property);;
+            iconsByProperty[typeof(T)] = property => function((T)property);
         }
         
         public static void RegisterIconByLayer<T>(string icon) where T : LayerGameObject
