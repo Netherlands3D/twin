@@ -33,6 +33,8 @@ namespace Netherlands3D.Twin.Configuration
         [SerializeField] 
         private Configuration configuration;
         public Configuration Configuration { get => configuration; }
+        
+        //TODO: Move to appropriate location.
         internal static Functionality Dashboarding { get; private set; }
         internal static bool IsDashboardingEnabled => Dashboarding?.IsEnabled == true;
 

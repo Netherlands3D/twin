@@ -43,8 +43,11 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             if (fileExtension.StartsWith('.'))
                 fileExtension = fileExtension.Substring(1);
 
+            /*
+             TODO: Fix or move to appropriate location.
             if (fileExtension == "csv" && !CanImportCsv())
                 return;
+                */
 
             var possibleFileTypeEvents = fileTypeEvents.Where(fte => fte.Extension == fileExtension);
 
@@ -54,12 +57,19 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 SourceUrl = AssetUriFactory.CreateProjectAssetUri(file).ToString(),
                 LocalFilePath = path
             };
+            
+            _ = AdapterChain(localFile, possibleFileTypeEvents);
 
+            /*
+             TODO: Fix or move to appropriate location.
             var matched = AdapterChain(localFile, possibleFileTypeEvents);
             if (!matched && fileExtension == "csv")
                 App.Snackbar.DisplayError("Dit CSV-bestand kan niet worden ingeladen. Controleer de kolommen en het bestandsformaat.");
+                */
         }
 
+        /*
+         (TODO: Remove. This has been moved to DashboardingFileTypeAdapter)
         internal static bool CanImportCsv()
         {
             if (Configurator.IsDashboardingEnabled)
@@ -68,6 +78,7 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             App.Snackbar.DisplayError("CSV-import is niet beschikbaar.");
             return false;
         }
+        */
 
         private bool AdapterChain(LocalFile localFile, IEnumerable<FileTypeEvent> possibleFileTypeEvents)
         {
