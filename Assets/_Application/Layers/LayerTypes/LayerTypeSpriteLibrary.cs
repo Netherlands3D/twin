@@ -83,6 +83,11 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         
         public static string GetIconImage(string prefabId)
         {
+            if (string.IsNullOrEmpty(prefabId))
+            {
+                throw new ArgumentException("prefabId can't be null or empty");
+            }
+            
             var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
 
             if (iconsByLayer.TryGetValue(template.GetType(), out var function))
