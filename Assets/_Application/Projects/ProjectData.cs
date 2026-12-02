@@ -50,6 +50,7 @@ namespace Netherlands3D.Twin.Projects
         public bool UseCurrentTime = false;
         [SerializeField, JsonProperty] public List<FunctionalityData> functionalities = new();
         [SerializeField, JsonProperty] private RootLayer rootLayer;
+        [SerializeField, JsonProperty] public List<Uri> storedCatalogs = new();
        
         [JsonIgnore]
         public RootLayer RootLayer

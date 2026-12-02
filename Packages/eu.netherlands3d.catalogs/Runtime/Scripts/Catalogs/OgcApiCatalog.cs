@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Catalogs.Catalogs.Strategies;
@@ -18,6 +19,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         public string Title { get; private set; }
         public string Description { get; private set; }
         public IDictionary<string, object> Metadata { get; } = new Dictionary<string, object>();
+        public Uri Uri => ogcApi.Uri;
 
         private OgcApiCatalog(OgcApi.OgcApi ogcApi, OgcApiRecordsStrategy recordsStrategy)
         {

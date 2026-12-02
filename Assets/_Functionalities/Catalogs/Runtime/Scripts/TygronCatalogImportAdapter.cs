@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.Catalogs;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Events;
 using UnityEngine;
@@ -13,10 +14,12 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         fileName = "TygronCatalogImportAdapter",
         order = 0
     )]
-    public class TygronCatalogImportAdapter : ScriptableObject, IDataTypeAdapter<Task<ICatalogItem>>
+    public class TygronCatalogImportAdapter : ScriptableObject, IDataTypeAdapter<Task<ICatalogItem>>, IAdapterWithStoredAuthorization
     {
         [SerializeField] private AssetLibrary.AssetLibrary assetLibrary;
         [SerializeField] private TriggerEvent openAssetLibrary;
+        
+        private StoredAuthorization storedAuthorization;
 
         public bool Supports(LocalFile localFile)
         {
@@ -25,13 +28,15 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
 
         public async Task<ICatalogItem> Execute(LocalFile localFile)
         {
-            var catalogItem = await TygronCatalog.CreateAsync(new Uri(localFile.SourceUrl));
-
+            var catalogItem = await TygronCatalog.CreateAsync(new Uri(localFile.SourceUrl), storedAuthorization);
             assetLibrary.Import(catalogItem);
-
             openAssetLibrary.Invoke();
-
             return catalogItem;
+        }
+
+        public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
+        {
+            this.storedAuthorization = storedAuthorization;
         }
     }
 }

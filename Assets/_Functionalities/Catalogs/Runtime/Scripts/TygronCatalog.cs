@@ -18,26 +18,27 @@ namespace Netherlands3D.Catalogs.Catalogs
         public string Title { get; private set; }
         public string Description { get; private set; }
         public IDictionary<string, object> Metadata { get; } = new Dictionary<string, object>();
+        public Uri Uri => uri;
 
-        private readonly string baseUrl;
+        private readonly Uri uri;
         private StoredAuthorization authorization;
 
-        private TygronCatalog(Uri uri)
+        private TygronCatalog(Uri uri, StoredAuthorization auth)
         {
-            var builder = new UriBuilder(uri) { Query = "", Fragment = "" };
-            baseUrl = builder.Uri.ToString();
-
+            this.uri = uri;
             Id = "tygron";
             Title = "Tygron dossier";
             Description = "Tygron project";
+            SetStoredAuthorization(auth);
         }
 
-        public static Task<TygronCatalog> CreateAsync(Uri uri)
+        public static async Task<TygronCatalog> CreateAsync(Uri uri, StoredAuthorization auth)
         {
-            if (!IsTygronUrl(uri.ToString()))
-                return Task.FromResult<TygronCatalog>(null);
+            if (!IsTygronUrl(uri.ToString())) return null;
 
-            return Task.FromResult(new TygronCatalog(uri));
+            var catalog = new TygronCatalog(uri, auth);
+            await catalog.LoadSessionInfoAsync();
+            return catalog;
         }
 
         public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
@@ -90,12 +91,10 @@ namespace Netherlands3D.Catalogs.Catalogs
 
         public Uri BuildServiceUrl(string path)
         {
-            var sessionUri = new Uri(baseUrl);
-
             if (path.StartsWith("/"))
-                return new Uri(sessionUri.GetLeftPart(UriPartial.Authority) + path);
+                return new Uri(uri.GetLeftPart(UriPartial.Authority) + path);
 
-            return new Uri($"{baseUrl.TrimEnd('/')}/{path}");
+            return new Uri($"{uri.ToString().TrimEnd('/')}/{path}");
         }
 
         // ---------------------------------------------------------------
@@ -106,7 +105,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         {
             EnsureAuthorized();
 
-            var endpoint = new Uri($"{baseUrl.TrimEnd('/')}/info/?f=JSON");
+            var endpoint = new Uri($"{this.uri.ToString().TrimEnd('/')}/info/?f=JSON");
             var uri = authorization.SanitizeUrl(endpoint);
             var response = await GetAsync(BuildRequestUrl(uri, authorization));
 

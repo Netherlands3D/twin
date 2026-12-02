@@ -15,6 +15,7 @@ using Netherlands3D.Functionalities.LayerPresets;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Projects.ExtensionMethods;
 using UnityEngine;
 
@@ -69,6 +70,8 @@ namespace Netherlands3D.AssetLibrary
                 "Application",
                 "Built from ApplicationCatalog asset"
             );
+            
+            
 
             // Register all top-level entries, the entries themselves will ensure their children are registered
             foreach (var entry in items)
@@ -76,21 +79,40 @@ namespace Netherlands3D.AssetLibrary
                 RegisterEntry(entry);
             }
 
-            // Register extra catalogs as OGC API catalogs
-            // TODO: when we introduce extra types of remote Catalogs - make a service that detects the type of catalog
-            // and use the correct object construction
-            //temporary solution to make tyrgron catalog work
-            foreach (var extraCatalog in extraCatalogs)
+
+            foreach (var uri in ProjectData.Current.storedCatalogs)
             {
-                // if (TygronCatalog.IsTygronUrl(extraCatalog))
-                // {
-                //     Import(await TygronCatalog.CreateAsync(extraCatalog));
-                // }
-                // else
+                try
                 {
-                    Import(await OgcApiCatalog.CreateAsync(extraCatalog));
+                    if (TygronCatalog.IsTygronUrl(uri.ToString()))
+                    {
+                        var catalog = await TygronCatalog.CreateAsync(uri,null);
+                        if (catalog != null)
+                            Import(catalog);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"Failed to load catalog {uri}: {e}");
                 }
             }
+
+
+            // // Register extra catalogs as OGC API catalogs
+            // // TODO: when we introduce extra types of remote Catalogs - make a service that detects the type of catalog
+            // // and use the correct object construction
+            // //temporary solution to make tyrgron catalog work
+            // foreach (var extraCatalog in extraCatalogs)
+            // {
+            //     // if (TygronCatalog.IsTygronUrl(extraCatalog))
+            //     // {
+            //     //     Import(await TygronCatalog.CreateAsync(extraCatalog));
+            //     // }
+            //     // else
+            //     {
+            //         Import(await OgcApiCatalog.CreateAsync(extraCatalog));
+            //     }
+            // }
         }
 
         public LayerGameObject GetPrefabById(string identifier)
@@ -127,6 +149,9 @@ namespace Netherlands3D.AssetLibrary
             if (catalogItem == null) return;
 
             Catalog.Add(catalogItem);
+            
+            if (!ProjectData.Current.storedCatalogs.Contains(catalogItem.Uri))
+                ProjectData.Current.storedCatalogs.Add(catalogItem.Uri);
         }
 
         public async void Load(string id)

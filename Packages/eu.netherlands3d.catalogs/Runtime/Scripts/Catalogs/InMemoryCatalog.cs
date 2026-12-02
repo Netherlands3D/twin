@@ -15,7 +15,8 @@ namespace Netherlands3D.Catalogs.Catalogs
         public string Title { get; }
         public string Description { get; }
         public IDictionary<string, object> Metadata { get; }
-        
+        public Uri Uri { get; }
+
         private readonly List<ICatalogItem> allRecords;
 
         public InMemoryCatalog(

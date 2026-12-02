@@ -13,5 +13,6 @@ namespace Netherlands3D.Catalogs
         string Title { get; }
         string Description { get; }
         IDictionary<string, object> Metadata { get; }
+        Uri Uri  { get; }
     }
 }

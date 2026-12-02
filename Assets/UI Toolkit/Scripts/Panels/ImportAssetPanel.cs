@@ -4,6 +4,7 @@ using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
@@ -132,14 +133,7 @@ namespace Netherlands3D.UI.Panels
             {
                 credentialPanel.SetAcceptedState();
                 credentialPanel.Show(false);
-                
-                //todo this needs to become generic to check if this is a catalog
-                if (TygronCatalog.IsTygronUrl(uri.ToString()))
-                {
-                    ImportTygronCatalog(uri, auth);
-                    return;
-                }
-                
+               
                 AddLayerFromUrl(uri, auth);
             }
             else
@@ -180,24 +174,6 @@ namespace Netherlands3D.UI.Panels
                 // TODO: Add better error handling
                 Debug.LogException(e);
                 errorPanel.Show();
-            }
-        }
-        
-        private async void ImportTygronCatalog(Uri uri, StoredAuthorization auth)
-        {
-            try
-            {
-                var catalog = await TygronCatalog.CreateAsync(uri);
-                catalog.SetStoredAuthorization(auth);
-                await catalog.LoadSessionInfoAsync();
-                assetLibrary.Import(catalog);
-                OnOpenAssetLibrary(null);
-                importSucceeded.Invoke();
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                importFailed.Invoke();
             }
         }
 

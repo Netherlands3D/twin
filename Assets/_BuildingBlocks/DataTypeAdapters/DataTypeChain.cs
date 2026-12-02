@@ -96,7 +96,7 @@ namespace Netherlands3D.DataTypeAdapters
             }
             
             // Find the proper adapter in a chain of responsibility
-            return AdapterChain(urlAndData);
+            return AdapterChain(urlAndData, auth);
         }
 
         /// <summary>
@@ -154,7 +154,7 @@ namespace Netherlands3D.DataTypeAdapters
         }
 
 
-        private object AdapterChain(LocalFile urlAndData)
+        private object AdapterChain(LocalFile urlAndData, StoredAuthorization auth)
         {
             // Check data type per adapter using order set in inspector
             foreach (var adapter in dataTypeAdapterInterfaces)
@@ -163,11 +163,18 @@ namespace Netherlands3D.DataTypeAdapters
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
                 OnAdapterFound.Invoke(adapter);
+                if(adapter is IAdapterWithStoredAuthorization  adapterWithStoredAuthorization)
+                    adapterWithStoredAuthorization.SetStoredAuthorization(auth);
                 return adapter.Execute(urlAndData);
             }
 
             CouldNotFindAdapter.Invoke(urlAndData.SourceUrl);
             return null;
         }
+    }
+
+    internal interface IAdapterWithStoredAuthorization
+    {
+        void SetStoredAuthorization(StoredAuthorization storedAuthorization);
     }
 }

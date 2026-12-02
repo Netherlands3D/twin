@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Netherlands3D.Catalogs.CatalogItems
 {
@@ -13,6 +14,8 @@ namespace Netherlands3D.Catalogs.CatalogItems
         /// (e.g. bounding box, keywords, service operations, etc.)
         /// </summary>
         public IDictionary<string, object> Metadata { get; }
+
+        public Uri Uri { get; }
 
         public BaseCatalogItem(string id, string title, string description, IDictionary<string, object> metadata = null)
         {
