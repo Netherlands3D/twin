@@ -26,9 +26,6 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
 
         static LayerTypeSpriteLibrary()
         {
-            iconsByProperty.Clear();
-            iconsByLayer.Clear();
-            
             //TODO: Registering icons should be done externally for all icons.
             RegisterIconByProperty<FolderPropertyData>(p => p.IsScenario ? IconImage.SCENARIO : IconImage.FOLDER);
             RegisterIconByProperty<PolygonSelectionLayerPropertyData>(p =>
