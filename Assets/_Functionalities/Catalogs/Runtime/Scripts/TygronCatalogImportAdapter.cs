@@ -7,15 +7,13 @@ using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Events;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Web;
 using UnityEngine;
+using QueryParameters = KindMen.Uxios.Http.QueryParameters;
 
 namespace Netherlands3D.Twin.Functionalities.Catalogs
 {
-    [CreateAssetMenu(
-        menuName = "Netherlands3D/Adapters/TygronCatalogImportAdapter",
-        fileName = "TygronCatalogImportAdapter",
-        order = 0
-    )]
+    [CreateAssetMenu(menuName = "Netherlands3D/Adapters/TygronCatalogImportAdapter", fileName = "TygronCatalogImportAdapter", order = 0)]
     public class TygronCatalogImportAdapter : ScriptableObject, IDataTypeAdapter<Task<ICatalogItem>>, IAdapterWithStoredAuthorization
     {
         [SerializeField] private AssetLibrary.AssetLibrary assetLibrary;
@@ -31,28 +29,52 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         public async Task<ICatalogItem> Execute(LocalFile localFile)
         {
             Uri uri = new Uri(localFile.SourceUrl);
-            var catalog = await TygronCatalog.CreateAsync(uri, storedAuthorization);
-            assetLibrary.Import(catalog);
-            
-            if(catalog.Uri == null) return null;
-            
-            //add the new catalog to the data if it wasnt stored already and is authorized meaning data is retrieved
-            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => uri == stored.Uri);
-            if (catalog.StoredAuthorization != null)
+            ICatalogWithAuthorization catalog = null;
+            if (storedAuthorization != null)
             {
-                if (storedCatalog == null)
+                catalog = await TygronCatalog.CreateAsync(uri, storedAuthorization);
+                //based on session id, do we have this catalog already?
+                StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => catalog.Id == stored.Id); 
+                if (storedCatalog != null)
+                {
+                    //authorize the already present catalog
+                }
+                else
                 {
                     storedCatalog = new StoredCatalog(catalog.Id, catalog.Title, catalog.Uri);
                     ProjectData.Current.storedCatalogs.Add(storedCatalog);
+                    assetLibrary.Import(catalog);
                 }
             }
-            //no authorization was provided so lets see if we can find data from a previous stored catalog to give identification for the user
-            else 
+            else
             {
+                
+                var queryParameters = new QueryParameters(uri.Query);
+                var catalogId = queryParameters.Consume("catalogId");
+                if (string.IsNullOrEmpty(catalogId))
+                {
+                    Debug.LogError("Missing catalogId in URL.");
+                    return null;
+                }
+                
+                var uriBuilder = new UriBuilder(uri)
+                {
+                    Query = queryParameters.ToString()
+                };
+                uri = uriBuilder.Uri;
+                
+                catalog = await TygronCatalog.CreateAsync(uri, storedAuthorization);
+                StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => catalogId == stored.Id); 
                 if (storedCatalog != null)
                 {
-                    catalog.SetId(catalog.Id);
+                    catalog.SetId(storedCatalog.Id);
                     catalog.SetTtile(storedCatalog.Title);
+                    assetLibrary.Import(catalog);
+                    Debug.Log($"Loading stored catalog | ID: {storedCatalog.Id} | Title: {storedCatalog.Title} | URI: {uri}");
+                }
+                else
+                {
+                    Debug.LogError($"cant find the stored catalog with id: {catalogId}");   
                 }
             }
             openAssetLibrary.Invoke();

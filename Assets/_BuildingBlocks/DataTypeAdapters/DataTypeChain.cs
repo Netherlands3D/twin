@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Netherlands3D.Twin.Functionalities.Catalogs;
+using Netherlands3D.Web;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -175,13 +176,13 @@ namespace Netherlands3D.DataTypeAdapters
 
         public object RunAdapterChainForCatalog(StoredCatalog catalog)
         {
+            var uriBuilder = new UriBuilder(catalog.Uri);
+            uriBuilder.SetQueryParameter("catalogId", catalog.Id.ToString());
             var localFile = new LocalFile
             {
-                SourceUrl = catalog.Uri.ToString(),
+                SourceUrl = uriBuilder.Uri.ToString(),
                 LocalFilePath = ""
             };
-            
-            // Find the proper adapter in a chain of responsibility
             return AdapterChain(localFile, null);
         }
     }

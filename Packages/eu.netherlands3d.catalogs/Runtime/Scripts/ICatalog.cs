@@ -14,5 +14,7 @@ namespace Netherlands3D.Catalogs
     public interface ICatalogWithAuthorization : ICatalog
     {
         public StoredAuthorization StoredAuthorization { get; }
+        public void SetId(string id);
+        public void SetTtile(string title);
     }
 }

@@ -128,7 +128,7 @@ namespace Netherlands3D.AssetLibrary
         public void Load(RecordItem recordItem)
         {
             if (recordItem.Url.IsRemoteAsset())
-                 App.Layers.AddFromUrl(recordItem.Url, recordItem.StoredAuthorization); //todo: Exceptions should still be handled
+                App.Layers.AddFromUrl(recordItem.Url, recordItem.StoredAuthorization); //todo: Exceptions should still be handled
             else if (recordItem.Url.IsStreamingAssets())
                 App.Layers.Add(new AssetBundleLayerPreset.Args(recordItem.Url, recordItem.Title));
             else
