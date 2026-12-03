@@ -40,7 +40,7 @@ namespace Netherlands3D.Catalogs.CatalogItems
             WithEndpoint(url, mediaType, protocol);
             if(authorization != null)
                 WithAuthorization(authorization);
-            else
+            else if(url != null && !string.IsNullOrEmpty(url.ToString()))
                 WithAuthorization(new Public(url));
         }
 
