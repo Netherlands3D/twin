@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Functionality_Dashboarding
   m_EditorClassIdentifier: 
   defaultData:
-    rid: 6103832554270621697
+    rid: 7233406656610042472
   Title: Dashboarding
   Caption: 
   Header: Dashboard
@@ -21,17 +21,23 @@ MonoBehaviour:
   configuration: {fileID: 0}
   settingsCategory: 2
   statePersistence: 1
+  enableOnHosts: []
   OnEnableFunctionality:
     m_PersistentCalls:
       m_Calls: []
   OnDisableFunctionality:
     m_PersistentCalls:
       m_Calls: []
+  OnFunctionalityChanged:
+    m_PersistentCalls:
+      m_Calls: []
   references:
     version: 2
     RefIds:
-    - rid: 6103832554270621697
-      type: {class: FunctionalityData, ns: Netherlands3D.Twin.Functionalities, asm: eu.netherlands3d.twin.functionalities}
+    - rid: 7233406656610042472
+      type: {class: FileExtensionFunctionalityData, ns: Netherlands3D.Twin.Functionalities,
+        asm: eu.netherlands3d.twin}
       data:
         Id: dashboarding
         IsEnabled: 0
+        FileExtention: csv
