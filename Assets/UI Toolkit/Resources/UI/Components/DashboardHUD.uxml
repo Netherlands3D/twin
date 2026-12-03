@@ -38,6 +38,9 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="DashboardBottomSection" picking-mode="Ignore" class="dashboard-hud__bottom-section">
                     <ui:VisualElement picking-mode="Ignore" class="dashboard-hud__bottom-info">
+                        <ui:VisualElement class="dashboard-hud__timeline-container">
+                            <nl3d:Timeline name="DashboardTimeline" start-time="2020-06-15T00:00:00+02:00" end-time="2040-06-15T23:59:59+02:00" current-time="2025-01-01T00:00:00+02:00" unit-context="Century" unit-precision="Second" class="hidden"/>
+                        </ui:VisualElement>
                         <nl3d:Footer/>
                     </ui:VisualElement>
                     <ui:VisualElement picking-mode="Ignore" class="dashboard-hud__bottom-tools">

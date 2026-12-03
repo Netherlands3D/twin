@@ -15,6 +15,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
+using TimelineControl = Netherlands3D.UI.Components.Timeline;
 using Toggle = Netherlands3D.UI.Components.Toggle;
 
 namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
@@ -38,6 +39,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private DashboardHUD dashboardOverlay;
+        private TimelineControl defaultTimeline;
+        private TimelineControl dashboardTimeline;
         private ToolbarNavigation toolbarNavigation;
         private Button closeButton;
         private VisualElement previousFocus;
@@ -67,6 +70,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
         {
             appRoot = GetComponent<AppRootBehaviour>();
             dashboardOverlay = appRoot.Root.Q<DashboardHUD>("DashboardOverlay");
+            defaultTimeline = appRoot.Root.Q<DefaultHUD>().Q<TimelineControl>();
+            dashboardTimeline = dashboardOverlay.Q<TimelineControl>("DashboardTimeline");
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = appRoot.Root.Q<Button>("CloseDashboard");
             paletteSource = appRoot.Root.Q("HousingBlockChart");
@@ -109,6 +114,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             toolbarNavigation.OnDashboardClicked += OpenDashboard;
             closeButton.clicked += CloseDashboard;
             dashboardFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            defaultTimeline.TimelineStateChanged += UpdateDashboardTimeline;
+            UpdateDashboardTimeline();
             dashboardMapArea.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea.RegisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
             mapColorPanel.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
@@ -129,6 +136,8 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
 
         private void OnDisable()
         {
+            if (defaultTimeline != null)
+                defaultTimeline.TimelineStateChanged -= UpdateDashboardTimeline;
             dashboardMapArea?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
             mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
@@ -162,6 +171,13 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             if (dashboardFunctionality != null)
                 dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard(synchronizePerspective: false);
+        }
+
+        private void UpdateDashboardTimeline()
+        {
+            var currentTime = ProjectData.Current.CurrentDateTime;
+            dashboardTimeline.SetUnpaddedRange(defaultTimeline.UnpaddedStartValue, defaultTimeline.UnpaddedEndValue, currentTime);
+            dashboardTimeline.UpdateTimelineVisibility(defaultTimeline.IsTimelineVisible);
         }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
@@ -246,6 +262,7 @@ namespace Netherlands3D.UI_Toolkit.Scripts.Behaviours
             SynchronizePerspective(dashboardOverlay.Q<ToolbarNavigation>());
             MoveViewportEdges();
             appRoot.SetDashboardVisible(true);
+            UpdateDashboardTimeline();
             RefreshDashboardMinimap();
             dashboardOverlay.StartDataBinding();
             RefreshMapColors();

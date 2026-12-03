@@ -94,6 +94,11 @@ namespace Netherlands3D.UI.Components
 
         private DateTime unpaddedStartValue;
         private DateTime unpaddedEndValue;
+
+        public DateTime UnpaddedStartValue => unpaddedStartValue;
+        public DateTime UnpaddedEndValue => unpaddedEndValue;
+        public bool IsTimelineVisible => !ClassListContains(UtilityClassConstants.HIDDEN);
+        public event Action TimelineStateChanged;
         
         private bool isSnapping;
         private TimeSpan snapStartedThumbElementTimeOffset;
@@ -301,6 +306,7 @@ namespace Netherlands3D.UI.Components
             {
                 StartValue = newMin;
                 EndValue = newMax;
+                TimelineStateChanged?.Invoke();
                 return;
             }
             
@@ -314,6 +320,7 @@ namespace Netherlands3D.UI.Components
 
             StartValue = realStart;
             EndValue = realEnd;
+            TimelineStateChanged?.Invoke();
         }
         
         static DateTime Min(DateTime a, DateTime b)
@@ -626,13 +633,17 @@ namespace Netherlands3D.UI.Components
 
         public void UpdateTimelineVisibility(bool visible)
         {
+            var visibilityChanged = IsTimelineVisible != visible;
             EnableInClassList(UtilityClassConstants.HIDDEN, !visible);
         
             if (visible)
             {
                 markElementsUpdateRequested = true;
                 unitGroupsUpdateRequested = true;
-            } 
+            }
+
+            if (visibilityChanged)
+                TimelineStateChanged?.Invoke();
         }
 
         private void OnDetachFromPanel(DetachFromPanelEvent evt)
