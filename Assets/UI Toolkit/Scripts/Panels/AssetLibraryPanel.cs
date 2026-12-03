@@ -115,7 +115,13 @@ namespace Netherlands3D.UI.Panels
                 switch (item)
                 {
                     case ICatalog catalog:
-                        {                            
+                        {                  
+                            if(catalog is ICatalogWithAuthorization catalogWithAuthorization)
+                                if (catalogWithAuthorization.StoredAuthorization == null)
+                                    listView.EmptyText = "vereist authorisatie";
+                                else
+                                    listView.SetEmptyTextToDefault();
+                            
                             await OpenFolder(catalog.Title, await catalog.BrowseAsync());
                             break;
                         }

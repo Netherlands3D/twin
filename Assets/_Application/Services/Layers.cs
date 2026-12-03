@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
@@ -101,9 +102,9 @@ namespace Netherlands3D.Twin.Services
             return new Layer[]{};
         }
 
-        public object AddFromUrlWithoutRequest(Uri uri, StoredAuthorization authorization)
+        public object AddStoredCatalog(StoredCatalog catalog)
         {
-            return fromUrlImporter.RunAdapterChainWithoutRequest(uri, authorization);
+            return fromUrlImporter.RunAdapterChainForCatalog(catalog);
         }
 
         public Layer[] Add(LayerPresetResult result)

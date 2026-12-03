@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -172,16 +173,17 @@ namespace Netherlands3D.DataTypeAdapters
             return null;
         }
 
-        public object RunAdapterChainWithoutRequest(Uri sourceUri, StoredAuthorization auth)
+        public object RunAdapterChainForCatalog(StoredCatalog catalog)
         {
             var localFile = new LocalFile
             {
-                SourceUrl = sourceUri.ToString(),
-                LocalFilePath = ""
+                SourceUrl = catalog.Uri.ToString(),
+                LocalFilePath = "",
+                Id = catalog.Id
             };
             
             // Find the proper adapter in a chain of responsibility
-            return AdapterChain(localFile, auth);
+            return AdapterChain(localFile, null);
         }
     }
 

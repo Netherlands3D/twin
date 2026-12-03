@@ -30,12 +30,14 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
 
         public async Task<ICatalogItem> Execute(LocalFile localFile)
         {
-            var catalogItem = await TygronCatalog.CreateAsync(new Uri(localFile.SourceUrl), storedAuthorization);
+            Uri uri = new Uri(localFile.SourceUrl);
+            var catalogItem = await TygronCatalog.CreateAsync(uri, storedAuthorization);
             assetLibrary.Import(catalogItem);
             
             if(catalogItem.Uri == null) return null;
             
-            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => stored.Id == catalogItem.Id && stored.Uri == catalogItem.Uri);
+            //add the new catalog to the data if it wasnt stored already and is authorized meaning data is retrieved
+            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => localFile.Id == stored.Id && uri == stored.Uri);
             if (catalogItem.StoredAuthorization != null)
             {
                 if (storedCatalog == null)
@@ -44,8 +46,10 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                     ProjectData.Current.storedCatalogs.Add(storedCatalog);
                 }
             }
+            //no authorization was provided so lets see if we can find data from a previous stored catalog to give identification for the user
             else if(storedCatalog != null)
             {
+                catalogItem.SetId(catalogItem.Id);
                 catalogItem.SetTtile(storedCatalog.Title);
             }
             openAssetLibrary.Invoke();

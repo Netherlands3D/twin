@@ -107,7 +107,7 @@ namespace Netherlands3D.Twin.Projects
                     if(storedCatalog.Uri == null)continue;
                     
                     //App.Layers.AddFromUrl(storedCatalog.Uri, null);
-                    App.Layers.AddFromUrlWithoutRequest(storedCatalog.Uri, null);
+                    App.Layers.AddStoredCatalog(storedCatalog);
                 }
                 catch (Exception e)
                 {

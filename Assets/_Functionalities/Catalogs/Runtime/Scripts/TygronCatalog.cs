@@ -12,7 +12,7 @@ using UnityEngine.Networking;
 
 namespace Netherlands3D.Catalogs.Catalogs
 {
-    public class TygronCatalog : ICatalog
+    public class TygronCatalog : ICatalogWithAuthorization
     {
         public string Id { get; private set; }
         public string Title { get; private set; }
@@ -32,6 +32,11 @@ namespace Netherlands3D.Catalogs.Catalogs
             Title = "Tygron dossier";
             Description = "Tygron project";
             SetStoredAuthorization(auth);
+        }
+
+        public void SetId(string id)
+        {
+            Id = id;
         }
 
         public void SetTtile(string title)
@@ -140,8 +145,10 @@ namespace Netherlands3D.Catalogs.Catalogs
         {
             EnsureAuthorized();
             pagination ??= new Pagination();
-
             var folders = new List<ICatalogItem>();
+            
+            if(authorization == null)
+                return new TygronItemPage(folders.ToArray(), pagination);
 
             foreach (var service in Services)
             {

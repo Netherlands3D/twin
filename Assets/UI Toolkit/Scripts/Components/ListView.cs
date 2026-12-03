@@ -22,10 +22,15 @@ namespace Netherlands3D.UI.Components
         private readonly Dictionary<VisualElement, int> indexDictionary = new Dictionary<VisualElement, int>();
         private Vector2 lastPointerPosition;
 
-        [UxmlAttribute("empty-text")] public string EmptyText { get; set; } = "Deze lijst is leeg";
+        private const string defaultEmptyText = "Deze lijst is leeg";
+        [UxmlAttribute("empty-text")] public string EmptyText { get; set; } = defaultEmptyText;
 
         private static UnityEvent<ListView, string> ListViewSelected = new (); // deselect other lists in the same group
 
+        public void SetEmptyTextToDefault()
+        {
+            EmptyText = defaultEmptyText;
+        }
         /// <summary>
         /// Intercept bindItem so we can apply inline fixes after user binding.
         /// </summary>
