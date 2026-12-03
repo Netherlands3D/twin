@@ -1,24 +1,17 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using CsvHelper;
 using ICSharpCode.SharpZipLib.Core;
 using ICSharpCode.SharpZipLib.Zip;
 using JetBrains.Annotations;
 using Netherlands3D.Credentials;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
-using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Twin.Layers.Properties;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using SFB;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -62,7 +55,6 @@ namespace Netherlands3D.Twin.Projects
         private ZipOutputStream zipOutputStream;
 
         private string lastSavePath;
-        private Functionality dashboarding;
 
         public static ProjectDataHandler Instance
         {
@@ -114,7 +106,8 @@ namespace Netherlands3D.Twin.Projects
             
             InputService input =  ServiceLocator.GetService<InputService>();
             input.OpenProjectAction.performed += OpenProject;
-            input.SaveProjectAction.performed += SaveProject; }
+            input.SaveProjectAction.performed += SaveProject; 
+        }
 
         private void OnDisable()
         {
