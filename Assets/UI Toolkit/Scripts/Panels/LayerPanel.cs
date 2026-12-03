@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Twin;
-using Netherlands3D.Twin.Configuration;
-using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
@@ -99,7 +96,6 @@ namespace Netherlands3D.UI.Panels
             App.Layers.LayerAdded.AddListener(OnLayerAdded);
             App.Layers.LayerRemoved.AddListener(OnLayerRemoved);
             ProjectData.Current.OnDataChanged.AddListener(OnProjectChanged);
-
             RegisterCallback<DetachFromPanelEvent>(OnDetachFromPanel);
             
             schedule.Execute(() =>
