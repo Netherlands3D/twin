@@ -7,6 +7,7 @@ using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles;
 using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -19,8 +20,14 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
     {
         [SerializeField] private CartesianTileSubObjectColorLayerGameObject layerGameObjectPrefab;
         [SerializeField] private UnityEvent<float> progressEvent = new();
+        [SerializeField] private Functionality dashboardingFunctionality;
         public bool Supports(LocalFile localFile)
         {
+            if (!dashboardingFunctionality.IsEnabled)
+            {
+                return false;
+            }
+            
             try
             {
                 return new CartesianTileSubObjectColorCsv(localFile.LocalFilePath).IsValid();

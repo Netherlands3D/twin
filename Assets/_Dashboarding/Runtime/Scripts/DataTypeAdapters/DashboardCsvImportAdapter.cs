@@ -6,6 +6,7 @@ using Netherlands3D.Dashboarding.Layers.LayerPresets;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -15,8 +16,15 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/Dashboard CSV Import Adapter", fileName = "DashboardCsvImportAdapter")]
     public sealed class DashboardCsvImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetArgs>
     {
+        [SerializeField] private Functionality dashboardingFunctionality;
+        
         public bool Supports(LocalFile localFile)
         {
+            if (!dashboardingFunctionality.IsEnabled)
+            {
+                return false;
+            }
+            
             try
             {
                 using var reader = File.OpenText(localFile.LocalFilePath);
