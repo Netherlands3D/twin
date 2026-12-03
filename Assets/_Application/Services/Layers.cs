@@ -7,6 +7,7 @@ using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
+using UnityEditor.SearchService;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -37,10 +38,25 @@ namespace Netherlands3D.Twin.Services
         public UnityEvent<LayerData, bool> LayerRemoved { get; } = new();
         public UnityEvent<LayerGameObject> VisualizationCreated = new();
 
-        private async void Awake()
+        private void Awake()
         {
             InitializeSpawner();
-            await assetLibrary.InitializeCatalogs();
+        }
+
+        private void OnEnable()
+        {
+            ProjectData.Current.OnDataChanged.AddListener(RefreshCatalogs);
+        }
+
+        private void OnDisable()
+        {
+            ProjectData.Current.OnDataChanged.RemoveListener(RefreshCatalogs);
+        }
+
+        private void RefreshCatalogs(ProjectData projectData)
+        {
+            assetLibrary.InitializeCatalogs();
+            ProjectData.Current.LoadCatalogsFromProjectData();
         }
 
         private void InitializeSpawner()

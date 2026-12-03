@@ -49,7 +49,6 @@ namespace Netherlands3D.UI.Panels
 
             RegisterCallback<AttachToPanelEvent>(_ =>
             {
-                ProjectData.Current.LoadCatalogsFromProjectData();
                 LoadCatalog(assetLibrary.Catalog);
             });
             listView.selectionChanged += objects =>
@@ -116,11 +115,11 @@ namespace Netherlands3D.UI.Panels
                 {
                     case ICatalog catalog:
                         {                  
-                            if(catalog is ICatalogWithAuthorization catalogWithAuthorization)
-                                if (catalogWithAuthorization.StoredAuthorization == null)
-                                    listView.EmptyText = "vereist authorisatie";
-                                else
-                                    listView.SetEmptyTextToDefault();
+                            // if(catalog is ICatalogWithAuthorization catalogWithAuthorization)
+                            //     if (catalogWithAuthorization.StoredAuthorization == null)
+                            //         listView.EmptyText = "vereist authorisatie";
+                            //     else
+                            //         listView.SetEmptyTextToDefault();
                             
                             await OpenFolder(catalog.Title, await catalog.BrowseAsync());
                             break;

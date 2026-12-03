@@ -31,29 +31,32 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         public async Task<ICatalogItem> Execute(LocalFile localFile)
         {
             Uri uri = new Uri(localFile.SourceUrl);
-            var catalogItem = await TygronCatalog.CreateAsync(uri, storedAuthorization);
-            assetLibrary.Import(catalogItem);
+            var catalog = await TygronCatalog.CreateAsync(uri, storedAuthorization);
+            assetLibrary.Import(catalog);
             
-            if(catalogItem.Uri == null) return null;
+            if(catalog.Uri == null) return null;
             
             //add the new catalog to the data if it wasnt stored already and is authorized meaning data is retrieved
-            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => localFile.Id == stored.Id && uri == stored.Uri);
-            if (catalogItem.StoredAuthorization != null)
+            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => uri == stored.Uri);
+            if (catalog.StoredAuthorization != null)
             {
                 if (storedCatalog == null)
                 {
-                    storedCatalog = new StoredCatalog(catalogItem.Id, catalogItem.Title, catalogItem.Uri);
+                    storedCatalog = new StoredCatalog(catalog.Id, catalog.Title, catalog.Uri);
                     ProjectData.Current.storedCatalogs.Add(storedCatalog);
                 }
             }
             //no authorization was provided so lets see if we can find data from a previous stored catalog to give identification for the user
-            else if(storedCatalog != null)
+            else 
             {
-                catalogItem.SetId(catalogItem.Id);
-                catalogItem.SetTtile(storedCatalog.Title);
+                if (storedCatalog != null)
+                {
+                    catalog.SetId(catalog.Id);
+                    catalog.SetTtile(storedCatalog.Title);
+                }
             }
             openAssetLibrary.Invoke();
-            return catalogItem;
+            return catalog;
         }
 
         public void SetStoredAuthorization(StoredAuthorization storedAuthorization)

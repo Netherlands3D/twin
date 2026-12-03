@@ -112,6 +112,13 @@ namespace Netherlands3D.Catalogs.Catalogs
             return allRecords.RemoveAll(r => r.Id == id) > 0;
         }
 
+        public bool Contains(ICatalogItem item)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+
+            return allRecords.Contains(item);
+        }
+
         public void Clear() => allRecords.Clear();
 
         public static RecordItem CreateRecord(string id, string title, string description = "", Uri uri = null)

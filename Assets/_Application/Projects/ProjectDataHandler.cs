@@ -166,6 +166,7 @@ namespace Netherlands3D.Twin.Projects
                 Debug.Log("loading nl3d file: " + filePath);
                 App.Layers.Remove(ProjectData.Current.RootLayer);
                 ProjectData.Current.ClearFunctionalityData();
+                ProjectData.Current.ClearCatalogData();
             
                 Resources.UnloadUnusedAssets();
 

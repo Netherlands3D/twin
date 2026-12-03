@@ -85,6 +85,7 @@ namespace Netherlands3D.Twin.Projects
             current = initialProjectTemplate;
             current.RootLayer = new RootLayer("RootLayer");
             current.functionalities = new();
+            current.storedCatalogs = new();
         }
 
         public void LoadVisualizations()
@@ -145,6 +146,11 @@ namespace Netherlands3D.Twin.Projects
         public void ClearFunctionalityData()
         {
             functionalities.Clear();
+        }
+        
+        public void ClearCatalogData()
+        {
+            storedCatalogs.Clear();
         }
     }
 }

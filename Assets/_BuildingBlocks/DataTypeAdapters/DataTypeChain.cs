@@ -178,8 +178,7 @@ namespace Netherlands3D.DataTypeAdapters
             var localFile = new LocalFile
             {
                 SourceUrl = catalog.Uri.ToString(),
-                LocalFilePath = "",
-                Id = catalog.Id
+                LocalFilePath = ""
             };
             
             // Find the proper adapter in a chain of responsibility

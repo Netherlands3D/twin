@@ -65,7 +65,7 @@ namespace Netherlands3D.AssetLibrary
             }
         }
         
-        public async Task InitializeCatalogs()
+        public void InitializeCatalogs()
         {
             Catalog = new InMemoryCatalog(
                 "application",
@@ -78,7 +78,6 @@ namespace Netherlands3D.AssetLibrary
             {
                 RegisterEntry(entry);
             }
-            
         }
 
         public LayerGameObject GetPrefabById(string identifier)
@@ -114,6 +113,8 @@ namespace Netherlands3D.AssetLibrary
         {
             if (catalogItem == null) return;
 
+            if(Catalog.Contains(catalogItem)) return;
+            
             Catalog.Add(catalogItem);
         }
 

@@ -10,7 +10,6 @@ namespace Netherlands3D.DataTypeAdapters
         public string SourceUrl;
         public string LocalFilePath;
         public string FileName => Path.GetFileName(LocalFilePath);
-        public string Id;
 
         public List<string> log = new();
     }
