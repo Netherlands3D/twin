@@ -19,6 +19,8 @@ namespace Netherlands3D.Catalogs.Catalogs
         public string Description { get; private set; }
         public IDictionary<string, object> Metadata { get; } = new Dictionary<string, object>();
         public Uri Uri => uri;
+        
+        public StoredAuthorization StoredAuthorization => authorization;
 
         private readonly Uri uri;
         private StoredAuthorization authorization;
@@ -30,6 +32,11 @@ namespace Netherlands3D.Catalogs.Catalogs
             Title = "Tygron dossier";
             Description = "Tygron project";
             SetStoredAuthorization(auth);
+        }
+
+        public void SetTtile(string title)
+        {
+            Title = title;
         }
 
         public static async Task<TygronCatalog> CreateAsync(Uri uri, StoredAuthorization auth)
@@ -104,6 +111,8 @@ namespace Netherlands3D.Catalogs.Catalogs
         public async Task LoadSessionInfoAsync()
         {
             EnsureAuthorized();
+            
+            if(authorization == null) return;
 
             var endpoint = new Uri($"{this.uri.ToString().TrimEnd('/')}/info/?f=JSON");
             var uri = authorization.SanitizeUrl(endpoint);
@@ -278,7 +287,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         private void EnsureAuthorized()
         {
             if (authorization == null || authorization is FailedOrUnsupported)
-                throw new InvalidOperationException("Tygron authentication is required.");
+                Debug.LogError("Tygron authentication is required.");
         }
 
         private string BuildRequestUrl(Uri uri, StoredAuthorization storedAuthorization)

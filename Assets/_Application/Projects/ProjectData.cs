@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Functionalities.Catalogs;
@@ -99,13 +100,14 @@ namespace Netherlands3D.Twin.Projects
 
         public void LoadCatalogsFromProjectData()
         {
-            foreach (var storedCatalog in Current.storedCatalogs)
+            foreach (var storedCatalog in Current.storedCatalogs) 
             {
                 try
                 {
                     if(storedCatalog.Uri == null)continue;
                     
-                    App.Layers.AddFromUrl(storedCatalog.Uri, null);
+                    //App.Layers.AddFromUrl(storedCatalog.Uri, null);
+                    App.Layers.AddFromUrlWithoutRequest(storedCatalog.Uri, null);
                 }
                 catch (Exception e)
                 {

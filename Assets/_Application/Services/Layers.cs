@@ -101,6 +101,11 @@ namespace Netherlands3D.Twin.Services
             return new Layer[]{};
         }
 
+        public object AddFromUrlWithoutRequest(Uri uri, StoredAuthorization authorization)
+        {
+            return fromUrlImporter.RunAdapterChainWithoutRequest(uri, authorization);
+        }
+
         public Layer[] Add(LayerPresetResult result)
         {
             bool hasParent = result.parent != null;

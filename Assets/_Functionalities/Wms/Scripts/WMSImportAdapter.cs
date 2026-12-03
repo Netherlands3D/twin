@@ -19,6 +19,8 @@ namespace Netherlands3D.Functionalities.Wms
         {
             var cachedDataPath = localFile.LocalFilePath;
             var url = OgcWebServicesUtility.NormalizeUrl(localFile.SourceUrl);
+            
+            if(string.IsNullOrEmpty(cachedDataPath)) return false;
 
             var bodyContents = File.ReadAllText(cachedDataPath);
 

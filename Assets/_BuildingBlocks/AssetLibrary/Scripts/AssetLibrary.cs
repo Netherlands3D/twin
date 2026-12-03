@@ -115,15 +115,6 @@ namespace Netherlands3D.AssetLibrary
             if (catalogItem == null) return;
 
             Catalog.Add(catalogItem);
-            
-            if(catalogItem.Uri == null) return;
-            
-            bool alreadyStored = ProjectData.Current.storedCatalogs.Any(stored => stored.Id == catalogItem.Id && stored.Uri == catalogItem.Uri);
-            if (!alreadyStored)
-            {
-                var storedCatalog = new StoredCatalog(catalogItem.Id, catalogItem.Title, catalogItem.Uri);
-                ProjectData.Current.storedCatalogs.Add(storedCatalog);
-            }
         }
 
         public async void Load(string id)

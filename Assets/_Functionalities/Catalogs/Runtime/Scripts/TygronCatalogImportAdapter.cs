@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Events;
+using Netherlands3D.Twin.Projects;
 using UnityEngine;
 
 namespace Netherlands3D.Twin.Functionalities.Catalogs
@@ -30,6 +32,22 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         {
             var catalogItem = await TygronCatalog.CreateAsync(new Uri(localFile.SourceUrl), storedAuthorization);
             assetLibrary.Import(catalogItem);
+            
+            if(catalogItem.Uri == null) return null;
+            
+            StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => stored.Id == catalogItem.Id && stored.Uri == catalogItem.Uri);
+            if (catalogItem.StoredAuthorization != null)
+            {
+                if (storedCatalog == null)
+                {
+                    storedCatalog = new StoredCatalog(catalogItem.Id, catalogItem.Title, catalogItem.Uri);
+                    ProjectData.Current.storedCatalogs.Add(storedCatalog);
+                }
+            }
+            else if(storedCatalog != null)
+            {
+                catalogItem.SetTtile(storedCatalog.Title);
+            }
             openAssetLibrary.Invoke();
             return catalogItem;
         }

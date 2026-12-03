@@ -171,6 +171,18 @@ namespace Netherlands3D.DataTypeAdapters
             CouldNotFindAdapter.Invoke(urlAndData.SourceUrl);
             return null;
         }
+
+        public object RunAdapterChainWithoutRequest(Uri sourceUri, StoredAuthorization auth)
+        {
+            var localFile = new LocalFile
+            {
+                SourceUrl = sourceUri.ToString(),
+                LocalFilePath = ""
+            };
+            
+            // Find the proper adapter in a chain of responsibility
+            return AdapterChain(localFile, auth);
+        }
     }
 
     internal interface IAdapterWithStoredAuthorization

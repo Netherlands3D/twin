@@ -20,6 +20,8 @@ namespace Netherlands3D.Twin.DataTypeAdapters
     {
         public bool Supports(LocalFile localFile)
         {
+            if(string.IsNullOrEmpty(localFile.LocalFilePath)) return false;
+            
             using var reader = new StreamReader(localFile.LocalFilePath);
             
             return ContentMatches.JsonObject(reader) 

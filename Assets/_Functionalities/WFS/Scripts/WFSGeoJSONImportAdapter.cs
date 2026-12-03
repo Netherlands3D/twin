@@ -26,6 +26,8 @@ namespace Netherlands3D.Functionalities.Wfs
             var cachedDataPath = localFile.LocalFilePath;
             var sourceUrl = localFile.SourceUrl;
             var url = new Uri(sourceUrl);
+            
+            if(string.IsNullOrEmpty(cachedDataPath)) return false;
 
             var bodyContents = File.ReadAllText(cachedDataPath);
 
