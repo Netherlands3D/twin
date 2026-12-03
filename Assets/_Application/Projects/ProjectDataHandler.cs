@@ -114,18 +114,7 @@ namespace Netherlands3D.Twin.Projects
             
             InputService input =  ServiceLocator.GetService<InputService>();
             input.OpenProjectAction.performed += OpenProject;
-            input.SaveProjectAction.performed += SaveProject;
-
-            /*
-             (Moved to DashboardingProjectDataHandler)
-            dashboarding = Configurator.Dashboarding;
-            if (dashboarding != null)
-            {
-                dashboarding.OnEnableFunctionality.AddListener(OnDashboardingChanged);
-                dashboarding.OnDisableFunctionality.AddListener(OnDashboardingChanged);
-            }
-            */
-        }
+            input.SaveProjectAction.performed += SaveProject; }
 
         private void OnDisable()
         {
@@ -138,15 +127,6 @@ namespace Netherlands3D.Twin.Projects
             InputService input =  ServiceLocator.GetService<InputService>();
             input.OpenProjectAction.performed -= OpenProject;
             input.SaveProjectAction.performed -= SaveProject;
-
-            /*
-             (TODO: Remove. This has been moved to DashboardingProjectDataHandler)
-            if (dashboarding != null)
-            {
-                dashboarding.OnEnableFunctionality.RemoveListener(OnDashboardingChanged);
-                dashboarding.OnDisableFunctionality.RemoveListener(OnDashboardingChanged);
-            }
-            */
         }
 
         private void OpenProject(InputAction.CallbackContext ctx) => OpenProject();
@@ -220,10 +200,6 @@ namespace Netherlands3D.Twin.Projects
                     zipStream.CopyTo(streamWriter);
                 }
                 var project = ProjectData.Current;
-                /*
-                (TODO: Remove. This has been moved to DashboardingProjectDataHandler)
-                UpdateCsvAssets(project, zf);
-                */
                 OnLoadCompleted.Invoke(project);
                 return project;
             }
@@ -231,75 +207,6 @@ namespace Netherlands3D.Twin.Projects
             OnLoadFailed.Invoke();
             return null;
         }
-
-        /*
-         (TODO: Remove. This has been moved to DashboardingProjectDataHandler)
-        private void OnDashboardingChanged()
-        {
-            if (ProjectData.Current != null)
-                UpdateCsvAssets(ProjectData.Current);
-        }
-        */
-
-        /*
-         (TODO: Remove. This has been moved to DashboardingProjectDataHandler)
-        private static void UpdateCsvAssets(ProjectData project, ZipFile archive = null)
-        {
-            var enabled = Configurator.IsDashboardingEnabled;
-            foreach (var layer in project.RootLayer.GetFlatHierarchy())
-            {
-                if (layer.IsDisposed)
-                    continue;
-                
-                var dashboardCsv = layer.GetProperty<DashboardCsvPropertyData>();
-                if (dashboardCsv != null)
-                {
-                    if (archive != null)
-                        dashboardCsv.HasLocalSource = HasCsvAsset(archive, layer.Name, "Dashboard-CSV", dashboardCsv.Url);
-
-                    if (!enabled)
-                        dashboardCsv.ClearLoadedData();
-                    else if (dashboardCsv.HasLocalSource && dashboardCsv.Data == null)
-                        LoadCsvAsset(layer.Name, "Dashboard-CSV", dashboardCsv.LoadFromProjectAsset);
-                }
-
-                var buildingColorCsv = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
-                if (buildingColorCsv != null)
-                {
-                    if (archive != null)
-                        buildingColorCsv.HasLocalSource = HasCsvAsset(archive, layer.Name, "Gebouwkleuren-CSV", buildingColorCsv.Data);
-
-                    if (!enabled)
-                        buildingColorCsv.ClearLoadedColors();
-                    else if (buildingColorCsv.HasLocalSource && buildingColorCsv.Colors == null)
-                        LoadCsvAsset(layer.Name, "Gebouwkleuren-CSV", buildingColorCsv.LoadFromProjectAsset);
-                }
-            }
-        }*/
-
-                /*
-         (TODO: Remove. This has been moved to DashboardingProjectDataHandler)
-        private static bool HasCsvAsset(ZipFile archive, string layerName, string sourceType, Uri uri)
-        {
-            if (uri != null && uri.IsStoredInProject() && archive.GetEntry(uri.LocalPath.TrimStart('/', '\\')) is { IsFile: true })
-                return true;
-
-            Debug.LogWarning($"{sourceType} voor laag '{layerName}' ontbreekt in het projectbestand.");
-            return false;
-        }
-
-        private static void LoadCsvAsset(string layerName, string sourceType, Action load)
-        {
-            try
-            {
-                load();
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException or FormatException)
-            {
-                Debug.LogWarning($"{sourceType} voor laag '{layerName}' kon niet worden ingelezen ({exception.GetType().Name}).");
-            }
-        }
-        */
 
         private readonly JsonSerializerSettings serializerSettings = new()
         {

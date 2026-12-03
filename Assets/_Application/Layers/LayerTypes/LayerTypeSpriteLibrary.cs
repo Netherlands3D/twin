@@ -78,14 +78,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                 if (iconsByProperty.TryGetValue(property.GetType(), out var function))
                     return function(property);
             }
-            
-            /*
-            TODO: Remove. Moved to ILayerPropertyDataWithTreeVisibility
-            var source = layer.GetProperty<LayerURLPropertyData>()?.Url ?? layer.GetProperty<CartesianTileSubObjectColorPropertyData>()?.Data;
-            if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                return IconImage.CSV;
-            */
-            
+   
             if (layer.PrefabIdentifier == null) 
             {
                 Debug.LogError($"layer has no prefabIdentifier specified");
