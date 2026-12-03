@@ -7,7 +7,6 @@ using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles;
 using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin;
-using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -40,12 +39,6 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
 
         public LayerPresetArgs Execute(LocalFile localFile)
         {
-            /*
-            TODO: Fix or move to appropriate location.
-            if (!FileTypeAdapter.CanImportCsv())
-                return null;
-            */
-
             var prefabIdentifier = layerGameObjectPrefab ? layerGameObjectPrefab.PrefabIdentifier : null;
             if (string.IsNullOrEmpty(prefabIdentifier))
             {
