@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Services;
@@ -51,13 +50,14 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 SourceUrl = AssetUriFactory.CreateProjectAssetUri(file).ToString(),
                 LocalFilePath = path
             };
-            
-            _ = AdapterChain(localFile, possibleFileTypeEvents);
+
+            AdapterChain(localFile, possibleFileTypeEvents);
         }
 
-        private bool AdapterChain(LocalFile localFile, IEnumerable<FileTypeEvent> possibleFileTypeEvents)
+        private void AdapterChain(LocalFile localFile, IEnumerable<FileTypeEvent> possibleFileTypeEvents = null)
         {
-            var matched = false;
+            if (possibleFileTypeEvents == null)
+                possibleFileTypeEvents = fileTypeEvents;
 
             // Get our interface references
             foreach (var fte in possibleFileTypeEvents)
@@ -65,7 +65,6 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 var adapter = fte.DataTypeAdapter;
                 if (adapter.Supports(localFile))
                 {
-                    matched = true;
                     var preset = adapter.Execute(localFile);
                     
                     if (preset is LayerPresetResult result)
@@ -78,8 +77,6 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                     }
                 }
             }
-
-            return matched;
         }
     }
 }
