@@ -44,7 +44,7 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 fileExtension = fileExtension.Substring(1);
 
             /*
-             TODO: Fix or move to appropriate location.
+             TODO: Remove. 
             if (fileExtension == "csv" && !CanImportCsv())
                 return;
                 */
@@ -61,7 +61,7 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             _ = AdapterChain(localFile, possibleFileTypeEvents);
 
             /*
-             TODO: Fix or move to appropriate location.
+             TODO: Remove. This has been moved to DashboardCsvImportAdapter.
             var matched = AdapterChain(localFile, possibleFileTypeEvents);
             if (!matched && fileExtension == "csv")
                 App.Snackbar.DisplayError("Dit CSV-bestand kan niet worden ingeladen. Controleer de kolommen en het bestandsformaat.");

@@ -134,7 +134,7 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     public void OpenFileBrowser()
     {
         /*
-         TODO: Fix or move to appropriate location.
+         TODO: Remove. Handled through FileExtensionFunctionality
         var extensions = allowedDragAndDropFileTypes.Where(extension => Configurator.IsDashboardingEnabled || !string.Equals(extension, "csv", StringComparison.OrdinalIgnoreCase));
         OpenFile(string.Join(",", extensions));
         */

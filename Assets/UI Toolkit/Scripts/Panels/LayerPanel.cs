@@ -186,15 +186,12 @@ namespace Netherlands3D.UI.Panels
             OnRequestRebuild();
         }*/
 
-
+        /*
+         * TODO: Remove. Has been moved to ILayerPropertyDataWithTreeVisibility
         private static bool IsCsvLayer(LayerData layer)
         {
-            /*
-            TODO: Fix or move to appropriate location.
             return layer.HasProperty<DashboardCsvPropertyData>() || layer.HasProperty<CartesianTileSubObjectColorPropertyData>();
-            */
-            return false;
-        }
+        }*/
 
         public override void OnInspectorClick(InspectorPanel inspector)
         {
@@ -368,7 +365,6 @@ namespace Netherlands3D.UI.Panels
 
         public void PopulateLayerPanel(LayerData rootLayer)
         {
-            //TODO: Fix or move to appropriate location.
             this.rootLayer = rootLayer;
 
             var tree = LayerTreeViewUtility.ToTreeViewItemsWithHiddenLayers(rootLayer, treeView, (Func<LayerData, bool>)Filter);

@@ -80,7 +80,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             }
             
             /*
-            TODO: Fix or move to appropriate location. (blocked by https://gemeente-amsterdam.atlassian.net/browse/S3DA-2436)
+            TODO: Remove. Moved to ILayerPropertyDataWithTreeVisibility
             var source = layer.GetProperty<LayerURLPropertyData>()?.Url ?? layer.GetProperty<CartesianTileSubObjectColorPropertyData>()?.Data;
             if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
                 return IconImage.CSV;

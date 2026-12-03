@@ -159,7 +159,7 @@ namespace Netherlands3D.UI.Panels
                 credentialHandler.ClearCredentials();
                 Uri uri = new Uri(value);
                 /*
-                 TODO: Fix or move to appropriate location.
+                 TODO: Remove: not needed, and we can't make this generic. (Path has nothing to do with filename)
                 if (uri.IsAbsoluteUri && uri.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) && !FileTypeAdapter.CanImportCsv())
                     return;
                 */
