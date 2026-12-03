@@ -38,6 +38,12 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                 if (storedCatalog != null)
                 {
                     //authorize the already present catalog
+                    ICatalogItem existingCatalog = await assetLibrary.GetCatalogItem(storedCatalog.Id);
+                    if (existingCatalog != null && existingCatalog is ICatalogWithAuthorization catalogWithAuthorization && catalogWithAuthorization.StoredAuthorization == null)
+                    {
+                        //we want to replace the old catalog as the new one is authorized
+                        assetLibrary.Replace(existingCatalog, catalog); 
+                    }
                 }
                 else
                 {

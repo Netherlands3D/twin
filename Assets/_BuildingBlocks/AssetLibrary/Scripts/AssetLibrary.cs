@@ -118,6 +118,23 @@ namespace Netherlands3D.AssetLibrary
             Catalog.Add(catalogItem);
         }
 
+        public void Replace(ICatalogItem oldCatalogItem, ICatalogItem newCatalogItem)
+        {
+            if (oldCatalogItem == null) return;
+            
+            bool removed = Catalog.Remove(oldCatalogItem.Id);
+            if(removed)
+            {
+                Catalog.Add(newCatalogItem);
+                Debug.Log($"{oldCatalogItem.Title} succesfully replaced with {newCatalogItem.Title}");
+            }
+        }
+
+        public async Task<ICatalogItem> GetCatalogItem(string identifier)
+        {
+            return await Catalog.GetAsync(identifier);
+        }
+
         public async void Load(string id)
         {
             var item = await Catalog.GetAsync(id);

@@ -49,6 +49,11 @@ namespace Netherlands3D.Catalogs.Catalogs
                     return recordItem;
                 }
 
+                if (item is ICatalogItem catalogItem && catalogItem.Id == id)
+                {
+                    return catalogItem;
+                }
+
                 if (item is ICatalogItemCollection collection)
                 {
                     // Allow for collections to refuse to implement this method as it may be computationally expensive
