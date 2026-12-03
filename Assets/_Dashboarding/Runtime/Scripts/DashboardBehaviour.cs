@@ -5,6 +5,7 @@ using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
+using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -33,11 +34,21 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardHUD dashboardHud;
 
+        private DashboardingProjectDataHandler dashboardingProjectDataHandler;
+        private DashboardingFileTypeAdapter dashboardingFileTypeAdapter;
+        
+        [SerializeField] private ProjectDataHandler projectDataHandler;
+        [SerializeField] private Functionality dashboardingFunctionality;
+
         private void Awake()
         {
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             appRoot.RegisterHUD(dashboardHud);
+
+            DashboardingConfigurator.Initialize(dashboardingFunctionality);
+            dashboardingFileTypeAdapter = new DashboardingFileTypeAdapter();
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
         }
 
         private void Start()
@@ -52,6 +63,8 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
+            dashboardingProjectDataHandler.Enable();
+            
             if (initialized)
                 Subscribe();
         }
@@ -69,6 +82,8 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
+            dashboardingProjectDataHandler.Disable();
+            
             if (!initialized || toggleDashboardAction == null) return;
 
             toggleDashboardAction.performed -= OnToggleDashboard;

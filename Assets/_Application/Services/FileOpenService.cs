@@ -45,8 +45,6 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     private List<string> filenames = new List<string>();
     private int numberOfFilesToLoad = 0;
     private int fileCount = 0;
-    
-    [SerializeField] private Configuration configuration;
 
     [Tooltip("Allowed selection multiple files")] [SerializeField]
     private bool multiSelect = false;
@@ -54,7 +52,9 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     public UnityEvent<string> onFilesSelected = new();
     public UnityEvent<string> onFilesNotSupported = new();
     
-    private List<string> allowedDragAndDropFileTypes = new(); 
+    private List<string> allowedDragAndDropFileTypes = new();
+
+    [SerializeField] private Configurator configurator;
     
 
 #if !UNITY_EDITOR && UNITY_WEBGL
@@ -72,13 +72,35 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     
     private void Start()
     {
+        var configuration = configurator.Configuration;
         foreach (string extension in configuration.SupportedFileTypes)
             AddSupportedDragAndDropExtention(extension);
         
 #if !UNITY_EDITOR && UNITY_WEBGL
         CreateJavaScriptImporter();
 #endif
+        AddFunctionalityListeners();
+        configurator.OnLoaded.AddListener(OnConfigurationLoaded);
     }
+
+    private void OnConfigurationLoaded(Configuration _)
+    {
+        AddFunctionalityListeners();
+    }
+    
+    private void AddFunctionalityListeners()
+    {
+        var configuration = configurator.Configuration;
+        
+        foreach (var functionality in configuration.Functionalities)
+        {
+            functionality.OnFunctionalityChanged.RemoveListener(UpdateFunctionalityExtension);
+            functionality.OnFunctionalityChanged.AddListener(UpdateFunctionalityExtension);
+            UpdateFunctionalityExtension(functionality);
+        }
+    }
+    
+    
 
 #if !UNITY_EDITOR && UNITY_WEBGL
     private void CreateJavaScriptImporter()
@@ -276,5 +298,36 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
             SyncFilesToIndexedDB(this.gameObject.name,"IndexedDBSyncCompleted");
         }
 #endif
+    }
+    
+    private void UpdateFunctionalityExtension(Functionality functionality)
+    {
+        if (functionality.Data is not FileExtensionFunctionalityData data)
+            return;
+
+        if (string.IsNullOrEmpty(data.FileExtention))
+            return;
+
+        if (functionality.IsEnabled)
+            AddSupportedDragAndDropExtention(data.FileExtention);
+        else
+            RemoveSupportedDragAndDropExtention(data.FileExtention);
+    }
+    
+    private void RemoveFunctionalityListeners()
+    {
+        var configuration = configurator.Configuration;
+        if (configuration == null) return;
+        
+        foreach (var functionality in configuration.Functionalities)
+        {
+            functionality.OnFunctionalityChanged.RemoveListener(UpdateFunctionalityExtension);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        configurator.OnLoaded.RemoveListener(OnConfigurationLoaded);
+        RemoveFunctionalityListeners();
     }
 }

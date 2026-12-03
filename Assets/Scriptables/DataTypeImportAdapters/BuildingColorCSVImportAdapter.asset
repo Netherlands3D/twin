@@ -29,3 +29,5 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  dashboardingFunctionality: {fileID: 11400000, guid: a0b242efecc94870933456231b6fca4b,
+    type: 2}

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -8,12 +7,11 @@ using ICSharpCode.SharpZipLib.Zip;
 using JetBrains.Annotations;
 using Netherlands3D.Credentials;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
+using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.Properties;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using SFB;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -108,17 +106,17 @@ namespace Netherlands3D.Twin.Projects
             
             InputService input =  ServiceLocator.GetService<InputService>();
             input.OpenProjectAction.performed += OpenProject;
-            input.SaveProjectAction.performed += SaveProject;
+            input.SaveProjectAction.performed += SaveProject; 
         }
 
         private void OnDisable()
         {
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
-            
+
             ToolService tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.OpenProject).onOpen.RemoveListener(OpenProject);
             tools.GetTool(ToolType.SaveProject).onOpen.RemoveListener(SaveProject);
-            
+
             InputService input =  ServiceLocator.GetService<InputService>();
             input.OpenProjectAction.performed -= OpenProject;
             input.SaveProjectAction.performed -= SaveProject;
@@ -209,7 +207,7 @@ namespace Netherlands3D.Twin.Projects
             Formatting = Formatting.Indented,
             SerializationBinder = new DataContractSerializationBinder(new DefaultSerializationBinder())
         };
-        
+
         private void LoadJSON(string json)
         {
             try
@@ -228,7 +226,7 @@ namespace Netherlands3D.Twin.Projects
             ProjectData.Current.OnDataChanged.Invoke(ProjectData.Current);
             ProjectData.Current.LoadVisualizations();
         }
-        
+
         public void SaveAsFile()
         {
             ProjectData.Current.RefreshUUID();
@@ -247,7 +245,7 @@ namespace Netherlands3D.Twin.Projects
 #endif
             if (!Directory.Exists(saveDirectory))
                 throw new DirectoryNotFoundException($"Save directory does not exist: {saveDirectory}");
-            
+
             var lastSavePath = Path.Combine(saveDirectory, $"{DefaultFileName}{readableTimeStamp}.{ProjectFileExtension}");
 
             // Start the ZIP output stream
@@ -273,7 +271,7 @@ namespace Netherlands3D.Twin.Projects
             var projectAssets = projectData
                 .GetAssets().Where(asset => asset.IsStoredInProject)
                 .ToList();
-            
+
             foreach (var layerAsset in projectAssets)
             {
                 WriteProjectAssetToZipFile(layerAsset, zipOutputStream);
@@ -284,7 +282,7 @@ namespace Netherlands3D.Twin.Projects
         {
             var relativePath = layerAsset.Uri.LocalPath.TrimStart('\\', '/');
             var absolutePath = Path.Combine(Application.persistentDataPath, relativePath);
-            
+
             var entry = new ZipEntry(relativePath);
             zipOutputStream.PutNextEntry(entry);
             byte[] fileBytes = File.ReadAllBytes(absolutePath);
@@ -351,13 +349,13 @@ namespace Netherlands3D.Twin.Projects
             using FileStream fs = File.OpenRead(persistentDataPath);
             StreamUtils.Copy(fs, zipOutputStream, buffer);
         }
-        
+
         public void ProjectSavedToIndexedDB()
         {
             var fileName = Path.GetFileName(lastSavePath);
             DownloadFromIndexedDB($"{fileName}", gameObject.name, "DownloadedProject");
         }
-        
+
         public void DownloadedProject()
         {
             Debug.Log("Downloading project file succeeded");

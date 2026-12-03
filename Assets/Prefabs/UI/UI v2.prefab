@@ -704,6 +704,9 @@ MonoBehaviour:
   configuration: {fileID: 11400000, guid: ef4fdd9a7713bc0458843a4884b6e1c5, type: 2}
   dashboardFunctionality: {fileID: 11400000, guid: a0b242efecc94870933456231b6fca4b,
     type: 2}
+  projectDataHandler: {fileID: 0}
+  dashboardingFunctionality: {fileID: 11400000, guid: a0b242efecc94870933456231b6fca4b,
+    type: 2}
 --- !u!1 &5306882516671821921
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
+using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
@@ -268,11 +270,13 @@ namespace Netherlands3D.UI.Panels
         
         private void RestoreSelection()
         {
+            var idsToSelect = selectionToRestore.Select(layer => layer.RootId).ToHashSet();
             var indicesToSelect = new List<int>();
 
-            foreach (var layer in selectionToRestore)
+            for (var index = 0; index < treeView.itemsSource.Count; index++)
             {
-                indicesToSelect.Add(layer.RootId);
+                if (idsToSelect.Contains(treeView.GetIdForIndex(index)))
+                    indicesToSelect.Add(index);
             }
             
             treeView.SetSelection(indicesToSelect);
@@ -317,21 +321,28 @@ namespace Netherlands3D.UI.Panels
         public void PopulateLayerPanel(LayerData rootLayer)
         {
             this.rootLayer = rootLayer;
-            var tree = LayerTreeViewUtility.ToTreeViewItems(rootLayer, treeView);
+
+            var tree = LayerTreeViewUtility.ToTreeViewItemsWithHiddenLayers(rootLayer, treeView, (Func<LayerData, bool>)Filter);
+
             treeView.SetRootItems(tree);
-            ReExpandTree(rootLayer);
+            ReExpandTree(tree);
             
             treeView.RefreshItems();
+            return;
+
+            //All layers that implement ILayerPropertyDataWithTreeVisibility must have there IsVisibleInLayerTree set to 'true' to have the layer show up.
+            bool Filter(LayerData layer) => layer.LayerProperties.OfType<ILayerPropertyDataWithTreeVisibility>().All(property => property.IsVisibleInLayerTree);
         }
 
-        private void ReExpandTree(LayerData layer)
+        private void ReExpandTree(IEnumerable<TreeViewItemData<LayerData>> items)
         {
-            foreach (var child in layer.ChildrenLayers)
+            foreach (var item in items)
             {
-                if (child.IsExpanded)
+                if (item.data.IsExpanded)
                 {
-                    treeView.ExpandItem(child.RootId, false, false);
-                    ReExpandTree(child);
+                    treeView.ExpandItem(item.id, false, false);
+                    if (item.children != null)
+                        ReExpandTree(item.children);
                 }
             }
             OnRequestRefresh();
@@ -346,8 +357,6 @@ namespace Netherlands3D.UI.Panels
             layerRowElement.Dragging.AddListener(OnDraggingLayerItem);
             layerRowElement.DragEnded.AddListener(OnDraggingLayerItemEnded);
             layerRowElement.RegisterCallback<ClickEvent>(SetReferenceLayer);
-
-           
             
             return new ListViewItem(layerRowElement);
         }
