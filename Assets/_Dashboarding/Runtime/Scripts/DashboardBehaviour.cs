@@ -46,8 +46,9 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             appRoot.RegisterHUD(dashboardHud);
 
-            dashboardingFileTypeAdapter = new DashboardingFileTypeAdapter(dashboardingFunctionality);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler, dashboardingFunctionality);
+            DashboardingConfigurator.Initialize(dashboardingFunctionality);
+            dashboardingFileTypeAdapter = new DashboardingFileTypeAdapter();
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
         }
 
         private void Start()

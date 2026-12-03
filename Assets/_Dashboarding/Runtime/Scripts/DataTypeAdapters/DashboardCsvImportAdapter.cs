@@ -16,11 +16,10 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/Dashboard CSV Import Adapter", fileName = "DashboardCsvImportAdapter")]
     public sealed class DashboardCsvImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetArgs>
     {
-        [SerializeField] private Functionality dashboardingFunctionality;
         
         public bool Supports(LocalFile localFile)
         {
-            if (!dashboardingFunctionality.IsEnabled)
+            if (!DashboardingConfigurator.IsDashboardingEnabled)
             {
                 return false;
             }

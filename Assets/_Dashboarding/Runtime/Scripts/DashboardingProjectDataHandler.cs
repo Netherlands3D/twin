@@ -13,13 +13,11 @@ namespace Netherlands3D.Dashboarding
 {
     public class DashboardingProjectDataHandler
     {
-        private Functionality dashboardingFunctionality;
         private ProjectDataHandler projectDataHandler;
         
-        public DashboardingProjectDataHandler(ProjectDataHandler projectDataHandler, Functionality dashboardingFunctionality)
+        public DashboardingProjectDataHandler(ProjectDataHandler projectDataHandler)
         {
             this.projectDataHandler = projectDataHandler;
-            this.dashboardingFunctionality = dashboardingFunctionality;
         }
         
         public void Enable()
@@ -36,8 +34,8 @@ namespace Netherlands3D.Dashboarding
 
         private void AddFunctionalityListeners()
         {
-            dashboardingFunctionality.OnEnableFunctionality.AddListener(HandleDashboardingFunctionalityEnabled);
-            dashboardingFunctionality.OnDisableFunctionality.AddListener(HandleDashboardingFunctionalityDisabled);
+            DashboardingConfigurator.Dashboarding.OnEnableFunctionality.AddListener(HandleDashboardingFunctionalityEnabled);
+            DashboardingConfigurator.Dashboarding.OnDisableFunctionality.AddListener(HandleDashboardingFunctionalityDisabled);
         }
 
         private void HandleDashboardingFunctionalityEnabled()
@@ -52,8 +50,8 @@ namespace Netherlands3D.Dashboarding
 
         private void RemoveFunctionalityListeners()
         {
-            dashboardingFunctionality.OnEnableFunctionality.RemoveListener(HandleDashboardingFunctionalityEnabled);
-            dashboardingFunctionality.OnDisableFunctionality.RemoveListener(HandleDashboardingFunctionalityDisabled);
+            DashboardingConfigurator.Dashboarding.OnEnableFunctionality.RemoveListener(HandleDashboardingFunctionalityEnabled);
+            DashboardingConfigurator.Dashboarding.OnDisableFunctionality.RemoveListener(HandleDashboardingFunctionalityDisabled);
         }
 
         private void AddProjectDataListener()
@@ -88,7 +86,7 @@ namespace Netherlands3D.Dashboarding
         
         private void UpdateCsvAssets(ProjectData project, ZipFile archive = null)
         {
-            var enabled = dashboardingFunctionality.IsEnabled;
+            var enabled = DashboardingConfigurator.IsDashboardingEnabled;
             foreach (var layer in project.RootLayer.GetFlatHierarchy())
             {
                 if (layer.IsDisposed)

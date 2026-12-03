@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Twin;
@@ -99,12 +100,16 @@ namespace Netherlands3D.UI.Panels
             App.Layers.LayerAdded.AddListener(OnLayerAdded);
             App.Layers.LayerRemoved.AddListener(OnLayerRemoved);
             ProjectData.Current.OnDataChanged.AddListener(OnProjectChanged);
+            
+            /*
+             /*
+             (TODO: Remove. This has been moved to/is handled by ILayerPropertyDataWithTreeVisibility)
             dashboarding = Configurator.Dashboarding;
             if (dashboarding != null)
             {
                 dashboarding.OnEnableFunctionality.AddListener(OnDashboardingChanged);
                 dashboarding.OnDisableFunctionality.AddListener(OnDashboardingChanged);
-            }
+            }*/
             RegisterCallback<DetachFromPanelEvent>(OnDetachFromPanel);
             
             schedule.Execute(() =>
@@ -155,13 +160,18 @@ namespace Netherlands3D.UI.Panels
             App.Layers.LayerAdded.RemoveListener(OnLayerAdded);
             App.Layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             ProjectData.Current.OnDataChanged.RemoveListener(OnProjectChanged);
+            /*
+             (TODO: Remove. This has been moved to/is handled by ILayerPropertyDataWithTreeVisibility)
             if (dashboarding != null)
             {
                 dashboarding.OnEnableFunctionality.RemoveListener(OnDashboardingChanged);
                 dashboarding.OnDisableFunctionality.RemoveListener(OnDashboardingChanged);
             }
+            */
         }
 
+        /*
+             (TODO: Remove. This has been moved to/is handled by ILayerPropertyDataWithTreeVisibility)
         private void OnDashboardingChanged()
         {
             if (!Configurator.IsDashboardingEnabled)
@@ -174,9 +184,9 @@ namespace Netherlands3D.UI.Panels
             }
 
             OnRequestRebuild();
-        }
+        }*/
 
-        
+
         private static bool IsCsvLayer(LayerData layer)
         {
             /*
@@ -358,14 +368,19 @@ namespace Netherlands3D.UI.Panels
 
         public void PopulateLayerPanel(LayerData rootLayer)
         {
+            //TODO: Fix or move to appropriate location.
             this.rootLayer = rootLayer;
-            var tree = Configurator.IsDashboardingEnabled
-                ? LayerTreeViewUtility.ToTreeViewItems(rootLayer, treeView)
-                : LayerTreeViewUtility.ToTreeViewItemsWithHiddenLayers(rootLayer, treeView, layer => !IsCsvLayer(layer));
+
+            var tree = LayerTreeViewUtility.ToTreeViewItemsWithHiddenLayers(rootLayer, treeView, (Func<LayerData, bool>)Filter);
+
             treeView.SetRootItems(tree);
             ReExpandTree(tree);
             
             treeView.RefreshItems();
+            return;
+
+            //All layers that implement ILayerPropertyDataWithTreeVisibility must have there IsVisibleInLayerTree set to 'true' to have the layer show up.
+            bool Filter(LayerData layer) => layer.LayerProperties.OfType<ILayerPropertyDataWithTreeVisibility>().All(property => property.IsVisibleInLayerTree);
         }
 
         private void ReExpandTree(IEnumerable<TreeViewItemData<LayerData>> items)
@@ -391,8 +406,6 @@ namespace Netherlands3D.UI.Panels
             layerRowElement.Dragging.AddListener(OnDraggingLayerItem);
             layerRowElement.DragEnded.AddListener(OnDraggingLayerItemEnded);
             layerRowElement.RegisterCallback<ClickEvent>(SetReferenceLayer);
-
-           
             
             return new ListViewItem(layerRowElement);
         }

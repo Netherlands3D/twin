@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.Serialization;
 using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using Newtonsoft.Json;
@@ -9,7 +10,7 @@ using Newtonsoft.Json;
 namespace Netherlands3D.Dashboarding.Layers.Properties
 {
     [DataContract(Namespace = "https://netherlands3d.eu/schemas/projects/layers/properties", Name = "DashboardCsv")]
-    public sealed class DashboardCsvPropertyData : LayerURLPropertyData
+    public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithTreeVisibility
     {
         [JsonIgnore] public DashboardData Data { get; private set; }
         [JsonIgnore] internal bool HasLocalSource { get; set; }
@@ -45,5 +46,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
                 $"en {data.SkippedRowCount} overgeslagen rijen{skippedLines}.");
 #endif
         }
+
+        public bool IsVisibleInLayerTree => DashboardingConfigurator.IsDashboardingEnabled;
     }
 }

@@ -20,10 +20,10 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
     {
         [SerializeField] private CartesianTileSubObjectColorLayerGameObject layerGameObjectPrefab;
         [SerializeField] private UnityEvent<float> progressEvent = new();
-        [SerializeField] private Functionality dashboardingFunctionality;
+
         public bool Supports(LocalFile localFile)
         {
-            if (!dashboardingFunctionality.IsEnabled)
+            if (!DashboardingConfigurator.IsDashboardingEnabled)
             {
                 return false;
             }
@@ -53,7 +53,7 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
                 return null;
             }
 
-            var propertyData = new CartesianTileSubObjectColorPropertyData
+            var propertyData = new CartesianTileSubObjectColorPropertyData()
             {
                 Data = AssetUriFactory.CreateProjectAssetUri(localFile.LocalFilePath)
             };
