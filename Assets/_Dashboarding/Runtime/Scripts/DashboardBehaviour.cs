@@ -1,7 +1,5 @@
-using System;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
-using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
@@ -20,9 +18,6 @@ namespace Netherlands3D.Dashboarding
     {
         private const string DashboardOpenClass = "app--dashboard-open";
 
-        [SerializeField] private Configuration configuration;
-        [SerializeField] private Functionality dashboardFunctionality;
-
         private InputService input;
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
@@ -35,19 +30,16 @@ namespace Netherlands3D.Dashboarding
         private DashboardHUD dashboardHud;
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
-        private DashboardingFileTypeAdapter dashboardingFileTypeAdapter;
         
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
         {
+            DashboardingConfigurator.Initialize(dashboardingFunctionality);
+
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
-            appRoot.RegisterHUD(dashboardHud);
-
-            DashboardingConfigurator.Initialize(dashboardingFunctionality);
-            dashboardingFileTypeAdapter = new DashboardingFileTypeAdapter();
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
         }
 
@@ -63,6 +55,7 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
+            appRoot.RegisterHUD(dashboardHud);
             dashboardingProjectDataHandler.Enable();
             
             if (initialized)
@@ -77,39 +70,38 @@ namespace Netherlands3D.Dashboarding
             toggleDashboardAction.performed += OnToggleDashboard;
             toolbarNavigation.OnDashboardClicked += OpenDashboard;
             closeButton.clicked += CloseDashboard;
-            dashboardFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
         }
 
         private void OnDisable()
         {
             dashboardingProjectDataHandler.Disable();
             
-            if (!initialized || toggleDashboardAction == null) return;
-
-            toggleDashboardAction.performed -= OnToggleDashboard;
-            toggleDashboardAction = null;
-            toolbarNavigation.OnDashboardClicked -= OpenDashboard;
-            closeButton.clicked -= CloseDashboard;
-            dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+            if (initialized && toggleDashboardAction != null)
+            {
+                toggleDashboardAction.performed -= OnToggleDashboard;
+                toggleDashboardAction = null;
+                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+                closeButton.clicked -= CloseDashboard;
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+            }
             CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
         {
-            // The WebGL test override changes permission and Dashboarding together for this session only.
-            var enable = !dashboardFunctionality.IsEnabled;
-            dashboardFunctionality.IsEnabled = enable;
+            var enable = !dashboardingFunctionality.IsEnabled;
+            dashboardingFunctionality.IsEnabled = enable;
         }
 
         private void OpenDashboard()
         {
-            if (!isActiveAndEnabled || !dashboardFunctionality.IsEnabled || isOpen) return;
+            if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            // appRoot.SetDashboardVisible(true);
         }
 
         private void CloseDashboard()
