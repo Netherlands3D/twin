@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
+using Netherlands3D.SubObjects;
 using Netherlands3D.Twin.DataSets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -112,15 +113,14 @@ namespace Netherlands3D.Dashboarding.DataSets
         private static void ParseRecord(IReaderRow csvReader, IDictionary<string, Color> dictionary)
         {
             var id = csvReader.GetField<string>("BagId")?.Trim();
-            var hexColor = csvReader.GetField<string>("HexColor")?.Trim();
-            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(hexColor))
+            var hexColor = csvReader.GetField<string>("HexColor")?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(id))
                 return;
 
             if (!hexColor.StartsWith("#"))
                 hexColor = "#" + hexColor;
 
-            if (ColorUtility.TryParseHtmlString(hexColor, out var color))
-                dictionary[id] = color;
+            dictionary[id] = ColorUtility.TryParseHtmlString(hexColor, out var color) ? color : Interaction.NO_OVERRIDE_COLOR;
         }
     }
 }

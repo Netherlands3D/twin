@@ -75,6 +75,9 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
 
                 propertyData.Url = source;
                 propertyData.SetData(data);
+                if (layer.Name != localFile.FileName)
+                    layer.Name = localFile.FileName;
+
                 return null;
             }
 

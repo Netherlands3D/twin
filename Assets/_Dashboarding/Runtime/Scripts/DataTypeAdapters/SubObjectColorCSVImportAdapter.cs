@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using CsvHelper;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.LayerPresets;
 using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles;
 using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.DataTypeAdapters;
+using Netherlands3D.SubObjects;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
@@ -58,7 +60,7 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
                 return null;
             }
 
-            if (colors.Count == 0)
+            if (!colors.Values.Any(color => color != Interaction.NO_OVERRIDE_COLOR))
             {
                 App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
                 return null;
@@ -76,14 +78,27 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
 
                 existingPropertyData.Data = source;
                 existingPropertyData.SetColors(colors);
+                if (layer.Name != localFile.FileName)
+                    layer.Name = localFile.FileName;
+
+                LogImport(localFile.FileName, colors);
                 progressEvent.Invoke(1f);
                 return null;
             }
 
             var propertyData = new CartesianTileSubObjectColorPropertyData { Data = source };
             propertyData.SetColors(colors);
+            LogImport(localFile.FileName, colors);
             progressEvent.Invoke(1f);
             return new BuildingColorCsvPreset.Args(localFile.FileName, prefabIdentifier, propertyData);
+        }
+
+        private static void LogImport(string fileName, IReadOnlyDictionary<string, Color> colors)
+        {
+#if UNITY_EDITOR
+            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
+            Debug.Log($"Gebouwkleuren-CSV '{fileName}' is ingelezen: {colors.Count} BAG-ID's, {colorCount} met een CSV-kleur en {colors.Count - colorCount} zonder CSV-kleur.");
+#endif
         }
     }
 }
