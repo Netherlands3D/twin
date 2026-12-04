@@ -53,7 +53,7 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
 
             try
             {
-                propertyData.LoadFromProjectAsset();
+                propertyData.SetColors(new CartesianTileSubObjectColorCsv(localFile.LocalFilePath).Read());
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException or FormatException)
             {

@@ -2,9 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.Serialization;
 using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.Properties;
-using Netherlands3D.Twin.Projects;
 using Newtonsoft.Json;
 
 namespace Netherlands3D.Dashboarding.Layers.Properties
@@ -13,7 +11,6 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
     public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithTreeVisibility
     {
         [JsonIgnore] public DashboardData Data { get; private set; }
-        [JsonIgnore] internal bool HasLocalSource { get; set; }
 
         public DashboardCsvPropertyData()
         {
@@ -21,19 +18,12 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
 
         public DashboardCsvPropertyData(Uri url, DashboardData data) : base(url)
         {
-            HasLocalSource = data != null;
             SetData(data);
-        }
-
-        internal void LoadFromProjectAsset()
-        {
-            using var reader = File.OpenText(AssetUriFactory.GetLocalPath(Url));
-            SetData(DashboardCsv.Read(reader));
         }
 
         internal void ClearLoadedData() => Data = null;
 
-        private void SetData(DashboardData data)
+        internal void SetData(DashboardData data)
         {
             Data = data;
 #if UNITY_EDITOR

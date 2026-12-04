@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
-using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.Properties;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -19,7 +17,6 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
         internal event Action ColorsChanged;
 
         [JsonIgnore] internal IReadOnlyDictionary<string, Color> Colors { get; private set; }
-        [JsonIgnore] internal bool HasLocalSource { get; set; }
         
         public CartesianTileSubObjectColorPropertyData()
         {
@@ -44,10 +41,9 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
             };
         }
 
-        internal void LoadFromProjectAsset()
+        internal void SetColors(IReadOnlyDictionary<string, Color> colors)
         {
-            Colors = new CartesianTileSubObjectColorCsv(Data).Read();
-            HasLocalSource = true;
+            Colors = colors;
             ColorsChanged?.Invoke();
         }
 
