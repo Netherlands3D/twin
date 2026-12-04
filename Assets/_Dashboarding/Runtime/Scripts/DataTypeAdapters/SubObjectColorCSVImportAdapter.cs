@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using CsvHelper;
 using Netherlands3D.Dashboarding.DataSets;
@@ -46,14 +47,10 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
                 return null;
             }
 
-            var propertyData = new CartesianTileSubObjectColorPropertyData()
-            {
-                Data = AssetUriFactory.CreateProjectAssetUri(localFile.LocalFilePath)
-            };
-
+            Dictionary<string, Color> colors;
             try
             {
-                propertyData.SetColors(new CartesianTileSubObjectColorCsv(localFile.LocalFilePath).Read());
+                colors = new CartesianTileSubObjectColorCsv(localFile.LocalFilePath).Read();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException or FormatException)
             {
@@ -61,18 +58,30 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
                 return null;
             }
 
-            if (propertyData.Colors.Count == 0)
+            if (colors.Count == 0)
             {
                 App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
                 return null;
             }
 
+            var source = AssetUriFactory.CreateProjectAssetUri(localFile.LocalFilePath);
             foreach (var layer in ProjectData.Current.RootLayer.GetFlatHierarchy())
             {
-                if (!layer.IsDisposed && layer.GetProperty<CartesianTileSubObjectColorPropertyData>() != null)
-                    App.Layers.Remove(layer);
+                if (layer.IsDisposed)
+                    continue;
+
+                var existingPropertyData = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
+                if (existingPropertyData == null)
+                    continue;
+
+                existingPropertyData.Data = source;
+                existingPropertyData.SetColors(colors);
+                progressEvent.Invoke(1f);
+                return null;
             }
 
+            var propertyData = new CartesianTileSubObjectColorPropertyData { Data = source };
+            propertyData.SetColors(colors);
             progressEvent.Invoke(1f);
             return new BuildingColorCsvPreset.Args(localFile.FileName, prefabIdentifier, propertyData);
         }

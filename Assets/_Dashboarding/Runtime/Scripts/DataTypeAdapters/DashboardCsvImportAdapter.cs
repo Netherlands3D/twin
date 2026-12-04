@@ -64,22 +64,21 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
             }
 
             var source = AssetUriFactory.ConvertLocalFileToAssetUri(localFile);
-            var preset = new DashboardCsvPreset.Args(localFile.FileName, new DashboardCsvPropertyData(source, data));
-
             foreach (var layer in ProjectData.Current.RootLayer.GetFlatHierarchy())
             {
-                if (layer.IsDisposed || !layer.HasProperty<DashboardCsvPropertyData>())
+                if (layer.IsDisposed)
                     continue;
 
-                var parent = layer.ParentLayer;
-                var siblingIndex = layer.SiblingIndex;
-                foreach (var child in layer.ChildrenLayers.ToArray())
-                    child.SetParent(parent, siblingIndex++);
+                var propertyData = layer.GetProperty<DashboardCsvPropertyData>();
+                if (propertyData == null)
+                    continue;
 
-                App.Layers.Remove(layer);
+                propertyData.Url = source;
+                propertyData.SetData(data);
+                return null;
             }
 
-            return preset;
+            return new DashboardCsvPreset.Args(localFile.FileName, new DashboardCsvPropertyData(source, data));
         }
 
         private static string GetSkippedLinesMessage(DashboardData data)
