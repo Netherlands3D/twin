@@ -100,6 +100,8 @@ namespace Netherlands3D.Dashboarding
                             using var reader = File.OpenText(path);
                             dashboardCsv.SetData(DashboardCsv.Read(reader));
                         });
+
+                    dashboardCsv.NotifyAvailabilityChanged();
                 }
                 
                 var buildingColorCsv = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
@@ -110,6 +112,8 @@ namespace Netherlands3D.Dashboarding
                     else if (buildingColorCsv.Colors == null)
                         LoadCsvAsset(layer.Name, "Gebouwkleuren-CSV", buildingColorCsv.Data, path =>
                             buildingColorCsv.SetColors(new CartesianTileSubObjectColorCsv(path).Read()));
+
+                    buildingColorCsv.NotifyAvailabilityChanged();
                 }
             }
         }

@@ -9,7 +9,7 @@ using UnityEngine.Events;
 namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
 {
     [DataContract(Namespace = "https://netherlands3d.eu/schemas/projects/layers/properties", Name = "CartesianTileSubObjectColor")]
-    public class CartesianTileSubObjectColorPropertyData : LayerPropertyData, ILayerPropertyDataWithAssets, ILayerPropertyDataWithTreeVisibility
+    public class CartesianTileSubObjectColorPropertyData : LayerPropertyData, ILayerPropertyDataWithAssets, ILayerPropertyDataWithAvailability
     {
         [DataMember] private Uri data;
         
@@ -56,6 +56,9 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
             ColorsChanged?.Invoke();
         }
 
-        public bool IsVisibleInLayerTree => DashboardingConfigurator.IsDashboardingEnabled;
+        [JsonIgnore] public bool IsAvailable => DashboardingConfigurator.IsDashboardingEnabled;
+        public event Action AvailabilityChanged;
+
+        internal void NotifyAvailabilityChanged() => AvailabilityChanged?.Invoke();
     }
 }

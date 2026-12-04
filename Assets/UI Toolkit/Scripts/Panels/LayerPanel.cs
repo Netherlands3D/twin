@@ -203,6 +203,9 @@ namespace Netherlands3D.UI.Panels
             foreach (var index in selectedTreeIndices) //make a copy of the indices, because they might change
             {
                 var layerData = treeView.GetItemDataForIndex<LayerData>(index);
+                if (layerData.LayerProperties.OfType<ILayerPropertyDataWithAvailability>().Any(property => !property.IsAvailable))
+                    continue;
+
                 layerData.ActiveSelf = active;
             }
             doRefresh = true;
@@ -322,16 +325,12 @@ namespace Netherlands3D.UI.Panels
         {
             this.rootLayer = rootLayer;
 
-            var tree = LayerTreeViewUtility.ToTreeViewItemsWithHiddenLayers(rootLayer, treeView, (Func<LayerData, bool>)Filter);
+            var tree = LayerTreeViewUtility.ToTreeViewItems(rootLayer, treeView);
 
             treeView.SetRootItems(tree);
             ReExpandTree(tree);
             
             treeView.RefreshItems();
-            return;
-
-            //All layers that implement ILayerPropertyDataWithTreeVisibility must have there IsVisibleInLayerTree set to 'true' to have the layer show up.
-            bool Filter(LayerData layer) => layer.LayerProperties.OfType<ILayerPropertyDataWithTreeVisibility>().All(property => property.IsVisibleInLayerTree);
         }
 
         private void ReExpandTree(IEnumerable<TreeViewItemData<LayerData>> items)
