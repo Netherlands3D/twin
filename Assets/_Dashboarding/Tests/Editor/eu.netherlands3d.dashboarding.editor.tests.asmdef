@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "eu.netherlands3d.twin",
-        "eu.netherlands3d.dashboarding"
+        "eu.netherlands3d.dashboarding",
+        "eu.netherlands3d.twin.functionalities"
     ],
     "includePlatforms": [
         "Editor"
