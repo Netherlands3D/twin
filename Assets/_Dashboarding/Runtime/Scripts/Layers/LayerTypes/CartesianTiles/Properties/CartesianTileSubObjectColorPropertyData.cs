@@ -17,6 +17,7 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
         internal event Action ColorsChanged;
 
         [JsonIgnore] internal IReadOnlyDictionary<string, Color> Colors { get; private set; }
+        [JsonIgnore] internal Action<float> ImportProgress { get; set; }
         
         public CartesianTileSubObjectColorPropertyData()
         {

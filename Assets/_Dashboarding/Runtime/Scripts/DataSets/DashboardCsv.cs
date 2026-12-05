@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -28,6 +29,23 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         public static DashboardData Read(TextReader reader)
         {
+            DashboardData data = null;
+            var read = ReadAsync(reader, result => data = result);
+            try
+            {
+                while (read.MoveNext())
+                {
+                }
+            }
+            finally
+            {
+                (read as IDisposable)?.Dispose();
+            }
+            return data;
+        }
+
+        internal static IEnumerator ReadAsync(TextReader reader, Action<DashboardData> onComplete, int maxParsesPerFrame = 100)
+        {
             using var csv = Open(reader);
             if (!ReadNextRecord(csv, out _) || !csv.ReadHeader())
                 throw new FormatException("The dashboard CSV has no header row.");
@@ -41,9 +59,16 @@ namespace Netherlands3D.Dashboarding.DataSets
             var nonHousing = new List<DashboardData.NonHousingRow>();
             var programChanges = new List<DashboardData.ProgramChangeRow>();
             var skippedLineNumbers = new List<int>();
+            var count = 0;
 
             while (ReadNextRecord(csv, out var lineNumber))
             {
+                if (count++ >= maxParsesPerFrame)
+                {
+                    count = 1;
+                    yield return null;
+                }
+
                 if (csv.Context.Record.Length != columnCount)
                 {
                     skippedLineNumbers.Add(lineNumber);
@@ -86,7 +111,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                 }
             }
 
-            return new DashboardData(housing, nonHousing, programChanges, skippedLineNumbers);
+            onComplete(new DashboardData(housing, nonHousing, programChanges, skippedLineNumbers));
         }
 
         private static CsvReader Open(TextReader reader)

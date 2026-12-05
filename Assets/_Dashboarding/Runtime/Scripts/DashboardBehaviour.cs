@@ -30,6 +30,7 @@ namespace Netherlands3D.Dashboarding
         private DashboardHUD dashboardHud;
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
+        private CsvLayerLoader csvLayerLoader;
         
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
@@ -40,6 +41,7 @@ namespace Netherlands3D.Dashboarding
 
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
+            csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
         }
 
@@ -50,16 +52,20 @@ namespace Netherlands3D.Dashboarding
             closeButton = dashboardHud.Q<Button>("CloseDashboard");
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
+            dashboardingProjectDataHandler.Enable();
             Subscribe();
         }
 
         private void OnEnable()
         {
             appRoot.RegisterHUD(dashboardHud);
-            dashboardingProjectDataHandler.Enable();
+            csvLayerLoader.Enable();
             
             if (initialized)
+            {
+                dashboardingProjectDataHandler.Enable();
                 Subscribe();
+            }
         }
 
         private void Subscribe()
@@ -75,7 +81,9 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
-            dashboardingProjectDataHandler.Disable();
+            if (initialized)
+                dashboardingProjectDataHandler.Disable();
+            csvLayerLoader.Disable();
             
             if (initialized && toggleDashboardAction != null)
             {
