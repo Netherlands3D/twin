@@ -18,8 +18,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             return SelectPhases(data, block).Select(CalculatePhase).ToArray();
         }
 
-        public static PhaseTotals CalculateCurrent(DashboardData data) => CalculatePhases(data).LastOrDefault();
-
         public static (string Label, NumericResult Total, NumericResult[] Values)[] CalculateHousingRooms(DashboardData data)
         {
             if (data == null)
@@ -27,13 +25,13 @@ namespace Netherlands3D.Dashboarding.DataSets
 
             var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, DashboardData.Phases.Last(), null);
             var segments = HousingSegments(data).ToArray();
-            var incomplete = selection.Sources.MissingBlocks > 0 || selection.Rows.Any(row => !row.Rooms.HasValue && row.DwellingCount != 0);
+            var incomplete = selection.Rows.Any(row => !row.Rooms.HasValue && row.DwellingCount != 0);
             return data.Housing.Where(row => row.Rooms.HasValue).Select(row => row.Rooms.Value).Distinct().OrderBy(room => room).Select(room =>
             {
                 var rows = selection.Rows.Where(row => row.Rooms == room).ToArray();
                 var values = segments.Select(segment => Sum(rows.Where(row => Equal(SegmentName(row.Segment), segment))
-                    .Select(row => (decimal?)row.DwellingCount), incomplete)).ToArray();
-                return (room == 1 ? "1 kamer" : $"{room} kamers", Sum(rows.Select(row => (decimal?)row.DwellingCount), incomplete), values);
+                    .Select(row => (decimal?)row.DwellingCount), incomplete: incomplete)).ToArray();
+                return (room == 1 ? "1 kamer" : $"{room} kamers", Sum(rows.Select(row => (decimal?)row.DwellingCount), incomplete: incomplete), values);
             }).ToArray();
         }
 
@@ -44,13 +42,14 @@ namespace Netherlands3D.Dashboarding.DataSets
 
             return data.NonHousing.GroupBy(row => row.Block, StringComparer.OrdinalIgnoreCase).OrderBy(block => block.Key, StringComparer.OrdinalIgnoreCase)
                 .SelectMany(block => DashboardData.Phases.Where(phase => block.Any(row => Equal(row.Phase, phase)))
-                    .Select(phase => (block.Key, phase, Sum(block.Where(row => Equal(row.Phase, phase)).Select(row => row.GrossFloorArea), false)))).ToArray();
+                    .Select(phase => (block.Key, phase, Sum(block.Where(row => Equal(row.Phase, phase)).Select(row => row.GrossFloorArea))))).ToArray();
         }
 
         public static NumericResult SumResults(IEnumerable<NumericResult> values)
         {
-            var items = values.ToArray();
-            return Sum(items.Select(item => item.Value), items.Any(item => item.Status == ResultStatus.Unknown || item.Status == ResultStatus.Partial));
+            var items = values.Where(item => item.Status != ResultStatus.NotApplicable).ToArray();
+            return Sum(items.Select(item => item.Value), hasData: items.Length > 0,
+                incomplete: items.Any(item => item.Status == ResultStatus.Unknown || item.Status == ResultStatus.Partial));
         }
 
         public static (string Label, NumericResult Value)[] CalculateHousingFloorAreas(DashboardData data)
@@ -60,7 +59,7 @@ namespace Netherlands3D.Dashboarding.DataSets
 
             var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, DashboardData.Phases.Last(), null);
             return HousingSegments(data).Select(segment => (segment, AverageMinimumFloorArea(
-                selection.Rows.Where(row => Equal(SegmentName(row.Segment), segment)).ToArray(), selection.Sources.MissingBlocks > 0))).ToArray();
+                selection.Rows.Where(row => Equal(SegmentName(row.Segment), segment)).ToArray()))).ToArray();
         }
 
         public static HousingBlockSummary[] CalculateHousingBlocks(DashboardData data, string phase = null)
@@ -70,12 +69,12 @@ namespace Netherlands3D.Dashboarding.DataSets
 
             var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase ?? DashboardData.Phases.Last(), null);
             var segments = HousingSegments(data).ToArray();
-            return selection.Sources.BlockPhases.OrderBy(source => source.Key, StringComparer.OrdinalIgnoreCase).Select(source =>
+            return selection.Sources.BlockPhases.Where(source => source.Value != null).OrderBy(source => source.Key, StringComparer.OrdinalIgnoreCase).Select(source =>
             {
                 var rows = selection.Rows.Where(row => Equal(row.Block, source.Key)).ToArray();
                 var values = segments.Select(segment => Sum(rows.Where(row => Equal(SegmentName(row.Segment), segment))
-                    .Select(row => (decimal?)row.DwellingCount), source.Value == null)).ToArray();
-                return new HousingBlockSummary(source.Key, source.Value, Sum(rows.Select(row => (decimal?)row.DwellingCount), source.Value == null), segments, values);
+                    .Select(row => (decimal?)row.DwellingCount))).ToArray();
+                return new HousingBlockSummary(source.Key, source.Value, Sum(rows.Select(row => (decimal?)row.DwellingCount)), segments, values);
             }).ToArray();
         }
 
@@ -134,23 +133,23 @@ namespace Netherlands3D.Dashboarding.DataSets
 
             var segments = HousingSegments(data)
                 .Select(segment => new BreakdownRow(segment, phases.Select(input => Sum(input.Housing.Rows
-                    .Where(row => Equal(SegmentName(row.Segment), segment)).Select(row => (decimal?)row.DwellingCount), input.Housing.Sources.MissingBlocks > 0)).ToArray())).ToArray();
+                    .Where(row => Equal(SegmentName(row.Segment), segment)).Select(row => (decimal?)row.DwellingCount), hasData: input.Housing.Sources.HasData)).ToArray())).ToArray();
             var rooms = data.Housing.Where(row => row.Rooms.HasValue).Select(row => row.Rooms.Value).Distinct().OrderBy(room => room)
                 .Select(room => new BreakdownRow(room == 1 ? "1 kamer" : $"{room} kamers", phases.Select(input => Sum(input.Housing.Rows
-                    .Where(row => row.Rooms == room).Select(row => (decimal?)row.DwellingCount), input.Housing.Sources.MissingBlocks > 0 ||
-                        input.Housing.Rows.Any(row => !row.Rooms.HasValue && row.DwellingCount != 0))).ToArray())).ToArray();
+                    .Where(row => row.Rooms == room).Select(row => (decimal?)row.DwellingCount), hasData: input.Housing.Sources.HasData,
+                        incomplete: input.Housing.Rows.Any(row => !row.Rooms.HasValue && row.DwellingCount != 0))).ToArray())).ToArray();
             var categoriesByName = data.NonHousing.Select(row => row.Category).Distinct().ToDictionary(category => category, SplitCategory);
             var categories = categoriesByName.Values;
             var mainCategories = categories.Select(category => category.Main).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(category => category, StringComparer.OrdinalIgnoreCase)
                 .Select(category => new BreakdownRow(category, phases.Select(input => Sum(input.NonHousing.Rows
-                    .Where(row => Equal(categoriesByName[row.Category].Main, category)).Select(row => row.GrossFloorArea), input.NonHousing.Sources.MissingBlocks > 0)).ToArray())).ToArray();
+                    .Where(row => Equal(categoriesByName[row.Category].Main, category)).Select(row => row.GrossFloorArea), hasData: input.NonHousing.Sources.HasData)).ToArray())).ToArray();
             var socialFacilities = categories.Where(category => Equal(category.Main, "Maatschappelijk") && !string.IsNullOrEmpty(category.Subcategory))
                 .Select(category => category.Subcategory).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(category => category, StringComparer.OrdinalIgnoreCase)
                 .Select(category => new BreakdownRow(category, phases.Select(input => Sum(input.NonHousing.Rows.Where(row =>
                 {
                     var split = categoriesByName[row.Category];
                     return Equal(split.Main, "Maatschappelijk") && Equal(split.Subcategory, category);
-                }).Select(row => row.GrossFloorArea), input.NonHousing.Sources.MissingBlocks > 0)).ToArray())).ToArray();
+                }).Select(row => row.GrossFloorArea), hasData: input.NonHousing.Sources.HasData)).ToArray())).ToArray();
             return (segments, rooms, mainCategories, socialFacilities);
         }
 
@@ -200,24 +199,30 @@ namespace Netherlands3D.Dashboarding.DataSets
         {
             var housing = input.Housing.Rows;
             var nonHousing = input.NonHousing.Rows;
-            var missingHousing = input.Housing.Sources.MissingBlocks > 0;
+            var hasHousing = input.Housing.Sources.HasData;
             return new PhaseTotals(input.Phase,
-                Sum(housing.Select(row => (decimal?)row.DwellingCount), missingHousing),
-                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Sociaal")).Select(row => (decimal?)row.DwellingCount), missingHousing),
-                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Middenhuur")).Select(row => (decimal?)row.DwellingCount), missingHousing),
-                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Vrije sector")).Select(row => (decimal?)row.DwellingCount), missingHousing),
-                AverageMinimumFloorArea(housing, missingHousing),
-                Sum(nonHousing.Select(row => row.GrossFloorArea), input.NonHousing.Sources.MissingBlocks > 0),
+                Sum(housing.Select(row => (decimal?)row.DwellingCount), hasData: hasHousing),
+                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Sociaal")).Select(row => (decimal?)row.DwellingCount), hasData: hasHousing),
+                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Middenhuur")).Select(row => (decimal?)row.DwellingCount), hasData: hasHousing),
+                Sum(housing.Where(row => Equal(SegmentName(row.Segment), "Vrije sector")).Select(row => (decimal?)row.DwellingCount), hasData: hasHousing),
+                AverageMinimumFloorArea(housing),
+                Sum(nonHousing.Select(row => row.GrossFloorArea), hasData: input.NonHousing.Sources.HasData),
                 input.Housing.Sources, input.NonHousing.Sources);
         }
 
-        private static NumericResult Sum(IEnumerable<decimal?> values, bool missingBlocks)
+        private static NumericResult Sum(IEnumerable<decimal?> values, bool hasData = true, bool incomplete = false)
         {
+            if (!hasData)
+                return new NumericResult(null, ResultStatus.NotApplicable);
+
             var items = values.ToArray();
+            // An absent category contributes zero; an empty field in an existing row remains unknown.
+            if (items.Length == 0)
+                return new NumericResult(0m, incomplete ? ResultStatus.Partial : ResultStatus.Complete);
             if (!items.Any(value => value.HasValue))
                 return new NumericResult(null, ResultStatus.Unknown);
 
-            return new NumericResult(items.Sum(), missingBlocks || items.Any(value => !value.HasValue) ? ResultStatus.Partial : ResultStatus.Complete);
+            return new NumericResult(items.Sum(), incomplete || items.Any(value => !value.HasValue) ? ResultStatus.Partial : ResultStatus.Complete);
         }
 
         private static ResultStatus UnavailableStatus(NumericResult first, NumericResult second)
@@ -230,12 +235,12 @@ namespace Netherlands3D.Dashboarding.DataSets
             return first.Status == ResultStatus.Complete || second.Status == ResultStatus.Complete ? ResultStatus.Partial : ResultStatus.Unknown;
         }
 
-        private static NumericResult AverageMinimumFloorArea(DashboardData.HousingRow[] rows, bool missingBlocks)
+        private static NumericResult AverageMinimumFloorArea(DashboardData.HousingRow[] rows)
         {
             var usable = rows.Where(row => row.DwellingCount > 0 && row.MinimumUsableFloorArea.HasValue).ToArray();
-            var incomplete = missingBlocks || rows.Any(row => !row.DwellingCount.HasValue || row.DwellingCount > 0 && !row.MinimumUsableFloorArea.HasValue);
+            var incomplete = rows.Any(row => !row.DwellingCount.HasValue || row.DwellingCount > 0 && !row.MinimumUsableFloorArea.HasValue);
             if (usable.Length == 0)
-                return new NumericResult(null, !incomplete && rows.Length > 0 ? ResultStatus.NotApplicable : ResultStatus.Unknown);
+                return new NumericResult(null, incomplete ? ResultStatus.Unknown : ResultStatus.NotApplicable);
 
             var weightedArea = usable.Sum(row => row.MinimumUsableFloorArea.Value * row.DwellingCount.Value);
             var dwellings = usable.Sum(row => (long)row.DwellingCount.Value);
