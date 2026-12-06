@@ -1,4 +1,5 @@
 using Netherlands3D.Services;
+using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
@@ -32,6 +33,7 @@ namespace Netherlands3D.Dashboarding
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
         private DashboardTableBinding tableBinding;
+        internal DashboardObjectBinding ObjectBinding { get; private set; }
 
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
@@ -79,10 +81,13 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked += OpenDashboard;
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, projectDataHandler, dashboardingFunctionality);
         }
 
         private void OnDisable()
         {
+            ObjectBinding?.Dispose();
+            ObjectBinding = null;
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();

@@ -2,17 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.CityJson.Structure;
+using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Functionalities.GLBImporter;
 using Netherlands3D.Functionalities.OBJImporter;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
-using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using LayerService = Netherlands3D.Twin.Services.Layers;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding.DataSets
 {
     /// <summary>
     /// Maintains session-only model bindings while dashboard functionality is available.
@@ -125,7 +126,8 @@ namespace Netherlands3D.Twin.DataSets
                 projectLoader.OnLoadCompleted.RemoveListener(OnProjectLoaded);
             functionality.OnEnableFunctionality.RemoveListener(Refresh);
             functionality.OnDisableFunctionality.RemoveListener(Refresh);
-            source?.DataChanged.RemoveListener(Refresh);
+            if (source != null)
+                source.DataChanged -= Refresh;
             foreach (var layer in namedLayers)
                 layer.NameChanged.RemoveListener(OnLayerNameChanged);
             namedLayers.Clear();
@@ -250,9 +252,11 @@ namespace Netherlands3D.Twin.DataSets
                 .FirstOrDefault() : null;
             if (!ReferenceEquals(source, nextSource))
             {
-                source?.DataChanged.RemoveListener(Refresh);
+                if (source != null)
+                    source.DataChanged -= Refresh;
                 source = nextSource;
-                source?.DataChanged.AddListener(Refresh);
+                if (source != null)
+                    source.DataChanged += Refresh;
             }
 
             if (!ReferenceEquals(data, source?.Data))

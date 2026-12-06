@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding.DataSets
 {
     /// <summary>
     /// Indexes dashboard records by their prepared model identifier, independently of model geometry.
