@@ -103,6 +103,9 @@ namespace Netherlands3D.Dashboarding.DataSets
                     yield return null;
                 }
 
+                if (values.Length == 0)
+                    continue;
+
                 if (values.Length != headers.Length)
                 {
                     var reason = values.Length < headers.Length

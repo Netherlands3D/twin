@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using CsvHelper;
 using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Dashboarding.Layers.LayerPresets;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin.Layers.LayerPresets;
@@ -33,7 +32,8 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException)
             {
-                return false;
+                // Let the loader report unreadable CSV files.
+                return true;
             }
         }
 
@@ -50,10 +50,8 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
                 return new LayerPresetResult();
             }
 
-            return new LayerPresetResult
-            {
-                parent = new DashboardCsvPreset.Args(localFile.FileName, new DashboardCsvPropertyData(source, null))
-            };
+            CsvLayerLoader.Instance.ImportDashboard(source, localFile.FileName);
+            return new LayerPresetResult();
         }
     }
 }

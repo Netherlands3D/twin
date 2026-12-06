@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml;
 using CsvHelper;
 using ICSharpCode.SharpZipLib.Zip;
 using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Dashboarding.Layers.LayerPresets;
 using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.SubObjects;
@@ -58,6 +60,11 @@ namespace Netherlands3D.Dashboarding
             StartLoad(layer, source, propertyType, fileName, onProgress);
         }
 
+        internal void ImportDashboard(Uri source, string fileName)
+        {
+            StartLoad(null, source, typeof(DashboardCsvPropertyData), fileName);
+        }
+
         private bool HasRequest(LayerData layer, Type propertyType)
         {
             return requests.TryGetValue(propertyType, out var request) && request.Layer == layer;
@@ -65,7 +72,7 @@ namespace Netherlands3D.Dashboarding
 
         private void StartLoad(LayerData layer, Uri source, Type propertyType, string fileName = null, Action<float> onProgress = null)
         {
-            if (!ReferenceEquals(Instance, this) || !DashboardingConfigurator.IsDashboardingEnabled || layer.IsDisposed) return;
+            if (!ReferenceEquals(Instance, this) || !DashboardingConfigurator.IsDashboardingEnabled || layer?.IsDisposed == true) return;
 
             if (requests.TryGetValue(propertyType, out var previous))
                 Release(previous, true);
@@ -86,12 +93,12 @@ namespace Netherlands3D.Dashboarding
         private bool IsCurrent(LoadRequest request)
         {
             return requests.TryGetValue(request.PropertyType, out var current) && ReferenceEquals(current, request) &&
-                !request.Layer.IsDisposed && ReferenceEquals(request.Root, ProjectData.Current.RootLayer) && DashboardingConfigurator.IsDashboardingEnabled;
+                (request.Layer == null || !request.Layer.IsDisposed) && ReferenceEquals(request.Root, ProjectData.Current.RootLayer) && DashboardingConfigurator.IsDashboardingEnabled;
         }
 
         private IEnumerator Read(LoadRequest request)
         {
-            // Let the normal import flow finish adding the layer before reading its contents.
+            // Let the synchronous import callbacks finish before reading the source.
             yield return null;
 
             Exception error = null;
@@ -172,8 +179,8 @@ namespace Netherlands3D.Dashboarding
                 App.Snackbar.DisplayError(request.PropertyType == typeof(DashboardCsvPropertyData)
                     ? $"Dit {format}-bestand kan niet worden ingeladen. {reason}"
                     : "Dit CSV-bestand met gebouwkleuren kan niet worden ingeladen.");
-                if (error is IOException or UnauthorizedAccessException or CsvHelperException or FormatException or ZipException)
-                    Debug.LogWarning($"{format} voor laag '{request.Layer.Name}' kon niet worden ingelezen ({error.GetType().Name}).");
+                if (error is IOException or UnauthorizedAccessException or CsvHelperException or FormatException or ZipException or XmlException)
+                    Debug.LogWarning($"{format} voor laag '{request.Layer?.Name ?? request.FileName}' kon niet worden ingelezen ({error.GetType().Name}).");
                 else
                     Debug.LogException(error);
                 ResumePreviousSource(request);
@@ -196,10 +203,17 @@ namespace Netherlands3D.Dashboarding
                 return;
             }
 
-            var property = request.Layer.GetProperty<DashboardCsvPropertyData>();
-            property.Url = request.Source;
-            property.SetData(data);
-            UpdateName(request);
+            if (request.Layer == null)
+            {
+                App.Layers.Add(new DashboardCsvPreset.Args(request.FileName, new DashboardCsvPropertyData(request.Source, data)));
+            }
+            else
+            {
+                var property = request.Layer.GetProperty<DashboardCsvPropertyData>();
+                property.Url = request.Source;
+                property.SetData(data);
+                UpdateName(request);
+            }
             if (data.SkippedRowCount > 0)
                 App.Snackbar.DisplayError($"Het {format}-bestand is ingeladen met overgeslagen rijen." + GetSkippedLinesMessage(data));
         }
@@ -232,7 +246,7 @@ namespace Netherlands3D.Dashboarding
         private static void ResumePreviousSource(LoadRequest request)
         {
             // A replacement may have interrupted the first load of the existing source.
-            if (request.FileName != null && !request.Layer.IsDisposed)
+            if (request.FileName != null && request.Layer != null && !request.Layer.IsDisposed)
                 Instance.Load(request.Layer);
         }
 

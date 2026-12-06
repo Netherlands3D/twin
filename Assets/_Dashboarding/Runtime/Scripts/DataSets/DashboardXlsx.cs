@@ -21,41 +21,58 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         internal static bool IsWorkbook(string path) => string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase);
 
-        internal static IEnumerator ReadAsync(string path, Action<DashboardData> onComplete)
+        internal static IEnumerator ReadAsync(string path, Action<DashboardData> onComplete, int maxParsesPerFrame = 100)
         {
             using var file = File.OpenRead(path);
             using var archive = new ZipFile(file);
-            IEnumerator read;
-            try
+            var workbook = ReadPart(archive, WorkbookPath);
+            var ns = workbook.Name.Namespace;
+            var sheet = workbook.Element(ns + "sheets")?.Elements(ns + "sheet")
+                .FirstOrDefault(element => (string)element.Attribute("name") == "Dashboard");
+            var sheetId = sheet?.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "id")?.Value;
+            if (sheetId == null)
+                throw new DashboardImportFormatException("Het werkblad 'Dashboard' ontbreekt.");
+
+            var relationships = ReadPart(archive, "xl/_rels/workbook.xml.rels").Elements();
+            var sheetPart = relationships.FirstOrDefault(element => (string)element.Attribute("Id") == sheetId);
+            var worksheetPath = ResolvePartPath(sheetPart, "worksheet");
+            var sharedPart = relationships.FirstOrDefault(element => HasPartType(element, "sharedStrings"));
+            var sharedStrings = new List<string>();
+            if (sharedPart != null)
             {
-                var workbook = ReadPart(archive, WorkbookPath);
-                var ns = workbook.Name.Namespace;
-                var sheet = workbook.Element(ns + "sheets")?.Elements(ns + "sheet")
-                    .FirstOrDefault(element => (string)element.Attribute("name") == "Dashboard");
-                var sheetId = sheet?.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "id")?.Value;
-                if (sheetId == null)
-                    throw new DashboardImportFormatException("Het werkblad 'Dashboard' ontbreekt.");
+                using var sharedStream = OpenPart(archive, ResolvePartPath(sharedPart, "sharedStrings"));
+                using var sharedReader = CreateXmlReader(sharedStream);
+                var count = 0;
+                foreach (var item in ReadElements(sharedReader, "si"))
+                {
+                    sharedStrings.Add(ReadString(item));
+                    if (++count < maxParsesPerFrame) continue;
 
-                var relationships = ReadPart(archive, "xl/_rels/workbook.xml.rels").Elements();
-                var sheetPart = relationships.FirstOrDefault(element => (string)element.Attribute("Id") == sheetId);
-                var worksheet = ReadPart(archive, ResolvePartPath(sheetPart, "worksheet"));
-                var sharedPart = relationships.FirstOrDefault(element => HasPartType(element, "sharedStrings"));
-                var sharedStrings = sharedPart == null
-                    ? Array.Empty<string>()
-                    : ReadPart(archive, ResolvePartPath(sharedPart, "sharedStrings")).Elements().Select(ReadString).ToArray();
-
-                var dateSystem = (string)workbook.Element(ns + "workbookPr")?.Attribute("date1904");
-                read = ReadWorksheetAsync(worksheet, sharedStrings, dateSystem is "1" or "true", onComplete);
-            }
-            catch (Exception exception) when (exception is ZipException or XmlException or InvalidDataException or UriFormatException)
-            {
-                throw new FormatException("The dashboard workbook could not be read.", exception);
+                    count = 0;
+                    yield return null;
+                }
+                while (sharedReader.Read())
+                {
+                }
             }
 
+            var dateSystem = (string)workbook.Element(ns + "workbookPr")?.Attribute("date1904");
+            using var worksheetStream = OpenPart(archive, worksheetPath);
+            using var worksheet = CreateXmlReader(worksheetStream);
+            var read = ReadWorksheetAsync(worksheet, sharedStrings, dateSystem is "1" or "true", onComplete, maxParsesPerFrame);
             try
             {
                 while (read.MoveNext())
                     yield return read.Current;
+
+                var count = 0;
+                while (worksheet.Read())
+                {
+                    if (++count < maxParsesPerFrame) continue;
+
+                    count = 0;
+                    yield return null;
+                }
             }
             finally
             {
@@ -63,20 +80,29 @@ namespace Netherlands3D.Dashboarding.DataSets
             }
         }
 
-        private static IEnumerator ReadWorksheetAsync(XElement worksheet, string[] sharedStrings, bool uses1904Dates, Action<DashboardData> onComplete)
+        private static IEnumerator ReadWorksheetAsync(XmlReader worksheet, IReadOnlyList<string> sharedStrings, bool uses1904Dates, Action<DashboardData> onComplete, int maxParsesPerFrame)
         {
-            var ns = worksheet.Name.Namespace;
-            var sheetData = worksheet.Element(ns + "sheetData") ?? throw new DashboardImportFormatException("Het werkblad 'Dashboard' is leeg.");
-            using var rows = sheetData.Elements(ns + "row").GetEnumerator();
+            worksheet.MoveToContent();
+            if (!worksheet.ReadToDescendant("sheetData", worksheet.NamespaceURI))
+                throw new DashboardImportFormatException("Het werkblad 'Dashboard' is leeg.");
+
+            using var rows = ReadElements(worksheet, "row").GetEnumerator();
             var rowNumber = 0;
+            var count = 0;
             while (rows.MoveNext())
             {
+                if (count++ >= maxParsesPerFrame)
+                {
+                    count = 1;
+                    yield return null;
+                }
+
                 rowNumber = GetRowNumber(rows.Current, rowNumber);
                 var headers = ReadCells(rows.Current, sharedStrings, -1, uses1904Dates);
                 if (headers.Length == 0)
                     continue;
                 var dateColumn = Array.IndexOf(headers, "Datum indiening");
-                var read = DashboardCsv.ReadRowsAsync(headers, ReadRows(rows, rowNumber, headers.Length, dateColumn, sharedStrings, uses1904Dates), onComplete);
+                var read = DashboardCsv.ReadRowsAsync(headers, ReadRows(rows, rowNumber, headers.Length, dateColumn, sharedStrings, uses1904Dates), onComplete, maxParsesPerFrame);
                 try
                 {
                     while (read.MoveNext())
@@ -92,23 +118,21 @@ namespace Netherlands3D.Dashboarding.DataSets
             throw new DashboardImportFormatException("De rij met kolomnamen ontbreekt op het werkblad 'Dashboard'.");
         }
 
-        private static IEnumerable<(int LineNumber, string[] Values)> ReadRows(IEnumerator<XElement> rows, int rowNumber, int width, int dateColumn, string[] sharedStrings, bool uses1904Dates)
+        private static IEnumerable<(int LineNumber, string[] Values)> ReadRows(IEnumerator<XElement> rows, int rowNumber, int width, int dateColumn, IReadOnlyList<string> sharedStrings, bool uses1904Dates)
         {
             while (rows.MoveNext())
             {
                 rowNumber = GetRowNumber(rows.Current, rowNumber);
                 var values = ReadCells(rows.Current, sharedStrings, dateColumn, uses1904Dates);
-                if (values.Length == 0)
-                    continue;
 
                 // Excel omits empty cells and may omit trailing columns entirely.
-                if (values.Length < width)
+                if (values.Length > 0 && values.Length < width)
                     Array.Resize(ref values, width);
                 yield return (rowNumber, values);
             }
         }
 
-        private static string[] ReadCells(XElement row, string[] sharedStrings, int dateColumn, bool uses1904Dates)
+        private static string[] ReadCells(XElement row, IReadOnlyList<string> sharedStrings, int dateColumn, bool uses1904Dates)
         {
             var ns = row.Name.Namespace;
             var values = new List<string>();
@@ -192,9 +216,9 @@ namespace Netherlands3D.Dashboarding.DataSets
             return column - 1;
         }
 
-        private static string ReadSharedString(string value, string[] strings)
+        private static string ReadSharedString(string value, IReadOnlyList<string> strings)
         {
-            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= strings.Length)
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index >= strings.Count)
                 throw new FormatException("The dashboard workbook has an invalid shared string reference.");
             return strings[index];
         }
@@ -228,17 +252,43 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         private static XElement ReadPart(ZipFile archive, string path)
         {
+            using var stream = OpenPart(archive, path);
+            using var reader = CreateXmlReader(stream);
+            return XElement.Load(reader, LoadOptions.PreserveWhitespace);
+        }
+
+        private static IEnumerable<XElement> ReadElements(XmlReader reader, string name)
+        {
+            reader.MoveToContent();
+            var ns = reader.NamespaceURI;
+            using var elements = reader.ReadSubtree();
+            elements.Read();
+            while (elements.Read())
+            {
+                if (elements.NodeType != XmlNodeType.Element || elements.Depth != 1 || elements.LocalName != name || elements.NamespaceURI != ns)
+                    continue;
+
+                using var element = elements.ReadSubtree();
+                yield return XElement.Load(element, LoadOptions.PreserveWhitespace);
+            }
+        }
+
+        private static Stream OpenPart(ZipFile archive, string path)
+        {
             var entry = archive.GetEntry(path);
             if (entry == null || !entry.IsFile || entry.Size < 0 || entry.Size > MaxPartSize)
                 throw new FormatException("The dashboard workbook has a missing or unsupported part.");
 
-            using var stream = archive.GetInputStream(entry);
-            using var reader = XmlReader.Create(stream, new XmlReaderSettings
+            return archive.GetInputStream(entry);
+        }
+
+        private static XmlReader CreateXmlReader(Stream stream)
+        {
+            return XmlReader.Create(stream, new XmlReaderSettings
             {
                 DtdProcessing = DtdProcessing.Prohibit,
                 MaxCharactersInDocument = MaxPartSize
             });
-            return XElement.Load(reader, LoadOptions.PreserveWhitespace);
         }
     }
 }
