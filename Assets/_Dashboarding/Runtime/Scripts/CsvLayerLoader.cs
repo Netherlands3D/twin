@@ -225,7 +225,8 @@ namespace Netherlands3D.Dashboarding
 
         private static void ApplyBuildingColors(LoadRequest request, Dictionary<string, Color> colors)
         {
-            if (!colors.Values.Any(color => color != Interaction.NO_OVERRIDE_COLOR))
+            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
+            if (colorCount == 0)
             {
                 App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
                 ResumePreviousSource(request);
@@ -236,8 +237,9 @@ namespace Netherlands3D.Dashboarding
             property.Data = request.Source;
             property.SetColors(colors);
             UpdateName(request);
+            if (colorCount < colors.Count)
+                App.Snackbar.DisplayError($"Het CSV-bestand met gebouwkleuren is ingeladen. {colors.Count - colorCount} van de {colors.Count} BAG-ID's hebben een lege of ongeldige kleur. Voor deze gebouwen wordt geen CSV-kleur toegepast.");
 #if UNITY_EDITOR
-            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
             Debug.Log($"Gebouwkleuren-CSV '{Path.GetFileName(request.Source.LocalPath)}' is ingelezen: {colors.Count} BAG-ID's, {colorCount} met een CSV-kleur en {colors.Count - colorCount} zonder CSV-kleur.");
 #endif
         }
