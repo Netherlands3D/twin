@@ -1,10 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Netherlands3D.Functionalities.LASImporter;
 using Netherlands3D.Functionalities.OGC3DTiles;
 using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Layers.LayerTypes.Polygons;
@@ -70,7 +69,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         {
             iconsByLayer[typeof(T)] = layer => function((T)layer);
         }
-    
+
         public static string GetIconImage(LayerData layer)
         {
             foreach (var property in layer.LayerProperties)
@@ -78,8 +77,8 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                 if (TryGetRegisteredIcon(property, iconsByProperty, out var icon))
                     return icon;
             }
-   
-            if (layer.PrefabIdentifier == null) 
+
+            if (layer.PrefabIdentifier == null)
             {
                 Debug.LogError($"layer has no prefabIdentifier specified");
                 return IconImage.HELP;
@@ -101,10 +100,10 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             {
                 return icon;
             }
-            
+
             Debug.LogError($"layer type of {template.GetType()} is not specified");
             return IconImage.HELP;
-            
+
         }
 
         private static bool TryGetRegisteredIcon<T>(T value, Dictionary<Type, Func<T, string>> registrations, out string icon)

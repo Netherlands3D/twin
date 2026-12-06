@@ -14,6 +14,6 @@ namespace Netherlands3D.Dashboarding
             App.Snackbar.DisplayError("CSV-import is niet beschikbaar.");
             return false;
         }
-        
+
     }
 }

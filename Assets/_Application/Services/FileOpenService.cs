@@ -87,11 +87,11 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     {
         AddFunctionalityListeners();
     }
-    
+
     private void AddFunctionalityListeners()
     {
         var configuration = configurator.Configuration;
-        
+
         foreach (var functionality in configuration.Functionalities)
         {
             functionality.OnFunctionalityChanged.RemoveListener(UpdateFunctionalityExtension);
@@ -99,8 +99,8 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
             UpdateFunctionalityExtension(functionality);
         }
     }
-    
-    
+
+
 
 #if !UNITY_EDITOR && UNITY_WEBGL
     private void CreateJavaScriptImporter()
@@ -299,7 +299,7 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
         }
 #endif
     }
-    
+
     private void UpdateFunctionalityExtension(Functionality functionality)
     {
         if (functionality.Data is not FileExtensionFunctionalityData data)
@@ -313,12 +313,12 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
         else
             RemoveSupportedDragAndDropExtention(data.FileExtention);
     }
-    
+
     private void RemoveFunctionalityListeners()
     {
         var configuration = configurator.Configuration;
         if (configuration == null) return;
-        
+
         foreach (var functionality in configuration.Functionalities)
         {
             functionality.OnFunctionalityChanged.RemoveListener(UpdateFunctionalityExtension);

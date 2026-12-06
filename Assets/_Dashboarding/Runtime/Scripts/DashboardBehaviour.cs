@@ -31,7 +31,7 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
-        
+
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -60,7 +60,7 @@ namespace Netherlands3D.Dashboarding
         {
             appRoot.RegisterHUD(dashboardHud);
             csvLayerLoader.Enable();
-            
+
             if (initialized)
             {
                 dashboardingProjectDataHandler.Enable();
@@ -84,7 +84,7 @@ namespace Netherlands3D.Dashboarding
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
-            
+
             if (initialized && toggleDashboardAction != null)
             {
                 toggleDashboardAction.performed -= OnToggleDashboard;
