@@ -6,7 +6,7 @@ using Netherlands3D.UI_Toolkit;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
 
-namespace Netherlands3D.UI.Panels
+namespace Netherlands3D.Dashboarding.UI
 {
     [UxmlElement]
     public partial class DashboardPhaseComparisonPanel : VisualElement

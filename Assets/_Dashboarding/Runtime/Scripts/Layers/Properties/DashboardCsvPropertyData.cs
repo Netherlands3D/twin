@@ -11,6 +11,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
     public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithAvailability
     {
         [JsonIgnore] public DashboardData Data { get; private set; }
+        internal event Action DataChanged;
 
         public DashboardCsvPropertyData()
         {
@@ -21,11 +22,15 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
             SetData(data);
         }
 
-        internal void ClearLoadedData() => Data = null;
+        internal void ClearLoadedData() => SetData(null);
 
         internal void SetData(DashboardData data)
         {
+            if (ReferenceEquals(Data, data))
+                return;
+
             Data = data;
+            DataChanged?.Invoke();
 #if UNITY_EDITOR
             if (data == null || Url == null)
                 return;

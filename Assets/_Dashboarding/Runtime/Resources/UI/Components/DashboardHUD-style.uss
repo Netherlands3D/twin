@@ -23,6 +23,21 @@
     border-color: var(--color-blue-100);
 }
 
+.dashboard-hud__sidebar .scrollview {
+    min-width: 0;
+    min-height: 0;
+}
+
+.dashboard-hud__sidebar .unity-scroll-view__content-container {
+    width: 100%;
+    min-width: 0;
+}
+
+.dashboard-hud__sidebar .header__label {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
 .dashboard-hud__phase-toggle {
     margin: 0 var(--spacing-4);
     height: var(--spacing-8);

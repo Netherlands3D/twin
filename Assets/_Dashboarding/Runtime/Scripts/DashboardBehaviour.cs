@@ -31,6 +31,7 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
+        private DashboardTableBinding tableBinding;
 
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
@@ -43,6 +44,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
+            tableBinding = new DashboardTableBinding(dashboardHud, projectDataHandler);
         }
 
         private void Start()
@@ -110,6 +112,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            tableBinding.Enable();
         }
 
         private void CloseDashboard()
@@ -119,6 +122,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            tableBinding.Disable();
         }
     }
 }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding.DataSets
 {
     internal static class DashboardSummary
     {
@@ -17,8 +17,6 @@ namespace Netherlands3D.Twin.DataSets
         {
             return SelectPhases(data, block).Select(CalculatePhase).ToArray();
         }
-
-        public static PhaseTotals CalculateCurrent(DashboardData data) => CalculatePhases(data).LastOrDefault();
 
         public static (NumericResult Difference, NumericResult RelativeChange)[] CalculateChanges(NumericResult[] values)
         {
@@ -63,11 +61,6 @@ namespace Netherlands3D.Twin.DataSets
                 .Concat(data.NonHousing.Select(row => row.Block))
                 .OrderBy(block => block, StringComparer.OrdinalIgnoreCase)
                 .FirstOrDefault();
-        }
-
-        public static (BreakdownRow[] Segments, BreakdownRow[] Rooms, BreakdownRow[] Categories, BreakdownRow[] SocialFacilities) CalculateBreakdowns(DashboardData data)
-        {
-            return CalculateBreakdowns(data, SelectPhases(data, null));
         }
 
         private static (BreakdownRow[] Segments, BreakdownRow[] Rooms, BreakdownRow[] Categories, BreakdownRow[] SocialFacilities) CalculateBreakdowns(DashboardData data, PhaseInput[] phases)
