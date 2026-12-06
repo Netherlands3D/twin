@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Netherlands3D.Services;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
@@ -34,6 +37,9 @@ namespace Netherlands3D.Dashboarding
         private CsvLayerLoader csvLayerLoader;
         private DashboardTableBinding tableBinding;
         internal DashboardObjectBinding ObjectBinding { get; private set; }
+        private DashboardMapStyling mapStyling;
+        private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
+        private VisualElement paletteSource;
 
         [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
@@ -54,6 +60,7 @@ namespace Netherlands3D.Dashboarding
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = dashboardHud.Q<Button>("CloseDashboard");
+            paletteSource = dashboardHud.Q("HousingBlockChart");
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
@@ -82,10 +89,44 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, projectDataHandler, dashboardingFunctionality);
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed += OnMapDataChanged;
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
+            OnMapDataChanged();
         }
+
+        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+
+        private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
+        {
+            if (DashboardColors.Read(evt.customStyle, mapColors))
+                OnMapDataChanged();
+        }
+
+        private void OnMapDataChanged()
+        {
+            foreach (var key in mapColors.Keys.Where(key => key.StartsWith("segment:", StringComparison.Ordinal)).ToArray())
+                mapColors.Remove(key);
+
+            if (ObjectBinding?.HasData == true)
+            {
+                foreach (var segment in ObjectBinding.HousingSegments)
+                    mapColors[DashboardColors.SegmentKey(segment)] = DashboardColors.GetColor(segment, mapColors);
+            }
+            RefreshMapColors();
+        }
+
+        private void RefreshMapColors() => mapStyling?.Update(DashboardMapLayer.Base,
+            isOpen && ObjectBinding?.HasData == true && DashboardColors.HasMapColors(mapColors) ? mapColors : null);
 
         private void OnDisable()
         {
+            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapStyling?.Dispose();
+            mapStyling = null;
+            if (ObjectBinding != null)
+                ObjectBinding.Changed -= OnMapDataChanged;
             ObjectBinding?.Dispose();
             ObjectBinding = null;
             if (initialized)
@@ -118,6 +159,7 @@ namespace Netherlands3D.Dashboarding
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             tableBinding.Enable();
+            RefreshMapColors();
         }
 
         private void CloseDashboard()
@@ -128,6 +170,7 @@ namespace Netherlands3D.Dashboarding
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
+            RefreshMapColors();
         }
     }
 }

@@ -2,16 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.CityJson.Visualisation;
+using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.LayerStyles;
-using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Tiles3D;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
-using Netherlands3D.Twin.Layers.Properties;
 using UnityEngine;
-using UnityEngine.Events;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding
 {
     internal enum DashboardMapLayer
     {
@@ -21,19 +19,16 @@ namespace Netherlands3D.Twin.DataSets
         Phase
     }
 
-    /// <summary>
-    /// Applies dashboard colors through temporary NL3D styling rules without changing saved layer styles.
-    /// </summary>
+    // Temporarily overrides displayed colors while leaving saved layer styles unchanged.
     internal sealed class DashboardMapStyling : IDisposable
     {
-        private const string ColorAttribute = "data-dashboard-color";
         private readonly DashboardObjectBinding binding;
         private IReadOnlyDictionary<string, Color> colors;
         private DashboardMapLayer selectedLayer;
-        private readonly Dictionary<CityJSONLayerGameObject, StylingPropertyData> styles = new();
-        private readonly Dictionary<HierarchicalObjectLayerGameObject, (StylingPropertyData[] Properties, UnityAction Listener)> meshLayers = new();
+        private readonly HashSet<CityJSONLayerGameObject> cityLayers = new();
+        private readonly Dictionary<HierarchicalObjectLayerGameObject, Action> meshLayers = new();
         private readonly Dictionary<(MeshRenderer Renderer, int MaterialIndex), (HierarchicalObjectLayerGameObject Layer, MeshColorOverride Override)> meshOverrides = new();
-        private bool meshColorsPending;
+        private bool colorsPending;
 
         public DashboardMapStyling(DashboardObjectBinding binding)
         {
@@ -44,28 +39,37 @@ namespace Netherlands3D.Twin.DataSets
         {
             selectedLayer = layer;
             colors = palette;
-            Refresh();
-            meshColorsPending = true;
+            if (palette == null)
+                RestoreColors();
+            else
+                colorsPending = true;
         }
 
-        public void ApplyPendingMeshColors()
+        public void ApplyPendingColors()
         {
-            if (!meshColorsPending)
+            if (!colorsPending)
                 return;
 
-            meshColorsPending = false;
+            colorsPending = false;
+            RefreshCityColors();
             RefreshMeshColors();
         }
 
         public void Dispose()
+        {
+            RestoreColors();
+            colors = null;
+        }
+
+        private void RestoreColors()
         {
             foreach (var layer in meshLayers.Keys.ToArray())
                 UnsubscribeMeshLayer(layer);
             foreach (var entry in meshOverrides.Values)
                 entry.Override.Restore();
             meshOverrides.Clear();
-            meshColorsPending = false;
-            foreach (var visualization in styles.Keys.ToArray())
+            colorsPending = false;
+            foreach (var visualization in cityLayers.ToArray())
                 Restore(visualization);
         }
 
@@ -83,11 +87,9 @@ namespace Netherlands3D.Twin.DataSets
             {
                 if (!meshLayers.ContainsKey(layer))
                 {
-                    var properties = layer.LayerData.GetProperties<StylingPropertyData>().ToArray();
-                    UnityAction listener = () => OnMeshStylingChanged(layer);
-                    meshLayers.Add(layer, (properties, listener));
-                    foreach (var property in properties)
-                        property.OnStylingChanged.AddListener(listener);
+                    Action listener = () => OnMeshStylingChanged(layer);
+                    meshLayers.Add(layer, listener);
+                    layer.StylingChanged += listener;
                 }
 
                 var isGlb = glbLayers.Contains(layer);
@@ -133,7 +135,7 @@ namespace Netherlands3D.Twin.DataSets
             if (layer == null || !layer.HasLayerData || layer.LayerData.IsDisposed)
                 return;
 
-            // The layer's normal styling listener runs first. Retain its current user color for restoration.
+            // NL3D has applied the user style before raising StylingChanged.
             foreach (var (slot, entry) in meshOverrides)
             {
                 if (entry.Layer != layer || slot.Renderer == null)
@@ -142,14 +144,13 @@ namespace Netherlands3D.Twin.DataSets
                 var feature = layer.GetStylingFeatureByGeometry(slot.Renderer) ?? StylingFeature.Create(layer, slot.Renderer);
                 entry.Override.SetOriginalColor(layer.GetStyling(feature).GetFillColor());
             }
-            meshColorsPending = true;
+            colorsPending = true;
         }
 
         private void UnsubscribeMeshLayer(HierarchicalObjectLayerGameObject layer)
         {
-            var subscription = meshLayers[layer];
-            foreach (var property in subscription.Properties)
-                property.OnStylingChanged.RemoveListener(subscription.Listener);
+            if (layer != null)
+                layer.StylingChanged -= meshLayers[layer];
             meshLayers.Remove(layer);
         }
 
@@ -195,80 +196,49 @@ namespace Netherlands3D.Twin.DataSets
             }
         }
 
-        private void Refresh()
+        private void RefreshCityColors()
         {
-            var targets = colors != null ? binding.Visualizations
-                .Where(visualization => visualization.CityJson.CityObjects.Any(binding.IsDashboardObject)).ToArray()
+            var targets = colors != null && binding.HasData ? binding.Visualizations
+                .Where(visualization => DashboardObjectBinding.IsDashboardLayerName(visualization.Name)).ToArray()
                 : Array.Empty<CityJSONLayerGameObject>();
-            foreach (var visualization in styles.Keys.Except(targets).ToArray())
+            foreach (var visualization in cityLayers.Except(targets).ToArray())
                 Restore(visualization);
 
             foreach (var visualization in targets)
             {
-                if (!styles.TryGetValue(visualization, out var style))
+                if (cityLayers.Add(visualization))
                 {
-                    style = new StylingPropertyData();
-                    style.StylingRules.Clear();
-                    styles.Add(visualization, style);
-                    visualization.RuntimeStyles.Add(style);
+                    visualization.StylingChanged += OnCityStylingChanged;
                     visualization.OnFeatureAdded.AddListener(OnFeatureAdded);
                 }
 
-                style.StylingRules.Clear();
-                foreach (var (key, color) in colors)
-                {
-                    var rule = new StylingRule(key, Expression.EqualTo(Expression.Get(ColorAttribute), key));
-                    rule.Symbolizer.SetFillColor(color);
-                    rule.Symbolizer.SetStrokeColor(color);
-                    style.StylingRules.Add(key, rule);
-                }
                 foreach (var feature in visualization.StylingFeatures.Values)
                 {
-                    if (feature.Geometry is CityObjectVisualizer visualizer)
-                        SetColorAttribute(visualizer, feature.Attributes);
+                    if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !binding.IsDashboardObject(visualizer.CityObject))
+                        continue;
+
+                    binding.Objects.TryGetValue(visualizer.CityObject, out var block);
+                    var color = colors[GetColorKey(block, selectedLayer)];
+                    visualizer.SetFillColor(color);
+                    visualizer.SetLineColor(color);
                 }
-                visualization.ApplyStyling();
             }
         }
 
-        private void OnFeatureAdded(CityObjectVisualizer visualizer)
-        {
-            foreach (var visualization in styles.Keys)
-            {
-                var feature = visualization.GetStylingFeatureByGeometry(visualizer);
-                if (feature == null)
-                    continue;
+        private void OnFeatureAdded(CityObjectVisualizer visualizer) => colorsPending = true;
 
-                SetColorAttribute(visualizer, feature.Attributes);
-                visualization.ApplyStylingToFeature(feature);
-                return;
-            }
-        }
-
-        private void SetColorAttribute(CityObjectVisualizer visualizer, Dictionary<string, string> attributes)
-        {
-            if (!binding.IsDashboardObject(visualizer.CityObject))
-            {
-                attributes.Remove(ColorAttribute);
-                return;
-            }
-
-            binding.Objects.TryGetValue(visualizer.CityObject, out var block);
-            attributes[ColorAttribute] = GetColorKey(block, selectedLayer);
-        }
+        private void OnCityStylingChanged() => colorsPending = true;
 
         private void Restore(CityJSONLayerGameObject visualization)
         {
-            var style = styles[visualization];
-            styles.Remove(visualization);
+            cityLayers.Remove(visualization);
             if (visualization == null)
                 return;
 
+            visualization.StylingChanged -= OnCityStylingChanged;
             visualization.OnFeatureAdded.RemoveListener(OnFeatureAdded);
-            visualization.RuntimeStyles.Remove(style);
-            foreach (var feature in visualization.StylingFeatures.Values)
-                feature.Attributes.Remove(ColorAttribute);
-            visualization.ApplyStyling();
+            if (visualization.HasLayerData && !visualization.LayerData.IsDisposed)
+                visualization.ApplyStyling();
         }
 
         internal static string GetColorKey(DashboardObjectData.BlockData block, DashboardMapLayer layer)

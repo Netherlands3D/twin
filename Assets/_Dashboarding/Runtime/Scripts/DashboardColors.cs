@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Netherlands3D.Twin.DataSets
+namespace Netherlands3D.Dashboarding
 {
     /// <summary>
     /// Resolves the shared dashboard palette and stable colors for additional CSV segment names.
