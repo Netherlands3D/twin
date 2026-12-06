@@ -30,10 +30,9 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
             if (data == null || Url == null)
                 return;
 
-            var skippedLines = data.SkippedRowCount > 0 ? $" (regels {string.Join(", ", data.SkippedLineNumbers)})" : string.Empty;
             UnityEngine.Debug.Log($"Dashboardbestand '{Path.GetFileName(Url.LocalPath)}' bevat {data.SourceRowCount} bronrijen, " +
                 $"{data.Housing.Count} woonrijen, {data.NonHousing.Count} niet-woonrijen, {data.ProgramChanges.Count} programmawijzigingen " +
-                $"en {data.SkippedRowCount} overgeslagen rijen{skippedLines}.");
+                $"en {data.SkippedRowCount} overgeslagen rijen.");
 #endif
         }
 
