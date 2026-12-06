@@ -89,3 +89,21 @@
     background-color: var(--color-warning);
 }
 
+.layer-tree-view-item--unavailable .layer-tree-view-item__color-bar {
+    background-color: var(--color-blue-200);
+}
+
+.layer-tree-view-item--unavailable .layer-tree-view-item__visibility-toggle .icon,
+.layer-tree-view-item--unavailable .layer-tree-view-item__visibility-toggle .icon:disabled {
+    -unity-background-image-tint-color: var(--color-white);
+}
+
+.layer-tree-view-item--unavailable .layer-tree-view-item__icon.icon {
+    -unity-background-image-tint-color: var(--color-blue-200);
+}
+
+.layer-tree-view-item--unavailable .layer-tree-view-item__name-label .editable-name-field__label,
+.layer-tree-view-item--unavailable .layer-tree-view-item__name-label .editable-name-field__input TextElement {
+    color: var(--color-blue-200);
+}
+
