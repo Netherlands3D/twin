@@ -28,7 +28,7 @@ namespace Netherlands3D.Twin.Layers
             return BuildRecursive(rootLayer.ChildrenLayers, filter, keepEmptyBranches);
         }
 
-        private static List<TreeViewItemData<LayerData>> BuildRecursive(List<LayerData> layers, Func<LayerData, bool> filter, bool keepEmptyBranches)
+        private static List<TreeViewItemData<LayerData>> BuildRecursive(List<LayerData> layers, Func<LayerData, bool> filter = null, bool keepEmptyBranches = true)
         {
             var result = ListPool<TreeViewItemData<LayerData>>.Get();
             if (layers == null) return result;
@@ -36,9 +36,15 @@ namespace Netherlands3D.Twin.Layers
             foreach (var layer in layers)
             {
                 var children = BuildRecursive(layer.ChildrenLayers, filter, keepEmptyBranches);
-                var include = filter == null || filter(layer);
+                bool include = true;
+                if(filter != null)
+                    include = filter(layer);
 
-                if (include || keepEmptyBranches || children.Count > 0)
+                var includeBranch = true;
+                if(!keepEmptyBranches)
+                    includeBranch = children.Count > 0;
+
+                if (include || includeBranch)
                     result.Add(new TreeViewItemData<LayerData>(layer.RootId, layer, children.Count > 0 ? children : null));
 
                 if (children.Count == 0)
