@@ -28,8 +28,6 @@ MonoBehaviour:
   corsProxyUrl: 
   supportedFileTypes:
   - obj
-  - csv
-  - xlsx
   - json
   - geojson
   - glb

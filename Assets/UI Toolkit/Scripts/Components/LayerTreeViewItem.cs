@@ -22,6 +22,8 @@ namespace Netherlands3D.UI.Components
         private Icon layerTypeIcon;
         private EditableNameField nameInputField;
         private Toggle propertyToggle;
+        private readonly List<ILayerPropertyDataWithAvailability> availabilityProperties = new();
+        private bool IsAvailable => availabilityProperties.TrueForAll(property => property.IsAvailable);
 
         private PropertyPanelBehaviour propertyPanelBehaviour;
 
@@ -144,6 +146,12 @@ namespace Netherlands3D.UI.Components
                 UpdateLayout();
 
             foldout.RegisterValueChangedCallback(OnFoldoutToggleChanged);
+
+            if (LayerData is { IsDisposed: false })
+            {
+                RefreshAvailabilityProperties();
+                SetAppearance(LayerData);
+            }
         }
 
         private void OnFoldoutToggleChanged(ChangeEvent<bool> evt)
@@ -174,6 +182,7 @@ namespace Netherlands3D.UI.Components
         
         private void OnDetachFromPanel(DetachFromPanelEvent evt)
         {
+            RemoveAvailabilityListeners();
             propertyPanelBehaviour.PropertySectionClosed.RemoveListener(UncheckPropertyToggle);
             propertyPanelBehaviour.PropertySectionOpened.RemoveListener(CheckPropertyToggle);
             foldout.UnregisterValueChangedCallback(OnFoldoutToggleChanged);
@@ -209,7 +218,7 @@ namespace Netherlands3D.UI.Components
 
         private void CheckPropertyToggle(LayerData layerData)
         {
-            if (layerData == LayerData)
+            if (layerData == LayerData && IsAvailable)
                 propertyToggle.SetValueWithoutNotify(true);
         }
 
@@ -236,6 +245,7 @@ namespace Netherlands3D.UI.Components
                 RemoveLayerDataListeners(previous);
             
             userData = layerData;
+            RefreshAvailabilityProperties();
             
             //Virtualisation causes this LayerTreeViewItem to be reused in some cases, so we disable the property toggle in case it was active, and then re-enable it if the propertyPanelBehaviour's active layer matches this element's layer
             propertyToggle.SetValueWithoutNotify(false);
@@ -259,6 +269,8 @@ namespace Netherlands3D.UI.Components
 
         public void RemoveLayerDataListeners(LayerData layerData)
         {
+            RemoveAvailabilityListeners();
+
             layerData.HasValidCredentialsChanged.RemoveListener(OnCredentialStatusChanged);
             layerData.ActiveSelfChanged.RemoveListener(OnActiveSelfChanged);
             layerData.ParentOrSiblingIndexChanged.RemoveListener(OnParentChanged);
@@ -287,11 +299,40 @@ namespace Netherlands3D.UI.Components
             SetAppearance(LayerData);
         }
 
+        private void RefreshAvailabilityProperties()
+        {
+            RemoveAvailabilityListeners();
+
+            foreach (var property in LayerData.LayerProperties)
+            {
+                if (property is not ILayerPropertyDataWithAvailability availability)
+                    continue;
+
+                availabilityProperties.Add(availability);
+                availability.AvailabilityChanged += OnAvailabilityChanged;
+            }
+        }
+
+        private void RemoveAvailabilityListeners()
+        {
+            foreach (var property in availabilityProperties)
+                property.AvailabilityChanged -= OnAvailabilityChanged;
+            availabilityProperties.Clear();
+        }
+
+        private void OnAvailabilityChanged()
+        {
+            SetAppearance(LayerData);
+        }
+
         private void SetAppearance(LayerData layerData)
         {
             var validCredentials = layerData.HasValidCredentials;
-            isActiveToggle.SetEnabled(validCredentials); // make the visibility toggle un-interactable
+            isActiveToggle.SetEnabled(validCredentials);
             ItemRoot.EnableInClassList("credentials-needed", !validCredentials);
+            ItemRoot.EnableInClassList("layer-tree-view-item--unavailable", !IsAvailable);
+            propertyToggle.SetEnabled(IsAvailable);
+            tooltip = IsAvailable ? null : "Deze laag is niet beschikbaar.";
 
             UpdateNameLabels(layerData.Name);
             UpdateEnabledToggle(layerData.ActiveInHierarchy);
@@ -302,8 +343,8 @@ namespace Netherlands3D.UI.Components
 
         private void OnPropertiesChanged(LayerPropertyData propertyData)
         {
-            UpdateLayerTypeIcon();
-            LoadProperties(LayerData.LayerProperties);
+            RefreshAvailabilityProperties();
+            SetAppearance(LayerData);
         }
 
         private void OnActiveSelfChanged(bool activeSelf)
@@ -324,7 +365,7 @@ namespace Netherlands3D.UI.Components
 
         private void UpdateEnabledToggle(bool activeInHierarchy)
         {
-            isActiveToggle.SetValueWithoutNotify(activeInHierarchy);
+            isActiveToggle.SetValueWithoutNotify(activeInHierarchy && IsAvailable);
             RecalculateState();
             SetEnabledToggleInteractiveState();
         }
@@ -333,7 +374,7 @@ namespace Netherlands3D.UI.Components
         {
             var parent = LayerData.ParentLayer;
             var interactable = parent is RootLayer || (parent != null && parent.ActiveInHierarchy);
-            isActiveToggle.SetEnabled(interactable);
+            isActiveToggle.SetEnabled(interactable && IsAvailable);
         }
 
         private void RecalculateState()
@@ -345,11 +386,17 @@ namespace Netherlands3D.UI.Components
                 allChildrenActive &= child.ActiveSelf;
             }
 
-            isActiveToggle.SetStateFromLayerState(LayerData.ActiveSelf, LayerData.ActiveInHierarchy, allChildrenActive);
+            isActiveToggle.SetStateFromLayerState(LayerData.ActiveSelf && IsAvailable, LayerData.ActiveInHierarchy && IsAvailable, allChildrenActive);
         }
         
         private void UpdateColorBar(Color newColor)
         {
+            if (!IsAvailable)
+            {
+                colorBar.style.backgroundColor = StyleKeyword.Null;
+                return;
+            }
+
             var opaqueColor = newColor;
             opaqueColor.a = 1;
 
