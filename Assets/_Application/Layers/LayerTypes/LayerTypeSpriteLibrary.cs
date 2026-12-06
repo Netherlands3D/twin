@@ -75,8 +75,8 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         {
             foreach (var property in layer.LayerProperties)
             {
-                if (iconsByProperty.TryGetValue(property.GetType(), out var function))
-                    return function(property);
+                if (TryGetRegisteredIcon(property, iconsByProperty, out var icon))
+                    return icon;
             }
    
             if (layer.PrefabIdentifier == null) 
@@ -97,14 +97,28 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
 
             var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
 
-            if (iconsByLayer.TryGetValue(template.GetType(), out var function))
+            if (TryGetRegisteredIcon(template, iconsByLayer, out var icon))
             {
-                return function(template);
+                return icon;
             }
             
             Debug.LogError($"layer type of {template.GetType()} is not specified");
             return IconImage.HELP;
             
+        }
+
+        private static bool TryGetRegisteredIcon<T>(T value, Dictionary<Type, Func<T, string>> registrations, out string icon)
+        {
+            for (var type = value.GetType(); type != null; type = type.BaseType)
+            {
+                if (!registrations.TryGetValue(type, out var function)) continue;
+
+                icon = function(value);
+                return true;
+            }
+
+            icon = null;
+            return false;
         }
     }
 }

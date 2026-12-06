@@ -17,13 +17,6 @@ MonoBehaviour:
   configFilePath: app.config.json
   debugUrl: 
   debugConfig:
-    true,\r\n    \"origin\" : {\r\n        \"epsg\" : 2,\r\n        \"x\" : 155207,\r\n       
-    \"y\" : 462945,\r\n        \"z\" : 0\r\n    },\r\n    \"functionalities\" : {\r\n       
-    \"debug-info\" : {\r\n            \"enabled\" : false,\r\n            \"configuration\"
-    : null\r\n        },\r\n        \"first-person-viewer\" : {\r\n            \"enabled\"
-    : true,\r\n            \"configuration\" : null\r\n        },\r\n        \"dashboarding\"
-    : {\r\n            \"enabled\" : false,\r\n            \"configuration\" : null\r\n       
-    }\r\n    }\r\n}"
   OnStartedLoading:
     m_PersistentCalls:
       m_Calls:
