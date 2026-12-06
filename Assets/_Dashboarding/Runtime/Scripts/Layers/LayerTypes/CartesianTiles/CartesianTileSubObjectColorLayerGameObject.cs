@@ -27,12 +27,6 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles
         private LayerService layerService;
 
         public override BoundingBox Bounds => StandardBoundingBoxes.RDBounds;
-        public int PriorityIndex
-        {
-            get { return transform.GetSiblingIndex(); }
-            set { transform.SetSiblingIndex(value); }
-        }
-
         public UnityEvent<float> progressEvent = new();
 
         public void LoadProperties(List<LayerPropertyData> properties)
