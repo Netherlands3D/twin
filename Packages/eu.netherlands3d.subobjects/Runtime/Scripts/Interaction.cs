@@ -87,11 +87,6 @@ namespace Netherlands3D.SubObjects
             return false;
         }
 
-        public static void RemoveSelectionColors()
-        {
-            selectionColors.Clear();
-        }
-
         //TODO we will need a cascading coloring system to apply colors, when multiple colors are registered to one bagid, is this still needed?
         /// <summary>
         /// This will color the final result from styling, by its objectmapping it will find the corresponding bagids in the override color dictionary and apply mesh vertex coloring.

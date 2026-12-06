@@ -327,20 +327,19 @@ namespace Netherlands3D.UI.Panels
             var tree = LayerTreeViewUtility.ToTreeViewItems(rootLayer, treeView);
 
             treeView.SetRootItems(tree);
-            ReExpandTree(tree);
+            ReExpandTree(rootLayer);
             
             treeView.RefreshItems();
         }
 
-        private void ReExpandTree(IEnumerable<TreeViewItemData<LayerData>> items)
+        private void ReExpandTree(LayerData layer)
         {
-            foreach (var item in items)
+            foreach (var child in layer.ChildrenLayers)
             {
-                if (item.data.IsExpanded)
+                if (child.IsExpanded)
                 {
-                    treeView.ExpandItem(item.id, false, false);
-                    if (item.children != null)
-                        ReExpandTree(item.children);
+                    treeView.ExpandItem(child.RootId, false, false);
+                    ReExpandTree(child);
                 }
             }
             OnRequestRefresh();
