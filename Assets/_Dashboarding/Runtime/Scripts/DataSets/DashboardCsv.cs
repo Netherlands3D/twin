@@ -24,23 +24,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             return ReadNextRecord(csv, out _) && csv.ReadHeader() && CartesianTileSubObjectColorCsv.HasColorColumns(csv.Context.HeaderRecord);
         }
 
-        public static DashboardData Read(TextReader reader)
-        {
-            DashboardData data = null;
-            var read = ReadAsync(reader, result => data = result);
-            try
-            {
-                while (read.MoveNext())
-                {
-                }
-            }
-            finally
-            {
-                (read as IDisposable)?.Dispose();
-            }
-            return data;
-        }
-
         internal static IEnumerator ReadAsync(TextReader reader, Action<DashboardData> onComplete, int maxParsesPerFrame = 100)
         {
             using var csv = Open(reader);

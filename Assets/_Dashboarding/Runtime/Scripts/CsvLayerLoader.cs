@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Xml;
 using CsvHelper;
 using ICSharpCode.SharpZipLib.Zip;
@@ -20,6 +21,10 @@ namespace Netherlands3D.Dashboarding
 {
     internal sealed class CsvLayerLoader
     {
+        private const int MaxSkippedRowsInMessage = 5;
+        private const int MaxSkippedDetailsLength = 1000;
+        private const int MaxSkippedReasonLength = 160;
+
         internal static CsvLayerLoader Instance { get; private set; }
 
         private readonly MonoBehaviour coroutineHost;
@@ -220,7 +225,8 @@ namespace Netherlands3D.Dashboarding
 
         private static void ApplyBuildingColors(LoadRequest request, Dictionary<string, Color> colors)
         {
-            if (!colors.Values.Any(color => color != Interaction.NO_OVERRIDE_COLOR))
+            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
+            if (colorCount == 0)
             {
                 App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
                 ResumePreviousSource(request);
@@ -231,8 +237,9 @@ namespace Netherlands3D.Dashboarding
             property.Data = request.Source;
             property.SetColors(colors);
             UpdateName(request);
+            if (colorCount < colors.Count)
+                App.Snackbar.DisplayError($"Het CSV-bestand met gebouwkleuren is ingeladen. {colors.Count - colorCount} van de {colors.Count} BAG-ID's hebben een lege of ongeldige kleur. Voor deze gebouwen wordt geen CSV-kleur toegepast.");
 #if UNITY_EDITOR
-            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
             Debug.Log($"Gebouwkleuren-CSV '{Path.GetFileName(request.Source.LocalPath)}' is ingelezen: {colors.Count} BAG-ID's, {colorCount} met een CSV-kleur en {colors.Count - colorCount} zonder CSV-kleur.");
 #endif
         }
@@ -255,7 +262,36 @@ namespace Netherlands3D.Dashboarding
             if (data.SkippedRowCount == 0)
                 return string.Empty;
 
-            return "\n" + string.Join("\n", data.SkippedRows.Select(row => $"Rij {row.LineNumber}: {row.Reason}"));
+            var message = new StringBuilder($"\nOvergeslagen rijen: {data.SkippedRowCount}.");
+            var shownRows = 0;
+            foreach (var row in data.SkippedRows.Take(MaxSkippedRowsInMessage))
+            {
+                var prefix = $"\nRij {row.LineNumber}: ";
+                var remainingRows = data.SkippedRowCount - shownRows - 1;
+                var suffix = remainingRows > 0 ? $"\nNog {remainingRows} overgeslagen rijen worden niet getoond." : string.Empty;
+                var availableLength = Math.Min(MaxSkippedReasonLength, MaxSkippedDetailsLength - message.Length - prefix.Length - suffix.Length);
+                if (availableLength <= 3) break;
+
+                var reasonLength = Math.Min(row.Reason.Length, availableLength);
+                var truncated = reasonLength < row.Reason.Length;
+                if (truncated)
+                {
+                    reasonLength -= 3;
+                    if (reasonLength > 0 && char.IsHighSurrogate(row.Reason[reasonLength - 1]))
+                        reasonLength--;
+                }
+
+                var reason = row.Reason.Substring(0, reasonLength).Replace('\r', ' ').Replace('\n', ' ');
+                message.Append(prefix).Append(reason);
+                if (truncated)
+                    message.Append("...");
+                shownRows++;
+            }
+
+            if (shownRows < data.SkippedRowCount)
+                message.Append($"\nNog {data.SkippedRowCount - shownRows} overgeslagen rijen worden niet getoond.");
+
+            return message.ToString();
         }
 
         internal void Cancel(LayerData layer)
