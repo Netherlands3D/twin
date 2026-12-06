@@ -4,7 +4,6 @@ using System.Runtime.Serialization;
 using Netherlands3D.Twin.Layers.Properties;
 using Newtonsoft.Json;
 using UnityEngine;
-using UnityEngine.Events;
 
 namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
 {
@@ -13,7 +12,6 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
     {
         [DataMember] private Uri data;
 
-        [JsonIgnore] public readonly UnityEvent<Uri> OnDataChanged = new();
         internal event Action ColorsChanged;
 
         [JsonIgnore] internal IReadOnlyDictionary<string, Color> Colors { get; private set; }
@@ -27,11 +25,7 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties
         public Uri Data
         {
             get => data;
-            set
-            {
-                data = value;
-                OnDataChanged.Invoke(value);
-            }
+            set => data = value;
         }
 
         public IEnumerable<LayerAsset> GetAssets()
