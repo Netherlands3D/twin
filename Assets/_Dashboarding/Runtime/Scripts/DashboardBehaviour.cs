@@ -11,12 +11,14 @@ using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Twin.Services;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
+using Compass = Netherlands3D.Twin.Cameras.Compass;
 using Toggle = Netherlands3D.UI.Components.Toggle;
 
 namespace Netherlands3D.Dashboarding
@@ -61,6 +63,8 @@ namespace Netherlands3D.Dashboarding
         private VisualElement dashboardMapArea;
         private MapViewport dashboardMinimap;
         private CameraService cameraService;
+        private Compass compass;
+        private LayerMessageService layerMessageService;
         private bool minimapInitialized;
         private VisualElement dashboardBottomSection;
         private VisualElement dashboardBottomInfo;
@@ -81,6 +85,7 @@ namespace Netherlands3D.Dashboarding
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
             tableBinding = new DashboardTableBinding(dashboardHud, projectDataHandler);
+            appRoot.RegisterHUD(dashboardHud);
         }
 
         private void Start()
@@ -104,6 +109,8 @@ namespace Netherlands3D.Dashboarding
             mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
             cameraService = ServiceLocator.GetService<CameraService>();
+            compass = ServiceLocator.GetService<Compass>();
+            layerMessageService = ServiceLocator.GetService<LayerMessageService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
             Subscribe();
@@ -111,7 +118,6 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
-            appRoot.RegisterHUD(dashboardHud);
             csvLayerLoader.Enable();
 
             if (initialized)
@@ -249,7 +255,28 @@ namespace Netherlands3D.Dashboarding
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
             CloseDashboard(synchronizePerspective: false);
-            appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void OnDestroy()
+        {
+            if (dashboardHud == null) return;
+
+            // Detaching stops scheduled control callbacks before their listeners are removed.
+            if (appRoot != null)
+                appRoot.UnregisterHUD(dashboardHud);
+            else
+                dashboardHud.RemoveFromHierarchy();
+
+            var footer = dashboardHud.Q<Footer>();
+            if (cameraService != null)
+                cameraService.OnPositionChanged.RemoveListener(footer.OnActiveCameraPositionChanged);
+            if (layerMessageService != null)
+                layerMessageService.OnAttributionReceived.RemoveListener(footer.OnShowAttribution);
+            if (compass != null)
+                compass.ChangeDirection.RemoveListener(dashboardHud.Q<ToolbarNavigation>().UpdateCompass);
+
+            foreach (var tile in dashboardHud.Query<WMTSTile>().ToList())
+                tile.Dispose();
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
