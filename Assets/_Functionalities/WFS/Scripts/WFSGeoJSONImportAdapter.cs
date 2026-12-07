@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using KindMen.Uxios;
 using KindMen.Uxios.Http;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Functionalities.Wfs.LayerPresets;
 using Netherlands3D.OgcWebServices.Shared;
@@ -15,10 +16,11 @@ using UnityEngine;
 namespace Netherlands3D.Functionalities.Wfs
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/WFSImportAdapter", fileName = "WFSImportAdapter", order = 0)]
-    public class WFSGeoJSONImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>
+    public class WFSGeoJSONImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>,IAdapterWithStoredAuthorization
     {
         [SerializeField] private WFSGeoJsonLayerGameObject layerPrefab;
 
+        private StoredAuthorization storedAuthorization;
         private string wfsVersion = "";
 
         public bool Supports(LocalFile localFile)
@@ -150,8 +152,10 @@ namespace Netherlands3D.Functionalities.Wfs
             var getFeatureUrl = uriBuilder.Uri;
 
             Debug.Log($"Adding WFS layer '{featureType}' with url '{getFeatureUrl}'");
-
-            return new WfsLayerPreset.Args(getFeatureUrl, title);
+            string sessionId = null;
+            if(storedAuthorization != null && storedAuthorization is TygronToken)
+                sessionId = ((TygronToken)storedAuthorization).SessionId;
+            return new WfsLayerPreset.Args(getFeatureUrl, title, sessionId);
         }
 
         private UriBuilder CreateLayerGetFeatureUri(string featureType, string sourceUrl, string crs, string geoJsonOutputFormatString)
@@ -184,6 +188,11 @@ namespace Netherlands3D.Functionalities.Wfs
             uriBuilder.SetQueryParameter("srsname", crs);
             uriBuilder.SetQueryParameter("bbox", "{0}"); // Bbox value is injected by CartesianTileWFSLayer
             return uriBuilder;
+        }
+
+        public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
+        {
+            this.storedAuthorization = storedAuthorization;
         }
     }
 }

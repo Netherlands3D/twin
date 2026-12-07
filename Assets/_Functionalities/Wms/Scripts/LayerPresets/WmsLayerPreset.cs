@@ -15,15 +15,14 @@ namespace Netherlands3D.Functionalities.Wms.LayerPresets
             public Uri Url { get; }
             public MapFilters Filters { get; }
             public bool DefaultEnabled { get; }
+            public string SessionId { get; }
 
-            public Args(
-                Uri uri, 
-                MapFilters filters, 
-                bool defaultEnabled = false
-            ) {
+            public Args(Uri uri, MapFilters filters, bool defaultEnabled = false, string sessionId = null) 
+            {
                 Url = uri ?? throw new ArgumentNullException(nameof(uri));
                 Filters = filters;
                 DefaultEnabled = defaultEnabled;
+                SessionId = sessionId;
             }
         }
 
@@ -32,7 +31,7 @@ namespace Netherlands3D.Functionalities.Wms.LayerPresets
             return builder
                 .OfType(PrefabIdentifier)
                 .NamedAs(args.Filters.title ?? args.Filters.name)
-                .AddProperty(new LayerURLPropertyData(args.Filters.ToUrlBasedOn(args.Url)))
+                .AddProperty(new LayerURLPropertyData(args.Filters.ToUrlBasedOn(args.Url), args.SessionId))
                 .WhenBuilt(layerData => layerData.ActiveSelf = args.DefaultEnabled);
         }
 

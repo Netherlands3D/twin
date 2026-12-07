@@ -221,6 +221,7 @@ namespace Netherlands3D.Catalogs.Catalogs
                         service.Protocol,
                         new Dictionary<string, object>
                         {
+                            { "sessionid", Id },
                             { "layerName", featureType.Name },
                             { "version", version },
                             { "layerParameter", layerParameter },
@@ -251,6 +252,8 @@ namespace Netherlands3D.Catalogs.Catalogs
                         service.Protocol,
                         new Dictionary<string, object>
                         {
+                            
+                            { "sessionid", Id },
                             { "layerName", map.name },
                             { "version", map.version },
                             { "layerParameter", "LAYERS" },

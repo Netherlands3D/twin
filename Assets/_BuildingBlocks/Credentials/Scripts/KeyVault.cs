@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using UnityEngine.Events;
 using System;
 using System.Collections;
-using System.Threading.Tasks;
-using Codice.Client.Common.Connection;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Web.Extensions;
 using KindMen.Uxios;
