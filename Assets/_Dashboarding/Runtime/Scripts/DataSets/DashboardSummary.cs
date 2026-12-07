@@ -13,11 +13,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             return (inputs.Select(CalculatePhase).ToArray(), breakdowns.Segments, breakdowns.Rooms, breakdowns.Categories, breakdowns.SocialFacilities);
         }
 
-        public static (PhaseTotals Current, BreakdownRow[] Segments, BreakdownRow[] Categories) CalculateProgramOverview(DashboardData data, string block)
-        {
-            return CalculateProgramOverview(data, block, null);
-        }
-
         public static (PhaseTotals Current, BreakdownRow[] Segments, BreakdownRow[] Categories) CalculateProgramOverview(DashboardData data, string block, string phase)
         {
             if (data == null)
@@ -27,13 +22,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             var breakdowns = CalculateBreakdowns(data, new[] { input });
             return (CalculatePhase(input), breakdowns.Segments, breakdowns.Categories);
         }
-
-        public static PhaseTotals[] CalculatePhases(DashboardData data, string block = null)
-        {
-            return SelectPhases(data, block).Select(CalculatePhase).ToArray();
-        }
-
-        public static PhaseTotals CalculateCurrent(DashboardData data) => CalculatePhases(data).LastOrDefault();
 
         public static string[] GetProgramPhases(DashboardData data, bool nonHousing, string block = null)
         {
@@ -198,17 +186,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             return phaseTotal.Value > 0
                 ? new NumericResult(dwellingsInSegment.Value.Value / phaseTotal.Value.Value, status)
                 : new NumericResult(null, ResultStatus.NotApplicable);
-        }
-
-        public static string FirstBlockWithData(DashboardData data)
-        {
-            if (data == null)
-                return null;
-
-            return data.Housing.Select(row => row.Block)
-                .Concat(data.NonHousing.Select(row => row.Block))
-                .OrderBy(block => block, StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault();
         }
 
         private static (BreakdownRow[] Segments, BreakdownRow[] Rooms, BreakdownRow[] Categories, BreakdownRow[] SocialFacilities) CalculateBreakdowns(DashboardData data, PhaseInput[] phases)
