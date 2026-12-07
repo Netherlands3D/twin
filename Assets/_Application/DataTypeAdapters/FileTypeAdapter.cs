@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Twin.Configuration;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Services;
@@ -43,9 +42,6 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             if (fileExtension.StartsWith('.'))
                 fileExtension = fileExtension.Substring(1);
 
-            if (fileExtension == "csv" && !CanImportCsv())
-                return;
-
             var possibleFileTypeEvents = fileTypeEvents.Where(fte => fte.Extension == fileExtension);
 
             var path = Path.Combine(Application.persistentDataPath, file);
@@ -55,23 +51,13 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 LocalFilePath = path
             };
 
-            var matched = AdapterChain(localFile, possibleFileTypeEvents);
-            if (!matched && fileExtension == "csv")
-                App.Snackbar.DisplayError("Dit CSV-bestand kan niet worden ingeladen. Controleer de kolommen en het bestandsformaat.");
+            AdapterChain(localFile, possibleFileTypeEvents);
         }
 
-        internal static bool CanImportCsv()
+        private void AdapterChain(LocalFile localFile, IEnumerable<FileTypeEvent> possibleFileTypeEvents = null)
         {
-            if (Configurator.IsDashboardingEnabled)
-                return true;
-
-            App.Snackbar.DisplayError("CSV-import is niet beschikbaar.");
-            return false;
-        }
-
-        private bool AdapterChain(LocalFile localFile, IEnumerable<FileTypeEvent> possibleFileTypeEvents)
-        {
-            var matched = false;
+            if (possibleFileTypeEvents == null)
+                possibleFileTypeEvents = fileTypeEvents;
 
             // Get our interface references
             foreach (var fte in possibleFileTypeEvents)
@@ -79,7 +65,6 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 var adapter = fte.DataTypeAdapter;
                 if (adapter.Supports(localFile))
                 {
-                    matched = true;
                     var preset = adapter.Execute(localFile);
                     
                     if (preset is LayerPresetResult result)
@@ -92,8 +77,6 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                     }
                 }
             }
-
-            return matched;
         }
     }
 }
