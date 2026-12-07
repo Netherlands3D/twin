@@ -4,6 +4,7 @@ using Netherlands3D.Twin.Cameras;
 using Netherlands3D.UI_Toolkit.Scripts;
 using Netherlands3D.UI.ExtensionMethods;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 using Compass = Netherlands3D.Twin.Cameras.Compass;
 
@@ -18,7 +19,7 @@ namespace Netherlands3D.UI.Components
         private Button DashboardButton => this.Q<Button>("Dashboard");
         private bool isDragging;
 
-        public event Action OnDashboardClicked;
+        public UnityEvent OnDashboardClicked;
         
         public ToolbarNavigation()
         {
