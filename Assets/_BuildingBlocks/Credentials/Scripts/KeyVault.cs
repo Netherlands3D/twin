@@ -127,10 +127,10 @@ namespace Netherlands3D.Credentials
                 // pass usernameOrKey before username for constructor order
                 var potentialAuth = CreateStoredAuthorization(expectedType, inputUri, passwordOrKey, username);
                 
-                if (domain.IsTygron())
+                if (domain.IsTygron() && potentialAuth is Token token)
                 {
                     StoredAuthorization.StoredAuthorization tygronAuth = null;
-                    yield return UpgradeToTygronToken(domain, potentialAuthorisation.QueryKeyValue, a => tygronAuth = a);
+                    yield return UpgradeToTygronToken(domain, token.QueryKeyValue, a => tygronAuth = a);
 
                     if (tygronAuth == null)
                     {
@@ -257,9 +257,11 @@ namespace Netherlands3D.Credentials
             OnAuthorizationTypeDetermined.Invoke(auth);
         }
 
-        private IEnumerator GetTygronSessionId(Uri domain, string token, Action<int> onComplete)
+        //keep the domain fixed to the api with session
+        private IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
         {
-            var requestUrl = BuildRequestUrl(new Uri($"{domain.ToString().TrimEnd('/')}/info/?f=JSON"), token);
+            var endpoint = new Uri("https://engine.tygron.com/api/session/info/?f=JSON");
+            var requestUrl = BuildRequestUrl(endpoint, token);
             int sessionId = 0;
 
             using (var request = UnityWebRequest.Get(requestUrl))
@@ -282,7 +284,7 @@ namespace Netherlands3D.Credentials
         private IEnumerator UpgradeToTygronToken(Uri domain, string token, Action<StoredAuthorization.StoredAuthorization> onComplete)
         {
             int sessionId = 0;
-            yield return GetTygronSessionId(domain, token, id => sessionId = id);
+            yield return GetTygronSessionId( token, id => sessionId = id);
 
             onComplete(sessionId > 0 ? new TygronToken(domain, token, sessionId.ToString()) : null);
         }
