@@ -2,7 +2,7 @@ using System.IO;
 using ICSharpCode.SharpZipLib.Zip;
 using Newtonsoft.Json.Linq;
 
-namespace Netherlands3D.Twin.Projects
+namespace Netherlands3D.Dashboarding.Projects
 {
     internal static class DashboardProjectLoader
     {

@@ -7,7 +7,7 @@ using TextField = Netherlands3D.UI.Components.TextField;
 using CheckboxToggle = Netherlands3D.UI.Components.CheckboxToggle;
 using Header = Netherlands3D.UI.Components.Header;
 
-namespace Netherlands3D.UI.Panels
+namespace Netherlands3D.Dashboarding.UI
 {
     [UxmlElement]
     public partial class DashboardProjectSaveDialog : VisualElement

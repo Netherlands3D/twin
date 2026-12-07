@@ -48,6 +48,10 @@ namespace Netherlands3D.Twin.Projects
         public UnityEvent<ProjectData> OnLoadCompleted;
         public UnityEvent OnLoadFailed;
 
+        // Return true when the handler takes ownership of the flow, including cancellation and completion.
+        public Func<string, string, bool> SaveProjectHandler { get; set; }
+        public Func<string, string, bool> ProtectedProjectOpenHandler { get; set; }
+
         private static ProjectDataHandler instance;
         
         private string DefaultFileName = "NL3D_Project_";
@@ -57,8 +61,6 @@ namespace Netherlands3D.Twin.Projects
         private ZipOutputStream zipOutputStream;
 
         private string lastSavePath;
-        private DashboardProjectSaveController dashboardProjectSaveController;
-        private DashboardProjectLoadController dashboardProjectLoadController;
 
         public static ProjectDataHandler Instance
         {
@@ -115,10 +117,6 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnDisable()
         {
-            dashboardProjectLoadController?.Dispose();
-            dashboardProjectLoadController = null;
-            dashboardProjectSaveController?.Dispose();
-            dashboardProjectSaveController = null;
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
             
             ToolService tools = ServiceLocator.GetService<ToolService>();
@@ -149,16 +147,8 @@ namespace Netherlands3D.Twin.Projects
                 return;
             }
 
-            dashboardProjectLoadController?.Cancel();
-            if (Configurator.IsDashboardingEnabled)
-            {
-                dashboardProjectSaveController ??= new DashboardProjectSaveController(this, DefaultFileName, ProjectFileExtension);
-                dashboardProjectSaveController.Show();
-            }
-            else
-            {
+            if (SaveProjectHandler?.Invoke(DefaultFileName, ProjectFileExtension) != true)
                 SaveAsFile();
-            }
 
             ToolService tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
@@ -220,12 +210,8 @@ namespace Netherlands3D.Twin.Projects
 
                 if (projectEntry.IsCrypted)
                 {
-                    if (allowPasswordPrompt && Configurator.IsDashboardingEnabled)
-                    {
-                        dashboardProjectLoadController ??= new DashboardProjectLoadController(this, ProjectJsonFileNameInZip);
-                        dashboardProjectLoadController.Show(filePath);
+                    if (allowPasswordPrompt && ProtectedProjectOpenHandler?.Invoke(filePath, ProjectJsonFileNameInZip) == true)
                         return null;
-                    }
 
                     App.Snackbar.DisplayError("Dit project is beveiligd met een wachtwoord en kan hier niet worden geopend.");
                     OnLoadFailed.Invoke();
@@ -239,8 +225,13 @@ namespace Netherlands3D.Twin.Projects
             return null;
         }
 
-        internal ProjectData LoadProjectArchive(ZipFile zf)
+        // The caller owns the archive and validates protected contents before applying them.
+        public ProjectData LoadProjectArchive(ZipFile zf)
         {
+            var isProtected = zf.GetEntry(ProjectJsonFileNameInZip).IsCrypted;
+            if (isProtected)
+                ProjectExportAccess.SetAllowed(false);
+
             App.Layers.Remove(ProjectData.Current.RootLayer);
             ProjectData.Current.ClearFunctionalityData();
 
@@ -271,7 +262,7 @@ namespace Netherlands3D.Twin.Projects
                 zipStream.CopyTo(streamWriter);
             }
             var project = ProjectData.Current;
-            ProjectExportAccess.SetAllowed(!zf.GetEntry(ProjectJsonFileNameInZip).IsCrypted);
+            ProjectExportAccess.SetAllowed(!isProtected);
             OnLoadCompleted.Invoke(project);
             return project;
         }
@@ -346,7 +337,7 @@ namespace Netherlands3D.Twin.Projects
             SaveFile(lastSavePath);
         }
 
-        internal void WriteProjectContents(ZipOutputStream outputStream)
+        public void WriteProjectContents(ZipOutputStream outputStream)
         {
             var previousStream = zipOutputStream;
             zipOutputStream = outputStream;
@@ -462,16 +453,6 @@ namespace Netherlands3D.Twin.Projects
         public void DownloadedProject()
         {
             Debug.Log("Downloading project file succeeded");
-        }
-
-        public void DashboardProjectDownloadCompleted(string requestId)
-        {
-            dashboardProjectSaveController?.CompleteDownload(requestId, true);
-        }
-
-        public void DashboardProjectDownloadFailed(string requestId)
-        {
-            dashboardProjectSaveController?.CompleteDownload(requestId, false);
         }
     }
 }

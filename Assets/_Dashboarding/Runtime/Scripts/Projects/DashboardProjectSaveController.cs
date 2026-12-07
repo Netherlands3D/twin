@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Services;
-using Netherlands3D.Twin.Configuration;
+using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Functionalities;
-using Netherlands3D.Twin.Services;
-using Netherlands3D.UI.Panels;
+using Netherlands3D.Dashboarding.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Netherlands3D.Twin.Projects
+namespace Netherlands3D.Dashboarding.Projects
 {
     internal sealed class DashboardProjectSaveController : IDisposable
     {
@@ -20,18 +20,18 @@ namespace Netherlands3D.Twin.Projects
         private DashboardProjectSaveDialog dialog;
         private DashboardProjectSaver.SaveRequest pendingSave;
 
-        public DashboardProjectSaveController(ProjectDataHandler projectDataHandler, string fileNamePrefix, string fileExtension)
+        public DashboardProjectSaveController(ProjectDataHandler projectDataHandler, string fileNamePrefix, string fileExtension, DashboardBehaviour callbackHost)
         {
             this.projectDataHandler = projectDataHandler;
-            dashboarding = Configurator.Dashboarding;
-            saver = new DashboardProjectSaver(projectDataHandler, fileNamePrefix, fileExtension);
+            dashboarding = DashboardingConfigurator.Dashboarding;
+            saver = new DashboardProjectSaver(projectDataHandler, fileNamePrefix, fileExtension, callbackHost);
             projectDataHandler.OnLoadStarted.AddListener(Close);
             dashboarding.OnDisableFunctionality.AddListener(Close);
         }
 
         public void Show()
         {
-            if (dialog != null || !Configurator.IsDashboardingEnabled || !ProjectExportAccess.IsAllowed)
+            if (dialog != null || !DashboardingConfigurator.IsDashboardingEnabled || !ProjectExportAccess.IsAllowed)
                 return;
 
             dialog = new DashboardProjectSaveDialog();
@@ -43,7 +43,7 @@ namespace Netherlands3D.Twin.Projects
             foreach (var action in suspendedActions)
                 action.Disable();
 
-            ServiceLocator.GetService<DialogService>().AddOverlay(dialog);
+            App.UIRoot.Root.Add(dialog);
         }
 
         private void Save(string password)

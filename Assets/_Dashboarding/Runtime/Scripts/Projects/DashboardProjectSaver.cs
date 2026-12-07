@@ -2,14 +2,14 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using ICSharpCode.SharpZipLib.Zip;
-using Netherlands3D.Twin.Configuration;
+using Netherlands3D.Twin.Projects;
 using SFB;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
 
-namespace Netherlands3D.Twin.Projects
+namespace Netherlands3D.Dashboarding.Projects
 {
     internal sealed class DashboardProjectSaver
     {
@@ -32,15 +32,17 @@ namespace Netherlands3D.Twin.Projects
         private static extern void DownloadFilesFromIndexedDB(string filenames, string callbackObject, string completedMethod, string failedMethod, string requestId);
 
         private readonly ProjectDataHandler projectDataHandler;
+        private readonly DashboardBehaviour callbackHost;
         private readonly string fileNamePrefix;
         private readonly string fileExtension;
         private string downloadRequestId;
 
         public bool IsDownloading => downloadRequestId != null;
 
-        public DashboardProjectSaver(ProjectDataHandler projectDataHandler, string fileNamePrefix, string fileExtension)
+        public DashboardProjectSaver(ProjectDataHandler projectDataHandler, string fileNamePrefix, string fileExtension, DashboardBehaviour callbackHost)
         {
             this.projectDataHandler = projectDataHandler;
+            this.callbackHost = callbackHost;
             this.fileNamePrefix = fileNamePrefix;
             this.fileExtension = fileExtension;
         }
@@ -50,7 +52,7 @@ namespace Netherlands3D.Twin.Projects
             if (!ProjectExportAccess.IsAllowed)
                 return null;
 
-            if (!Configurator.IsDashboardingEnabled)
+            if (!DashboardingConfigurator.IsDashboardingEnabled)
                 throw new InvalidOperationException("Password-protected project saving requires Dashboarding to be enabled.");
 
             var directory = Application.persistentDataPath;
@@ -80,7 +82,7 @@ namespace Netherlands3D.Twin.Projects
             if (!ProjectExportAccess.IsAllowed)
                 return;
 
-            if (!Configurator.IsDashboardingEnabled || string.IsNullOrEmpty(password))
+            if (!DashboardingConfigurator.IsDashboardingEnabled || string.IsNullOrEmpty(password))
                 throw new InvalidOperationException("Dashboarding and a password are required to save protected project copies.");
             if (IsDownloading)
                 throw new InvalidOperationException("Project downloads are already in progress.");
@@ -95,7 +97,7 @@ namespace Netherlands3D.Twin.Projects
             try
             {
                 var filenames = Newtonsoft.Json.JsonConvert.SerializeObject(new[] { Path.GetFileName(request.EditablePath), Path.GetFileName(request.ProtectedPath) });
-                DownloadFilesFromIndexedDB(filenames, projectDataHandler.gameObject.name, nameof(ProjectDataHandler.DashboardProjectDownloadCompleted), nameof(ProjectDataHandler.DashboardProjectDownloadFailed), downloadRequestId);
+                DownloadFilesFromIndexedDB(filenames, callbackHost.gameObject.name, nameof(DashboardBehaviour.DashboardProjectDownloadCompleted), nameof(DashboardBehaviour.DashboardProjectDownloadFailed), downloadRequestId);
             }
             catch
             {

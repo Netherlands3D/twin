@@ -4,15 +4,15 @@ using System.IO;
 using System.Linq;
 using ICSharpCode.SharpZipLib.Zip;
 using Netherlands3D.Services;
-using Netherlands3D.Twin.Configuration;
+using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Functionalities;
-using Netherlands3D.Twin.Services;
-using Netherlands3D.UI.Panels;
+using Netherlands3D.Dashboarding.UI;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Netherlands3D.Twin.Projects
+namespace Netherlands3D.Dashboarding.Projects
 {
     internal sealed class DashboardProjectLoadController : IDisposable
     {
@@ -27,14 +27,14 @@ namespace Netherlands3D.Twin.Projects
         {
             this.projectDataHandler = projectDataHandler;
             this.projectFileName = projectFileName;
-            dashboarding = Configurator.Dashboarding;
+            dashboarding = DashboardingConfigurator.Dashboarding;
             projectDataHandler.OnLoadStarted.AddListener(Close);
             dashboarding.OnDisableFunctionality.AddListener(Cancel);
         }
 
         public void Show(string path)
         {
-            if (dialog != null || !Configurator.IsDashboardingEnabled)
+            if (dialog != null || !DashboardingConfigurator.IsDashboardingEnabled)
                 return;
 
             filePath = path;
@@ -47,7 +47,7 @@ namespace Netherlands3D.Twin.Projects
             foreach (var action in suspendedActions)
                 action.Disable();
 
-            ServiceLocator.GetService<DialogService>().AddOverlay(dialog);
+            App.UIRoot.Root.Add(dialog);
         }
 
         private void Open(string password)
@@ -74,14 +74,13 @@ namespace Netherlands3D.Twin.Projects
             {
                 try
                 {
-                    if (!Configurator.IsDashboardingEnabled)
+                    if (!DashboardingConfigurator.IsDashboardingEnabled)
                     {
                         Cancel();
                         return;
                     }
 
                     Close();
-                    ProjectExportAccess.SetAllowed(false);
                     projectDataHandler.LoadProjectArchive(archive);
                 }
                 catch (Exception exception)
