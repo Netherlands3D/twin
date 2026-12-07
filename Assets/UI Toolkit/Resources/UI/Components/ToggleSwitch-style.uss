@@ -56,15 +56,6 @@
     background-color: var(--color-white);
 }
 
-.toggle-switch:hover .toggle-switch__track {
-}
-
-.toggle-switch:focus .toggle-switch__track {
-}
-
-.toggle-switch:disabled .toggle-switch__track {
-}
-
 .toggle-switch:disabled .toggle-switch__thumb {
     background-color: var(--color-blue-200);
 }
