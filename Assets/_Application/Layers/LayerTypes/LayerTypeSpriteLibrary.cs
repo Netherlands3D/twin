@@ -4,7 +4,6 @@ using Netherlands3D.Functionalities.LASImporter;
 using Netherlands3D.Functionalities.OGC3DTiles;
 using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles;
-using Netherlands3D.Twin.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Layers.LayerTypes.Polygons;
@@ -22,65 +21,103 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         //todo UI Toolkit in the future we hope to refactor this class away, and have a presets for sprites which we can use also for prefabassetentries
         //the refactor will be dependent on the icon refactor story https://gemeente-amsterdam.atlassian.net/browse/S3DA-2101
 
+        private static readonly Dictionary<Type, Func<LayerPropertyData, string>> iconsByProperty = new();
+        private static readonly Dictionary<Type, Func<LayerGameObject, string>> iconsByLayer = new();
+
+        static LayerTypeSpriteLibrary()
+        {
+            //TODO: Registering icons should be done externally for all icons.
+            RegisterIconByProperty<FolderPropertyData>(p => p.IsScenario ? IconImage.SCENARIO : IconImage.FOLDER);
+            RegisterIconByProperty<PolygonSelectionLayerPropertyData>(p =>
+                p.ShapeType switch
+                {
+                    ShapeType.Line => IconImage.LINE,
+                    ShapeType.Grid => IconImage.ORTHOGONAL_VIEW,
+                    _ => IconImage.POLYGON
+                });
+
+            RegisterIconByLayer<WMSLayerGameObject>(IconImage.MAP);
+            RegisterIconByLayer<GeoJsonLayerGameObject>(IconImage.MAP);
+            RegisterIconByLayer<CartesianTileLayerGameObject>(IconImage.TILE);
+            RegisterIconByLayer<Tile3DLayerGameObject>(IconImage.TILE);
+            RegisterIconByLayer<GroundPlaneLayerGameObject>(IconImage.TILE);
+            RegisterIconByLayer<WorldAnnotationLayerGameObject>(IconImage.ANNOTATION);
+            RegisterIconByLayer<CameraPositionLayerGameObject>(IconImage.VIDEO_CAMERA);
+            RegisterIconByLayer<FirstPersonCameraLayerGameObject>(IconImage.FPV);
+            RegisterIconByLayer<HierarchicalObjectLayerGameObject>(IconImage.OBJECT);
+            RegisterIconByLayer<ObjectScatterLayerGameObject>(IconImage.SCATTER_OBJECT);
+            RegisterIconByLayer<LASPointCloudLayer>(IconImage.POINT);
+            RegisterIconByLayer<PolygonSelectionLayerGameObject>(IconImage.POLYGON);
+        }
+
+        public static void RegisterIconByProperty<T>(string icon) where T : LayerPropertyData
+        {
+            RegisterIconByProperty<T>(_ => icon);
+        }
+
+        public static void RegisterIconByProperty<T>(Func<T, string> function) where T : LayerPropertyData
+        {
+            iconsByProperty[typeof(T)] = property => function((T)property);
+        }
+
+        public static void RegisterIconByLayer<T>(string icon) where T : LayerGameObject
+        {
+            RegisterIconByLayer<T>(_ => icon);
+        }
+
+        public static void RegisterIconByLayer<T>(Func<T, string> function) where T : LayerGameObject
+        {
+            iconsByLayer[typeof(T)] = layer => function((T)layer);
+        }
+
         public static string GetIconImage(LayerData layer)
         {
-            var folderPropertyData = layer.GetProperty<FolderPropertyData>();
-            if (folderPropertyData != null)
+            foreach (var property in layer.LayerProperties)
             {
-                if(folderPropertyData.IsScenario)
-                    return IconImage.SCENARIO;
-                return IconImage.FOLDER;
+                if (TryGetRegisteredIcon(property, iconsByProperty, out var icon))
+                    return icon;
             }
 
-            if (layer.HasProperty<PolygonSelectionLayerPropertyData>()) // special cases for polygon layers that have a defined shape type
+            if (layer.PrefabIdentifier == null)
             {
-                PolygonSelectionLayerPropertyData propertyData = layer.GetProperty<PolygonSelectionLayerPropertyData>(); 
-                if (propertyData.ShapeType == ShapeType.Line)
-                    return IconImage.LINE;
-                else if (propertyData.ShapeType == ShapeType.Grid)
-                    return IconImage.ORTHOGONAL_VIEW;
-                return IconImage.POLYGON;
+                Debug.LogError($"layer has no prefabIdentifier specified");
+                return IconImage.HELP;
             }
-
-            var source = layer.GetProperty<LayerURLPropertyData>()?.Url ?? layer.GetProperty<CartesianTileSubObjectColorPropertyData>()?.Data;
-            if (source?.IsAbsoluteUri == true && source.AbsolutePath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                return IconImage.CSV;
 
             return GetIconImage(layer.PrefabIdentifier);
         }
-        
+
         public static string GetIconImage(string prefabId)
         {
-            var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
-            switch (template)
+            if (string.IsNullOrEmpty(prefabId))
             {
-                case WMSLayerGameObject _:
-                case GeoJsonLayerGameObject _:
-                    return IconImage.MAP;
-                case CartesianTileLayerGameObject _:
-                case Tile3DLayerGameObject _:
-                case GroundPlaneLayerGameObject:
-                    return IconImage.TILE;
-                case WorldAnnotationLayerGameObject _:
-                    return IconImage.ANNOTATION;
-                case CameraPositionLayerGameObject _:
-                    return IconImage.VIDEO_CAMERA;
-                case FirstPersonCameraLayerGameObject _:
-                    return IconImage.FPV;
-                case HierarchicalObjectLayerGameObject _:
-                    return IconImage.OBJECT;
-                case ObjectScatterLayerGameObject _:
-                    return IconImage.SCATTER_OBJECT;
-                case CartesianTileSubObjectColorLayerGameObject _:
-                    return IconImage.CSV;
-                case LASPointCloudLayer _:
-                    return IconImage.POINT;
-                case PolygonSelectionLayerGameObject _:
-                    return IconImage.POLYGON;
-                default:
-                    Debug.LogError($"layer type of {template.GetType()} is not specified");
-                    return IconImage.HELP;
+                throw new ArgumentException("prefabId can't be null or empty");
             }
+
+            var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
+
+            if (TryGetRegisteredIcon(template, iconsByLayer, out var icon))
+            {
+                return icon;
+            }
+
+            Debug.LogError($"layer type of {template.GetType()} is not specified");
+            return IconImage.HELP;
+
+        }
+
+        private static bool TryGetRegisteredIcon<T>(T value, Dictionary<Type, Func<T, string>> registrations, out string icon)
+        {
+            for (var type = value.GetType(); type != null; type = type.BaseType)
+            {
+                if (!registrations.TryGetValue(type, out var function)) continue;
+
+                icon = function(value);
+                return true;
+            }
+
+            icon = null;
+            return false;
         }
     }
 }
