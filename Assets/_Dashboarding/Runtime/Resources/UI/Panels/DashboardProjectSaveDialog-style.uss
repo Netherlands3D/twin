@@ -82,4 +82,3 @@
 .dashboard-project-save-dialog__password-fields .textfield > .unity-base-text-field__input {
     width: 100%;
 }
-
