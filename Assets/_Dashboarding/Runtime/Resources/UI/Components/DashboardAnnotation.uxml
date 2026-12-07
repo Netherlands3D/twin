@@ -5,6 +5,7 @@
         <ui:VisualElement class="dashboard-annotation__header">
             <nl3d:Header name="AnnotationHeader" text="Blok" icon="Annotation"/>
             <ui:Label name="AnnotationCount" text="0 programmawijzigingen" class="dashboard-annotation__count"/>
+            <nl3d:CloseButton name="CloseAnnotation" tooltip="Annotatie sluiten" class="dashboard-annotation__close"/>
         </ui:VisualElement>
         <nl3d:ScrollView name="AnnotationScroll" mode="Vertical" item-gap="0" horizontal-scroller-visibility="Hidden" class="dashboard-annotation__scroll">
             <ui:VisualElement name="AnnotationChanges"/>

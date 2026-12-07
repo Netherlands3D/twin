@@ -74,7 +74,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
-            tableBinding = new DashboardTableBinding(dashboardHud, projectDataHandler);
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -164,6 +164,7 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapDataChanged()
         {
+            tableBinding.ShowData(isOpen ? ObjectBinding?.Data : null);
             ObjectBinding?.SetObjPickingEnabled(isOpen);
             dashboardHeader.SetBlocks(ObjectBinding?.HasData == true ? ObjectBinding.BlockIdentifiers : Array.Empty<string>());
             var linkedBlocks = ObjectBinding?.HasData == true
@@ -176,7 +177,7 @@ namespace Netherlands3D.Dashboarding
             {
                 if (dashboardHeader.SelectedBlock != null)
                 {
-                    SelectObjectBlock(dashboardHeader.SelectedBlock);
+                    SelectObjectBlock(dashboardHeader.SelectedBlock, reopenAnnotation: false);
                     if (SelectedObjectBlock == null)
                         objectSelectionChanged = false;
                 }
@@ -268,7 +269,7 @@ namespace Netherlands3D.Dashboarding
                 objectSelectionChanged = false;
         }
 
-        private void SelectObjectBlock(string block, CityJSONMapping primary = null, (MeshRenderer Renderer, int MaterialIndex)? meshPrimary = null)
+        private void SelectObjectBlock(string block, CityJSONMapping primary = null, (MeshRenderer Renderer, int MaterialIndex)? meshPrimary = null, bool reopenAnnotation = true)
         {
             ClearObjectSelection(clearAnnotation: false);
             foreach (var mapping in ObjectBinding.GetCityJsonMappings(block))
@@ -284,6 +285,8 @@ namespace Netherlands3D.Dashboarding
             SelectedMeshObject = meshPrimary.HasValue && selectedMeshObjects.Contains(meshPrimary.Value) ? meshPrimary
                 : selectedMeshObjects.Count > 0 ? selectedMeshObjects.First() : null;
             mapStyling.SelectBlock(selectedMeshObjects.Count > 0 ? block : null);
+            if (reopenAnnotation)
+                dashboardAnnotation.Reopen();
             objectSelectionChanged = true;
         }
 
@@ -479,7 +482,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            tableBinding.Enable();
+            tableBinding.ShowData(ObjectBinding.Data);
             ObjectBinding.SetObjPickingEnabled(true);
             if (transformHandles != null)
             {
@@ -508,7 +511,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
-            tableBinding.Disable();
+            tableBinding.ShowData(null);
             ObjectBinding?.SetObjPickingEnabled(false);
             selectionService.Deselect();
             ClearObjectSelection();

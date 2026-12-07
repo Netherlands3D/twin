@@ -18,8 +18,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             return SelectPhases(data, block).Select(CalculatePhase).ToArray();
         }
 
-        public static PhaseTotals CalculateCurrent(DashboardData data) => CalculatePhases(data).LastOrDefault();
-
         public static int CountBlocks(DashboardData data) => data == null ? 0 : data.Housing.Select(row => row.Block)
             .Concat(data.NonHousing.Select(row => row.Block)).Concat(data.ProgramChanges.Select(row => row.Block))
             .Distinct(StringComparer.OrdinalIgnoreCase).Count();

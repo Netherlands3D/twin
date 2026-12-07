@@ -3,17 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin;
-using Netherlands3D.Twin.Layers;
-using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
 using UnityEngine.UIElements;
-using LayerService = Netherlands3D.Twin.Services.Layers;
 
 namespace Netherlands3D.Dashboarding
 {
@@ -41,9 +36,6 @@ namespace Netherlands3D.Dashboarding
         private readonly Dictionary<string, Color> additionalColors = new(StringComparer.OrdinalIgnoreCase);
         private readonly TextCallOut sidebarDataExplanation;
         private readonly ToggleSwitch phaseView;
-        private readonly ProjectDataHandler projectLoader;
-        private LayerService layers;
-        private DashboardCsvPropertyData source;
         private DashboardData displayedData;
         private bool hasMissingGeometry;
         private (DashboardSummary.PhaseTotals[] Phases, DashboardSummary.BreakdownRow[] Segments, DashboardSummary.BreakdownRow[] Rooms,
@@ -55,12 +47,11 @@ namespace Netherlands3D.Dashboarding
         private (string Block, string Phase, DashboardSummary.NumericResult Value)[] nonHousingBlockPhases = Array.Empty<(string Block, string Phase, DashboardSummary.NumericResult Value)>();
         private DashboardSummary.NumericResult[] roomPhaseTotals = Array.Empty<DashboardSummary.NumericResult>();
 
-        internal DashboardTableBinding(DashboardHUD hud, ProjectDataHandler projectLoader)
+        internal DashboardTableBinding(DashboardHUD hud)
         {
             projectOverview = hud.Q<DashboardProjectOverview>();
             blockOverview = hud.Q<DashboardBlockOverview>();
             phaseComparison = hud.Q<DashboardPhaseComparisonPanel>();
-            this.projectLoader = projectLoader;
             phaseView = hud.Q<ToggleSwitch>("DashboardViewSwitch");
             sidebarDataExplanation = hud.Q<TextCallOut>("SidebarDataExplanation");
             housingChart = hud.Q<BarChart>("HousingBlockChart");
@@ -83,72 +74,7 @@ namespace Netherlands3D.Dashboarding
             phaseView.RegisterValueChangedCallback(_ => UpdateSidebarExplanation());
         }
 
-        internal void Enable()
-        {
-            if (layers != null)
-                return;
-
-            layers = App.Layers;
-            layers.LayerAdded.AddListener(OnLayerAdded);
-            layers.LayerRemoved.AddListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.AddListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.AddListener(RefreshData);
-            projectLoader.OnLoadFailed.AddListener(OnLoadFailed);
-            RefreshData(ProjectData.Current);
-        }
-
-        internal void Disable()
-        {
-            if (layers == null)
-                return;
-
-            layers.LayerAdded.RemoveListener(OnLayerAdded);
-            layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.RemoveListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.RemoveListener(RefreshData);
-            projectLoader.OnLoadFailed.RemoveListener(OnLoadFailed);
-            layers = null;
-            SetSource(null);
-        }
-
-        private void OnLoadStarted() => SetSource(null);
-
-        private void OnLoadFailed() => RefreshData(ProjectData.Current);
-
-        private void OnLayerAdded(LayerData layer)
-        {
-            if (layer.HasProperty<DashboardCsvPropertyData>())
-                RefreshData(ProjectData.Current);
-        }
-
-        private void OnLayerRemoved(LayerData layer, bool isRemovalRoot) => OnLayerAdded(layer);
-
-        private void RefreshData(ProjectData project)
-        {
-            var property = project?.RootLayer?.GetFlatHierarchy()
-                .Where(layer => !layer.IsDisposed)
-                .Select(layer => layer.GetProperty<DashboardCsvPropertyData>())
-                .FirstOrDefault(candidate => candidate != null);
-            SetSource(property);
-        }
-
-        private void SetSource(DashboardCsvPropertyData property)
-        {
-            if (!ReferenceEquals(source, property))
-            {
-                if (source != null)
-                    source.DataChanged -= OnDataChanged;
-                source = property;
-                if (source != null)
-                    source.DataChanged += OnDataChanged;
-            }
-
-            ShowData(source?.Data);
-        }
-
-        private void OnDataChanged() => ShowData(source?.Data);
-
-        private void ShowData(DashboardData data)
+        internal void ShowData(DashboardData data)
         {
             if (ReferenceEquals(displayedData, data))
                 return;

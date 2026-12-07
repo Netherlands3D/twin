@@ -222,7 +222,11 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             layers.VisualizationCreated.AddListener(OnVisualizationCreated);
             if (projectLoader != null)
+            {
+                projectLoader.OnLoadStarted.AddListener(OnProjectLoadStarted);
                 projectLoader.OnLoadCompleted.AddListener(OnProjectLoaded);
+                projectLoader.OnLoadFailed.AddListener(OnProjectLoadFailed);
+            }
             Refresh(true);
         }
 
@@ -233,12 +237,12 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             layers.VisualizationCreated.RemoveListener(OnVisualizationCreated);
             if (projectLoader != null)
+            {
+                projectLoader.OnLoadStarted.RemoveListener(OnProjectLoadStarted);
                 projectLoader.OnLoadCompleted.RemoveListener(OnProjectLoaded);
-            if (source != null)
-                source.DataChanged -= Refresh;
-            source = null;
-            data = null;
-            index = new DashboardObjectData(null);
+                projectLoader.OnLoadFailed.RemoveListener(OnProjectLoadFailed);
+            }
+            SetSource(null);
             reportedInvalidBlockCount = 0;
             foreach (var layer in namedLayers)
             {
@@ -272,6 +276,14 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (layer.HasProperty<DashboardCsvPropertyData>() || visualizations.Any(visualization => visualization != null && visualization.LayerData == layer))
                 Refresh();
         }
+
+        private void OnProjectLoadStarted()
+        {
+            SetSource(null);
+            RefreshObjectsCore();
+        }
+
+        private void OnProjectLoadFailed() => Refresh(true);
 
         private void OnProjectLoaded(ProjectData project)
         {
@@ -371,6 +383,12 @@ namespace Netherlands3D.Dashboarding.DataSets
                 // Prefer loaded data, but also observe a source whose project asset is still loading.
                 .OrderByDescending(candidate => candidate.Data != null)
                 .FirstOrDefault();
+            SetSource(nextSource);
+            RefreshObjectsCore();
+        }
+
+        private void SetSource(DashboardCsvPropertyData nextSource)
+        {
             if (!ReferenceEquals(source, nextSource))
             {
                 if (source != null)
@@ -388,7 +406,6 @@ namespace Netherlands3D.Dashboarding.DataSets
                 bindingDiagnostics.Clear();
 #endif
             }
-            RefreshObjectsCore();
         }
 
         private void RefreshObjects()

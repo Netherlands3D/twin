@@ -28,7 +28,15 @@
 }
 
 .dashboard-annotation__count {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
     margin-left: var(--spacing-2);
+    margin-right: var(--spacing-2);
+}
+
+.dashboard-annotation__close {
+    align-self: center;
 }
 
 .dashboard-annotation__scroll {
@@ -37,7 +45,8 @@
     margin-top: var(--spacing-2);
 }
 
-.dashboard-annotation__change {
+.dashboard-annotation__change,
+.dashboard-annotation__empty {
     border-top-width: 1px;
     border-top-color: var(--color-blue-100);
     padding-top: var(--spacing-2);

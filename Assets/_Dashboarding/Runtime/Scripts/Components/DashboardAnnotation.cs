@@ -20,6 +20,7 @@ namespace Netherlands3D.Dashboarding.UI
         private readonly UnityEngine.UIElements.ScrollView scroll;
         private IReadOnlyDictionary<string, Color> colors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
         private DashboardObjectData.BlockData data;
+        private bool dismissed;
 
         public DashboardAnnotation()
         {
@@ -31,6 +32,11 @@ namespace Netherlands3D.Dashboarding.UI
             count = this.Q<Label>("AnnotationCount");
             empty = this.Q<Label>("AnnotationEmpty");
             scroll = this.Q<UnityEngine.UIElements.ScrollView>("AnnotationScroll");
+            this.Q<CloseButton>("CloseAnnotation").clicked += () =>
+            {
+                dismissed = true;
+                AddToClassList(UtilityClassConstants.HIDDEN);
+            };
         }
 
         internal void SetData(DashboardObjectData.BlockData block)
@@ -40,7 +46,7 @@ namespace Netherlands3D.Dashboarding.UI
 
             data = block;
             changes.Clear();
-            EnableInClassList(UtilityClassConstants.HIDDEN, block == null);
+            EnableInClassList(UtilityClassConstants.HIDDEN, block == null || dismissed);
             if (block == null)
                 return;
 
@@ -73,10 +79,16 @@ namespace Netherlands3D.Dashboarding.UI
             RefreshColors();
         }
 
+        internal void Reopen()
+        {
+            dismissed = false;
+            EnableInClassList(UtilityClassConstants.HIDDEN, data == null);
+        }
+
         internal void SetPosition(Vector2 panelPosition, bool visible)
         {
-            EnableInClassList(UtilityClassConstants.HIDDEN, !visible || data == null);
-            if (!visible || data == null)
+            EnableInClassList(UtilityClassConstants.HIDDEN, !visible || data == null || dismissed);
+            if (!visible || data == null || dismissed)
                 return;
 
             var position = parent.WorldToLocal(panelPosition);
