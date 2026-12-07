@@ -221,7 +221,6 @@ namespace Netherlands3D.Catalogs.Catalogs
                         service.Protocol,
                         new Dictionary<string, object>
                         {
-                            { "sessionid", Id },
                             { "layerName", featureType.Name },
                             { "version", version },
                             { "layerParameter", layerParameter },
@@ -252,8 +251,6 @@ namespace Netherlands3D.Catalogs.Catalogs
                         service.Protocol,
                         new Dictionary<string, object>
                         {
-                            
-                            { "sessionid", Id },
                             { "layerName", map.name },
                             { "version", map.version },
                             { "layerParameter", "LAYERS" },
@@ -334,11 +331,6 @@ namespace Netherlands3D.Catalogs.Catalogs
             public int clients;
             public float loaded;
         }
-
-        // ---------------------------------------------------------------
-        // One generic page for both the landing page (folders)
-        // and the folder contents (records).
-        // ---------------------------------------------------------------
 
         private class TygronItemPage : BaseCatalogItemCollectionPage<ICatalogItem[]>
         {
