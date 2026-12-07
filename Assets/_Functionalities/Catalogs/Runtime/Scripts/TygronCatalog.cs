@@ -7,6 +7,7 @@ using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Functionalities.Wfs;
 using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.SerializableGisExpressions;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -46,7 +47,7 @@ namespace Netherlands3D.Catalogs.Catalogs
 
         public static async Task<TygronCatalog> CreateAsync(Uri uri, StoredAuthorization auth)
         {
-            if (!IsTygronUrl(uri.ToString())) return null;
+            if (!uri.IsTygron()) return null;
 
             var catalog = new TygronCatalog(uri, auth);
             await catalog.LoadSessionInfoAsync();
@@ -56,19 +57,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
             => authorization = storedAuthorization;
 
-        public static bool IsTygronUrl(string url)
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-                return false;
-
-            return uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase);
-            //&& uri.AbsolutePath.TrimEnd('/').Equals("/api/session", StringComparison.OrdinalIgnoreCase);
-        }
-
-        // ---------------------------------------------------------------
-        // Services
-        // ---------------------------------------------------------------
-
+    
         private class TygronService
         {
             public readonly string Id;

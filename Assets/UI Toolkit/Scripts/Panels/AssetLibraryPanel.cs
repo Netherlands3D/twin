@@ -1,15 +1,14 @@
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Twin.Layers.LayerTypes;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit.Scripts;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using System.Linq;
 using System.Threading.Tasks;
-using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
@@ -38,6 +37,7 @@ namespace Netherlands3D.UI.Panels
             breadcrumb = this.Q<Breadcrumb>();
             importButton = this.Q<Button>("ImportButton");
             importButton.RegisterCallback<ClickEvent>(ImportAssets);
+           
 
             // Virtualization and selection
             listView.virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight;
@@ -186,6 +186,19 @@ namespace Netherlands3D.UI.Panels
                 ICatalog => IconImage.LIBRARY,
                 _ => IconImage.MAP
             };
+
+            if (catalogItem is ICatalogWithAuthorization catalogWithAuthorization)
+            {
+                bool isCredentialsNeeded = catalogWithAuthorization.StoredAuthorization == null;
+                item.EnableInClassList("credentials-needed", isCredentialsNeeded);
+                assetItem.SetToggleVisible(isCredentialsNeeded);
+                
+            }
+            else
+            {
+                item.EnableInClassList("credentials-needed", false);
+                assetItem.SetToggleVisible(false);
+            }
 
             RecordItem recordItem = catalogItem as RecordItem;
             if(recordItem != null)

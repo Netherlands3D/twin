@@ -1,13 +1,41 @@
 .asset-library-listview-item {   
 
+    flex-grow: 1;
    flex-direction: row;
 }
 
-.asset-library-listview-item > * {
-    align-items: stretch;
-    flex-shrink: 1;
-}
+/*.asset-library-listview-item > * {*/
+/*    align-items: stretch;*/
+/*    !*flex-shrink: 1;*!*/
+/*}*/
 
 .asset-library-listview-item .icon {
    align-self: center;
 }
+
+.asset-library-listview-item__label{
+    flex-basis: 0; /* ensures the toggle is not pushed out of view*/
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+.credentials-needed .asset-library-listview-item .icon{
+    background-image: var(--icon-warning);
+    -unity-background-image-tint-color: var(--color-warning);
+}
+
+/*asset-library-list-view-item__property-toggle*/
+
+.asset-library-listview-item .asset-library-list-view-item__property-toggle{
+    padding: 0 var(--spacing-1) 0 var(--spacing-1);
+    background-color: transparent;
+    border-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: var(--spacing-1);
+    border-bottom-right-radius: var(--spacing-1);
+    min-height: 0;
+    height: 100%;
+}
+

@@ -4,6 +4,7 @@ using UnityEngine.Events;
 using System;
 using System.Collections;
 using Netherlands3D.Credentials.StoredAuthorization;
+using Netherlands3D.Web.Extensions;
 using KindMen.Uxios;
 using KindMen.Uxios.Errors;
 using KindMen.Uxios.Errors.Http;
@@ -184,6 +185,7 @@ namespace Netherlands3D.Credentials
             {
                 if (log) Debug.Log($"Access GRANTED for {uri} with authorization type: {potentialAuth.GetType()}");
                 NewAuthorizationDetermined(potentialAuth);
+               
             }
 
             void OnError(Exception exception)
@@ -228,7 +230,23 @@ namespace Netherlands3D.Credentials
         /// </summary>
         private void NewAuthorizationDetermined(StoredAuthorization.StoredAuthorization auth)
         {
+            if(auth.Domain.IsTygron())
+                OnTygronAuthorizationDetermined(auth);
+            else
+            {
+                storedAuthorizations.Remove(auth.Domain);
+                storedAuthorizations.Add(auth.Domain, auth);
+                OnAuthorizationTypeDetermined.Invoke(auth);
+            }
+        }
+
+        private void OnTygronAuthorizationDetermined(StoredAuthorization.StoredAuthorization auth)
+        {
             storedAuthorizations.Remove(auth.Domain);
+            
+            //request to tygron for session id
+            
+            
             storedAuthorizations.Add(auth.Domain, auth);
             OnAuthorizationTypeDetermined.Invoke(auth);
         }

@@ -7,18 +7,11 @@ using Netherlands3D.AssetLibrary.Entries;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Catalogs.Catalogs;
-using Netherlands3D.Catalogs.Catalogs.Strategies;
-using Netherlands3D.Credentials;
-using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Events;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Functionalities.LayerPresets;
-using Netherlands3D.Services;
 using Netherlands3D.Twin;
-using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
-using Netherlands3D.Twin.Projects;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 
 namespace Netherlands3D.AssetLibrary

@@ -8,6 +8,7 @@ using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Events;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Web;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using QueryParameters = KindMen.Uxios.Http.QueryParameters;
 
@@ -23,7 +24,7 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
 
         public bool Supports(LocalFile localFile)
         {
-            return TygronCatalog.IsTygronUrl(localFile.SourceUrl);
+            return new Uri(localFile.SourceUrl).IsTygron();
         }
 
         public async Task<ICatalogItem> Execute(LocalFile localFile)

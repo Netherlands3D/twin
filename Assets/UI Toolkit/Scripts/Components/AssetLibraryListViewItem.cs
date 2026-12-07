@@ -1,4 +1,5 @@
-﻿using Netherlands3D.UI_Toolkit.Scripts;
+﻿using Netherlands3D.UI_Toolkit;
+using Netherlands3D.UI_Toolkit.Scripts;
 using Netherlands3D.UI.ExtensionMethods;
 using UnityEngine.UIElements;
 
@@ -9,6 +10,7 @@ namespace Netherlands3D.UI.Components
     {
         private Icon icon;
         private Label label;
+        private Toggle toggle;
 
         public string LabelText
         {
@@ -29,7 +31,13 @@ namespace Netherlands3D.UI.Components
 
             icon = this.Q<Icon>();
             label = this.Q<Label>();
+            toggle = this.Q<Toggle>("PropertyToggle");
             Image = IconImage.OBJECT;
+        }
+
+        public void SetToggleVisible(bool visible)
+        {
+            toggle.EnableInClassList(UtilityClassConstants.HIDDEN, !visible);
         }
     }
 }

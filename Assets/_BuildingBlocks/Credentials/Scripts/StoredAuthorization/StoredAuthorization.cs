@@ -6,9 +6,9 @@ namespace Netherlands3D.Credentials.StoredAuthorization
     [Serializable]
     public abstract class StoredAuthorization
     {
-        public Uri Domain { get; }
+        public Uri Domain { get; protected set; }
 
-        protected StoredAuthorization(Uri uri)
+        protected  StoredAuthorization(Uri uri)
         {
             Domain = new Uri(uri.GetLeftPart(UriPartial.Path));
         }
