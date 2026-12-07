@@ -260,7 +260,6 @@ namespace Netherlands3D.FirstPersonViewer
 
             App.Cameras.SwitchToPreviousCamera();
             ServiceLocator.GetService<TileHandler>().SetUseRadialDistanceCheck(false);
-            App.UIRoot.DisableFPVUI();
             ServiceLocator.GetService<FirstPersonViewerUIBehaviour>().DisableFPVUI();
         }
 
