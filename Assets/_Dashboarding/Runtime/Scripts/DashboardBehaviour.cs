@@ -62,7 +62,7 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
         }
@@ -73,7 +73,7 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction.performed -= OnToggleDashboard;
             toggleDashboardAction = null;
-            toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
             closeButton.clicked -= CloseDashboard;
             dashboardFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             CloseDashboard();
