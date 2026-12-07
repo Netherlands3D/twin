@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using UnityEngine.Events;
 using System;
 using System.Collections;
+using System.Threading.Tasks;
+using Codice.Client.Common.Connection;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Web.Extensions;
 using KindMen.Uxios;
 using KindMen.Uxios.Errors;
 using KindMen.Uxios.Errors.Http;
 using RSG;
+using UnityEngine.Networking;
 
 namespace Netherlands3D.Credentials
 {
@@ -60,7 +63,7 @@ namespace Netherlands3D.Credentials
         {
             var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path)); 
             
-            if (inputUri.Scheme == "project") //todo reference to uri extentions
+            if (inputUri.IsStoredInProject()) //todo reference to uri extentions
             {
                 OnAuthorizationTypeDetermined.Invoke(new Public(domain));
                 return;
@@ -73,32 +76,44 @@ namespace Netherlands3D.Credentials
                 return;
             }
 
-            KeyVaultCoroutineRunner
-                .Instance()
-                .StartCoroutine(TryFindAuthorization(inputUri, username, passwordOrKey));
+            KeyVaultCoroutineRunner.Instance().StartCoroutine(TryFindAuthorization(inputUri, username, passwordOrKey));
         }
 
        
         private IEnumerator TryFindAuthorization(Uri inputUri, string username, string passwordOrKey)
         {
-            Uri domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
-
+             Uri domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
+             
             // 1. Try to find credentials in the url, and if found, we verify that this is a valid Auth method
             if (TryToFindAuthorizationInUriQuery(inputUri, out var potentialAuthorisation))
             {
-                if (log) Debug.Log(
-                    $"Found potential query key type in url: {potentialAuthorisation.GetType()} with key {potentialAuthorisation.QueryKeyValue}"
-                );
+                if (log) Debug.Log($"Found potential query key type in url: {potentialAuthorisation.GetType()} with key {potentialAuthorisation.QueryKeyValue}");
                 
                 //this event is triggered just to give back the pre authorized query parameters
                 UntestedQueryStringAuthFound.Invoke(potentialAuthorisation.QueryKeyName, potentialAuthorisation.QueryKeyValue);
+                StoredAuthorization.StoredAuthorization potentialAuth = potentialAuthorisation;
                 
-                var request = TrySupportedAuthorization(potentialAuthorisation, inputUri);
+                if (domain.IsTygron())
+                {
+                    StoredAuthorization.StoredAuthorization tygronAuth = null;
+                    yield return UpgradeToTygronToken(domain, potentialAuthorisation.QueryKeyValue, a => tygronAuth = a);
+
+                    if (tygronAuth == null)
+                    {
+                        OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
+                        yield break;
+                    }
+
+                    potentialAuth = tygronAuth; // overwrite, its Domain is now domain + session id
+                }
+                
+                
+                var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
                 // Needed because this is all coroutines at the moment
                 yield return Uxios.WaitForRequest(request);
 
-                if (storedAuthorizations.ContainsKey(domain)) yield break; // if the Auth test was succesful, stop looking.
+                if (storedAuthorizations.ContainsKey(potentialAuth.Domain)) yield break; // if the Auth test was succesful, stop looking.
             }
 
             // 2. In case we know the type for this base Uri, try that first
@@ -113,13 +128,28 @@ namespace Netherlands3D.Credentials
 
                 // pass usernameOrKey before username for constructor order
                 var potentialAuth = CreateStoredAuthorization(expectedType, inputUri, passwordOrKey, username);
+                
+                if (domain.IsTygron())
+                {
+                    StoredAuthorization.StoredAuthorization tygronAuth = null;
+                    yield return UpgradeToTygronToken(domain, potentialAuthorisation.QueryKeyValue, a => tygronAuth = a);
+
+                    if (tygronAuth == null)
+                    {
+                        OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
+                        yield break;
+                    }
+
+                    potentialAuth = tygronAuth; // overwrite, its Domain is now domain + session id
+                }
+                
                 var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
                 // Needed because this is all coroutines at the moment
                 yield return Uxios.WaitForRequest(request);
 
                 // if the Auth test was succesful, stop looking.
-                if (storedAuthorizations.ContainsKey(domain)) yield break; 
+                if (storedAuthorizations.ContainsKey(potentialAuth.Domain)) yield break; 
             }
 
             // 3. Try all supported authorization types
@@ -160,10 +190,7 @@ namespace Netherlands3D.Credentials
             foreach (var supportedAuthorization in supportedAuthorizationTypes.Keys)
             {
                 // pass usernameOrKey before username for constructor order
-                var potentialAuth = CreateStoredAuthorization(
-                    supportedAuthorization, uri, passwordOrKey, username
-                ); 
-
+                var potentialAuth = CreateStoredAuthorization(supportedAuthorization, uri, passwordOrKey, username); 
                 var promisedAuthorization = TrySupportedAuthorization(potentialAuth, uri) as Promise<IResponse>;
 
                 yield return Uxios.WaitForRequest(promisedAuthorization);
@@ -177,10 +204,7 @@ namespace Netherlands3D.Credentials
             }
         }
 
-        private IPromise<IResponse> TrySupportedAuthorization(
-            StoredAuthorization.StoredAuthorization potentialAuth, 
-            Uri uri
-        ) {
+        private IPromise<IResponse> TrySupportedAuthorization(StoredAuthorization.StoredAuthorization potentialAuth, Uri uri) {
             void OnAccepted(IResponse _)
             {
                 if (log) Debug.Log($"Access GRANTED for {uri} with authorization type: {potentialAuth.GetType()}");
@@ -230,25 +254,62 @@ namespace Netherlands3D.Credentials
         /// </summary>
         private void NewAuthorizationDetermined(StoredAuthorization.StoredAuthorization auth)
         {
-            if(auth.Domain.IsTygron())
-                OnTygronAuthorizationDetermined(auth);
-            else
-            {
-                storedAuthorizations.Remove(auth.Domain);
-                storedAuthorizations.Add(auth.Domain, auth);
-                OnAuthorizationTypeDetermined.Invoke(auth);
-            }
-        }
-
-        private void OnTygronAuthorizationDetermined(StoredAuthorization.StoredAuthorization auth)
-        {
             storedAuthorizations.Remove(auth.Domain);
-            
-            //request to tygron for session id
-            
-            
             storedAuthorizations.Add(auth.Domain, auth);
             OnAuthorizationTypeDetermined.Invoke(auth);
+        }
+
+        private IEnumerator GetTygronSessionId(Uri domain, string token, Action<int> onComplete)
+        {
+            var requestUrl = BuildRequestUrl(new Uri($"{domain.ToString().TrimEnd('/')}/info/?f=JSON"), token);
+            int sessionId = 0;
+
+            using (var request = UnityWebRequest.Get(requestUrl))
+            {
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                    Debug.LogError($"Tygron request failed: {request.error}");
+                else
+                {
+                    var info = JsonUtility.FromJson<TygronSessionInfo>(request.downloadHandler.text);
+                    if (info != null && info.id > 0) sessionId = info.id;
+                    else Debug.LogError("Tygron authentication failed!");
+                }
+            }
+
+            onComplete?.Invoke(sessionId);
+        }
+        
+        private IEnumerator UpgradeToTygronToken(Uri domain, string token, Action<StoredAuthorization.StoredAuthorization> onComplete)
+        {
+            int sessionId = 0;
+            yield return GetTygronSessionId(domain, token, id => sessionId = id);
+
+            onComplete(sessionId > 0 ? new TygronToken(domain, token, sessionId.ToString()) : null);
+        }
+        
+        private string BuildRequestUrl(Uri uri, string token)
+        {
+            var builder = new UriBuilder(uri);
+            var query = builder.Query.TrimStart('?');
+            if (!string.IsNullOrEmpty(query)) query += "&";
+            query += $"token=" + $"{Uri.EscapeDataString(token)}";
+            builder.Query = query;
+            return builder.Uri.ToString();
+        }
+        
+        [Serializable]
+        private class TygronSessionInfo
+        {
+            public int id;
+            public string name;
+            public string projectDomain;
+            public string language;
+            public string state;
+            public string type;
+            public int clients;
+            public float loaded;
         }
     }
 }

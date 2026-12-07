@@ -1,4 +1,5 @@
 using System;
+using Netherlands3D.Web;
 
 namespace Netherlands3D.Credentials.StoredAuthorization
 {
@@ -15,12 +16,12 @@ namespace Netherlands3D.Credentials.StoredAuthorization
     [Serializable]
     public class TygronToken : Token
     {
-        public override string QueryKeyName => "token";
-        
+        public string SessionId { get; }
 
         public TygronToken(Uri url, string key, string sessionId) : base(url, key)
         {
-            //Domain = new Uri(url.GetLeftPart(UriPartial.Path + ));
+            SessionId = sessionId;
+            Domain = new Uri($"{url.GetLeftPart(UriPartial.Authority)}/{sessionId}");
         }
     }
 }
