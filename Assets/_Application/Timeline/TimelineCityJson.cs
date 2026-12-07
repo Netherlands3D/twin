@@ -6,6 +6,8 @@ using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
+using Netherlands3D.ProjectTime;
+using Netherlands3D.Services;
 
 namespace Netherlands3D.Timeline
 {
