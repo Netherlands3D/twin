@@ -1,5 +1,7 @@
 using System;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Services;
+using Netherlands3D.Web.Extensions;
 using UnityEngine.Events;
 
 namespace Netherlands3D.Credentials
@@ -44,8 +46,11 @@ namespace Netherlands3D.Credentials
 
         private void DeterminedAuthorizationType(StoredAuthorization.StoredAuthorization auth)
         {
-            if (Uri == null || auth.Domain != new Uri(Uri.GetLeftPart(UriPartial.Path))) //ensure the returned authorization is relevant to us
+            Uri domain = auth is TygronToken tygronToken ? tygronToken.BaseDomain : auth.Domain; //todo make generic
+            if (Uri == null || domain != new Uri(Uri.GetLeftPart(UriPartial.Path))) //ensure the returned authorization is relevant to us
+            {
                 return;
+            }
 
             //ensure the new auth is not the same at the one we already have. If it is, we don't need a reload
             if (auth == Authorization) 
