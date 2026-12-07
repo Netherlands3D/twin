@@ -65,7 +65,6 @@ namespace Netherlands3D.UI.Panels
            
             TimeField.InputField.RegisterCallback<BlurEvent>(_ => TimeChanged.Invoke());
             TimeField.InputField.RegisterCallback<NavigationSubmitEvent>(_ =>TimeChanged.Invoke());
-            NowButton.RegisterCallback<ClickEvent>(OnNowButtonClicked);
             downloadButton = this.Q<Button>("DownloadButton");
 
             if (imageContainer is not ScreenshotContainer screenshots)
@@ -145,11 +144,6 @@ namespace Netherlands3D.UI.Panels
                 cell.style.height = cellWidth * ((float)tex.texture.height / tex.texture.width);
                 row.Add(cell);
             }
-        }
-
-        void OnNowButtonClicked(ClickEvent _)
-        {
-            SimulationSpeedControls.TogglePlay();
         }
 
         public void OnTimeOfDayChanged(DateTime dt)
