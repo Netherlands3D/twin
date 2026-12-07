@@ -2159,6 +2159,11 @@ PrefabInstance:
       propertyPath: toolbar
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 7686317090049335454, guid: 5ba1df40519b07e4c8a5b0993382af49,
+        type: 3}
+      propertyPath: projectDataHandler
+      value: 
+      objectReference: {fileID: 4017329437661405188}
     - target: {fileID: 8246707263937376439, guid: 5ba1df40519b07e4c8a5b0993382af49, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -2294,6 +2299,18 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 782b1efec9cddc249a806396adc4599c, type: 3}
+--- !u!114 &4017329437661405188 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4759327881244281210, guid: 782b1efec9cddc249a806396adc4599c,
+    type: 3}
+  m_PrefabInstance: {fileID: 4017329437661405187}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d923de955f294562b5be072fac17cfb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &4739918432538025027
 PrefabInstance:
   m_ObjectHideFlags: 0
