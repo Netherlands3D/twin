@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad759033d379bbc998a28d7496eb84d0, type: 3}
+  m_Name: Functionality_Dashboarding
+  m_EditorClassIdentifier: 
+  defaultData:
+    rid: 7233406656610042472
+  Title: Dashboarding
+  Caption: 
+  Header: Dashboard
+  Description: 
+  configuration: {fileID: 0}
+  settingsCategory: 2
+  statePersistence: 1
+  enableOnHosts: []
+  OnEnableFunctionality:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDisableFunctionality:
+    m_PersistentCalls:
+      m_Calls: []
+  OnFunctionalityChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 7233406656610042472
+      type: {class: FileExtensionFunctionalityData, ns: Netherlands3D.Twin.Functionalities,
+        asm: eu.netherlands3d.twin}
+      data:
+        Id: dashboarding
+        IsEnabled: 0
+        FileExtention: csv
