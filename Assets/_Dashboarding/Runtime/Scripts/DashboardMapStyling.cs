@@ -83,7 +83,7 @@ namespace Netherlands3D.Dashboarding
                 {
                     var phases = nonHousing ? block.NonHousing.Select(row => row.Phase) : block.Housing.Select(row => row.Phase);
                     var available = phases.ToHashSet(StringComparer.OrdinalIgnoreCase);
-                    var source = phase == null ? DashboardData.Phases.LastOrDefault(available.Contains) : available.Contains(phase) ? phase : null;
+                    var source = phase == null ? DashboardSummary.GetLatestPlanningPhase(available) : available.Contains(phase) ? phase : null;
                     colorKeys[block.Block] = source == null ? "base" : DashboardColors.PhaseKey(source);
                     continue;
                 }

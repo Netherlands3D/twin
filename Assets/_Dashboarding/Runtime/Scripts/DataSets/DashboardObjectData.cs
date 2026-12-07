@@ -22,7 +22,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             var nonHousing = data.NonHousing.ToLookup(row => row.Block, StringComparer.OrdinalIgnoreCase);
             var changes = data.ProgramChanges.ToLookup(row => row.Block, StringComparer.OrdinalIgnoreCase);
             var summaries = DashboardSummary.CalculateHousingBlocks(data).ToDictionary(summary => summary.Block, StringComparer.OrdinalIgnoreCase);
-            HousingSegments = summaries.Values.FirstOrDefault().Segments ?? Array.Empty<string>();
+            HousingSegments = DashboardSummary.HousingSegments(data).ToArray();
             var identifiers = housing.Select(group => group.Key).Concat(nonHousing.Select(group => group.Key)).Concat(changes.Select(group => group.Key));
             BlockIdentifiers = identifiers.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(identifier => identifier, StringComparer.OrdinalIgnoreCase).ToArray();
             foreach (var identifier in BlockIdentifiers)

@@ -18,7 +18,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (data == null)
                 return (default, Array.Empty<BreakdownRow>(), Array.Empty<BreakdownRow>());
 
-            var input = SelectPhase(data, phase ?? DashboardData.Phases.Last(), block, useEarlierPhases: phase == null);
+            var input = SelectPhase(data, phase, block, useEarlierPhases: false);
             var breakdowns = CalculateBreakdowns(data, new[] { input });
             return (CalculatePhase(input), breakdowns.Segments, breakdowns.Categories);
         }
@@ -41,8 +41,8 @@ namespace Netherlands3D.Dashboarding.DataSets
                 return 0;
 
             var blocks = nonHousing
-                ? data.NonHousing.Where(row => phase == null || Equal(row.Phase, phase)).Select(row => row.Block)
-                : data.Housing.Where(row => phase == null || Equal(row.Phase, phase)).Select(row => row.Block);
+                ? data.NonHousing.Where(row => phase == null ? IsPlanningPhase(row.Phase) : Equal(row.Phase, phase)).Select(row => row.Block)
+                : data.Housing.Where(row => phase == null ? IsPlanningPhase(row.Phase) : Equal(row.Phase, phase)).Select(row => row.Block);
             return blocks.Distinct(StringComparer.OrdinalIgnoreCase).Count();
         }
 
@@ -55,7 +55,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (data == null)
                 return Array.Empty<NonHousingBlockSummary>();
 
-            var selection = SelectRows(data.NonHousing, row => row.Block, row => row.Phase, phase ?? DashboardData.Phases.Last(), block, useEarlierPhases: phase == null);
+            var selection = SelectRows(data.NonHousing, row => row.Block, row => row.Phase, phase, block);
             var categories = NonHousingCategories(data);
             return selection.Sources.BlockPhases.Where(source => source.Value != null)
                 .OrderBy(source => source.Key, StringComparer.OrdinalIgnoreCase).Select(source =>
@@ -82,7 +82,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (data == null)
                 return Array.Empty<(string Label, NumericResult Total, NumericResult[] Values)>();
 
-            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase ?? DashboardData.Phases.Last(), block, useEarlierPhases: phase == null);
+            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase, block);
             var segments = HousingSegments(data).ToArray();
             var incomplete = selection.Rows.Any(row => !row.Rooms.HasValue && row.DwellingCount != 0);
             return data.Housing.Where(row => row.Rooms.HasValue).Select(row => row.Rooms.Value).Distinct().OrderBy(room => room).Select(room =>
@@ -126,7 +126,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (data == null)
                 return Array.Empty<(string Label, NumericResult Value)>();
 
-            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase ?? DashboardData.Phases.Last(), block, useEarlierPhases: phase == null);
+            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase, block);
             return HousingSegments(data).Select(segment => (segment, AverageMinimumFloorArea(
                 selection.Rows.Where(row => Equal(SegmentName(row.Segment), segment)).ToArray()))).ToArray();
         }
@@ -141,7 +141,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (data == null)
                 return Array.Empty<HousingBlockSummary>();
 
-            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase ?? DashboardData.Phases.Last(), block, useEarlierPhases: phase == null);
+            var selection = SelectRows(data.Housing, row => row.Block, row => row.Phase, phase, block);
             var segments = HousingSegments(data).ToArray();
             return selection.Sources.BlockPhases.Where(source => source.Value != null).OrderBy(source => source.Key, StringComparer.OrdinalIgnoreCase).Select(source =>
             {
@@ -220,6 +220,14 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         public static string BlockName(string block) => block.StartsWith("Blok ", StringComparison.OrdinalIgnoreCase) ? block : $"Blok {block}";
 
+        internal static string GetLatestPlanningPhase(IEnumerable<string> phases)
+        {
+            var available = phases.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return DashboardData.Phases.LastOrDefault(phase => IsPlanningPhase(phase) && available.Contains(phase));
+        }
+
+        private static bool IsPlanningPhase(string phase) => !Equal(phase, "BBP");
+
         private static PhaseInput[] SelectPhases(DashboardData data, string block)
         {
             if (data == null)
@@ -231,7 +239,7 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         private static PhaseInput SelectPhase(DashboardData data, string phase, string block, bool useEarlierPhases)
         {
-            return new PhaseInput(phase,
+            return new PhaseInput(phase ?? DashboardData.Phases.Last(),
                 SelectRows(data.Housing, row => row.Block, row => row.Phase, phase, block, useEarlierPhases),
                 SelectRows(data.NonHousing, row => row.Block, row => row.Phase, phase, block, useEarlierPhases));
         }
@@ -245,14 +253,16 @@ namespace Netherlands3D.Dashboarding.DataSets
             foreach (var blockRows in rows.Where(row => block == null || Equal(getBlock(row), block)).GroupBy(getBlock, StringComparer.OrdinalIgnoreCase))
             {
                 // Select a whole version before inspecting its values. Unknown fields must not fall back independently.
-                var source = blockRows.Select(getPhase).Where(candidate => useEarlierPhases ? PhaseIndex(candidate) <= phaseIndex : Equal(candidate, phase))
-                    .OrderByDescending(PhaseIndex).FirstOrDefault();
+                // A null phase requests the current planning state; BBP is a zoning baseline.
+                var source = phase == null ? GetLatestPlanningPhase(blockRows.Select(getPhase))
+                    : blockRows.Select(getPhase).Where(candidate => useEarlierPhases ? PhaseIndex(candidate) <= phaseIndex : Equal(candidate, phase))
+                        .OrderByDescending(PhaseIndex).FirstOrDefault();
                 sources.Add(blockRows.Key, source);
                 if (source != null)
                     selected.AddRange(blockRows.Where(row => Equal(getPhase(row), source)));
             }
 
-            return new Selection<T>(selected.ToArray(), new PhaseSources(phase, sources));
+            return new Selection<T>(selected.ToArray(), new PhaseSources(phase ?? DashboardData.Phases.Last(), sources));
         }
 
         private static int PhaseIndex(string phase)
@@ -347,7 +357,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             return Equal(segment, "Sociaal") ? "Sociaal" : segment;
         }
 
-        private static IEnumerable<string> HousingSegments(DashboardData data) => data.Housing.Select(row => SegmentName(row.Segment))
+        internal static IEnumerable<string> HousingSegments(DashboardData data) => data.Housing.Select(row => SegmentName(row.Segment))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(segment => segment switch { "Sociaal" => 0, "Middenhuur" => 1, "Vrije sector" => 2, _ => 3 })
             .ThenBy(segment => segment, StringComparer.OrdinalIgnoreCase);

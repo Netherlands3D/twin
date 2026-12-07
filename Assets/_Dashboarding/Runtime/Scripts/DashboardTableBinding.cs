@@ -175,9 +175,7 @@ namespace Netherlands3D.Dashboarding
             var data = displayedData;
             var phase = SelectedProgramPhase;
             var blockPhases = DashboardSummary.GetProgramPhases(data, NonHousing, selectedBlock);
-            programSummary = selectedBlock == null && phase == null
-                ? (summary.Phases?.LastOrDefault() ?? default, summary.Segments, summary.Categories)
-                : DashboardSummary.CalculateProgramOverview(data, selectedBlock, phase);
+            programSummary = DashboardSummary.CalculateProgramOverview(data, selectedBlock, phase);
             if (selectedBlock == null)
                 RefreshProjectOverview();
             hud.SetDataAvailable(data != null);
