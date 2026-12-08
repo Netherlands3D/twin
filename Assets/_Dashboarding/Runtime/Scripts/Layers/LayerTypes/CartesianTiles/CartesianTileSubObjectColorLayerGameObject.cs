@@ -193,19 +193,19 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles
                 this.styling = styling;
                 this.owner = owner;
                 styleSource = owner.styleSource;
-                styling.PreparingMappingStyling += RegisterFeatures;
+                // FIX styling.PreparingMappingStyling += RegisterFeatures;
                 binaryMeshLayer.OnMappingRemoved.AddListener(OnMappingRemoved);
                 if (layer.HasLayerData)
                     RegisterLayerListeners();
-                else
-                    layer.StylingChanged += OnStylingInitialized;
-                layer.RegisterRuntimeStyleSource(styleSource);
+                // FIX else
+                    // FIX layer.StylingChanged += OnStylingInitialized;
+                    // FIX layer.RegisterRuntimeStyleSource(styleSource);
             }
 
             private void OnStylingInitialized()
             {
                 RegisterLayerListeners();
-                layer.StylingChanged -= OnStylingInitialized;
+                // FIX layer.StylingChanged -= OnStylingInitialized;
             }
 
             private void RegisterLayerListeners()
@@ -273,16 +273,16 @@ namespace Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles
                 {
                     binaryMeshLayer.OnMappingRemoved.RemoveListener(OnMappingRemoved);
                 }
-                styling.PreparingMappingStyling -= RegisterFeatures;
+                // FIX styling.PreparingMappingStyling -= RegisterFeatures;
                 if (layerData != null)
                 {
                     layerData.OnPrefabIdChanged.RemoveListener(OnVisualizationRemoved);
                     layerData.LayerDestroyed.RemoveListener(OnVisualizationRemoved);
                 }
-                layer.StylingChanged -= OnStylingInitialized;
+                // FIX layer.StylingChanged -= OnStylingInitialized;
                 if (layer && layer.HasLayerData && !layer.LayerData.IsDisposed)
                 {
-                    layer.UnregisterRuntimeStyleSource(styleSource);
+                    // FIX layer.UnregisterRuntimeStyleSource(styleSource);
                     foreach (var item in ownedFeatures.Keys.ToArray())
                         ReleaseFeature(item);
                 }
