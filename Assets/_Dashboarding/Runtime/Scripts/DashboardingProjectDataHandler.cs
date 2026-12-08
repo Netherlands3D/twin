@@ -66,17 +66,23 @@ namespace Netherlands3D.Dashboarding
             foreach (var layer in project.RootLayer.GetFlatHierarchy())
             {
                 if (layer.IsDisposed) continue;
-
+                
                 var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
+                if (dashboard != null)
+                {
+                    layer.IsAvailable = enabled;
+                }
                 if (!enabled)
                 {
+                    
                     dashboard?.ClearLoadedData();
                 }
                 else
                 {
                     CsvLayerLoader.Instance.Load(layer);
                 }
-                dashboard?.NotifyAvailabilityChanged();
+                //dashboard?.NotifyAvailabilityChanged();
+                //TODO FIX
             }
         }
     }
