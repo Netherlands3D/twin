@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs.CatalogItems;
+using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Functionalities.Wfs;
 using Netherlands3D.Functionalities.Wms;
@@ -25,6 +27,7 @@ namespace Netherlands3D.Catalogs.Catalogs
 
         private readonly Uri uri;
         private StoredAuthorization authorization;
+        private ICredentialHandler credentialHandler;
 
         private TygronCatalog(Uri uri, StoredAuthorization auth)
         {
@@ -33,6 +36,30 @@ namespace Netherlands3D.Catalogs.Catalogs
             Title = "Tygron dossier";
             Description = "Tygron project";
             SetStoredAuthorization(auth);
+            credentialHandler = new CredentialPropertyHandler();
+            credentialHandler.OnAuthorizationHandled.AddListener(OnCredentialsHandled);
+            credentialHandler.OnAuthorizationUnchanged.AddListener(OnCredentialsHandled);
+        }
+        
+        //todo take values from the new credential panel for assetlibrary entries
+        private void ApplyCredentials()
+        {
+            credentialHandler.UserName = "";
+            credentialHandler.PasswordOrKeyOrTokenOrCode = "";
+            credentialHandler.ApplyCredentials();
+        }
+
+        private void OnCredentialsHandled(Uri uri, StoredAuthorization auth)
+        {
+            var accepted = auth != null && auth is TygronToken tygronToken && tygronToken.SessionId == Id;
+            if(accepted)
+                SetStoredAuthorization(auth);
+        }
+
+        public void Dispose()
+        {
+            if(credentialHandler is CredentialPropertyHandler handler)
+                handler.Dispose();
         }
 
         public void SetId(string id)
