@@ -46,7 +46,6 @@ namespace Netherlands3D.Twin.Projects
             set
             {
                 currentDateTime = value;
-                OnCurrentDateTimeChanged.Invoke(value);
             }
         }
         public bool UseCurrentTime = false;
@@ -64,8 +63,7 @@ namespace Netherlands3D.Twin.Projects
                 rootLayer.ReconstructParentsRecursive();
             }
         }
-
-        [NonSerialized] public UnityEvent<DateTime> OnCurrentDateTimeChanged = new();
+      
         [NonSerialized] public UnityEvent<ProjectData> OnDataChanged = new();
         [NonSerialized] public UnityEvent<Coordinate> OnCameraPositionChanged = new();
 
