@@ -1,4 +1,3 @@
-using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
@@ -69,18 +68,15 @@ namespace Netherlands3D.Dashboarding
                 if (layer.IsDisposed) continue;
 
                 var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
-                var buildingColors = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
                 if (!enabled)
                 {
                     dashboard?.ClearLoadedData();
-                    buildingColors?.ClearLoadedColors();
                 }
                 else
                 {
                     CsvLayerLoader.Instance.Load(layer);
                 }
                 dashboard?.NotifyAvailabilityChanged();
-                buildingColors?.NotifyAvailabilityChanged();
             }
         }
     }
