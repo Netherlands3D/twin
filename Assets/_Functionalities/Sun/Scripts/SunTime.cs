@@ -1,7 +1,6 @@
 using System;
 using Netherlands3D.Coordinates;
 using Netherlands3D.ProjectTime;
-using Netherlands3D.Twin;
 using UnityEngine;
 
 namespace Netherlands3D
@@ -18,18 +17,11 @@ namespace Netherlands3D
         private void Start()
         {
             timeService = Services.ServiceLocator.GetService<TimeService>();
-            App.Cameras.OnPositionChanged.AddListener(OnActiveCameraPositionChanged);
             timeService.timeOfDayChanged.AddListener(RecalculateOrigin);
-        }
-
-        private void OnActiveCameraPositionChanged(Vector3 arg0)
-        {
-            transform.position = new Vector3(arg0.x, transform.position.y, arg0.z);
         }
 
         private void OnDestroy()
         {
-            App.Cameras.OnPositionChanged.RemoveListener(OnActiveCameraPositionChanged);
             timeService.timeOfDayChanged.RemoveListener(RecalculateOrigin);
         }
 
