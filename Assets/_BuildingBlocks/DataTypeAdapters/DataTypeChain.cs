@@ -177,7 +177,7 @@ namespace Netherlands3D.DataTypeAdapters
         public object RunAdapterChainForCatalog(StoredCatalog catalog)
         {
             var uriBuilder = new UriBuilder(catalog.Uri);
-            uriBuilder.SetQueryParameter("catalogId", catalog.Id.ToString());
+            uriBuilder.SetQueryParameter("sessionId", catalog.Id.ToString());
             var localFile = new LocalFile
             {
                 SourceUrl = uriBuilder.Uri.ToString(),

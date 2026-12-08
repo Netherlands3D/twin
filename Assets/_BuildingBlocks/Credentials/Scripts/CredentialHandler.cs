@@ -10,6 +10,7 @@ namespace Netherlands3D.Credentials
     public class CredentialHandler : MonoBehaviour, ICredentialHandler
     {
         public Uri Uri { get; set; }
+        public string SessionId { get; set; }
 
         public string UserName { get; set; }
         public string PasswordOrKeyOrTokenOrCode { get; set; }
@@ -53,8 +54,13 @@ namespace Netherlands3D.Credentials
 
         private void DeterminedAuthorizationType(StoredAuthorization.StoredAuthorization auth)
         {
-            Uri domain = auth is TygronToken tygronToken ? tygronToken.BaseDomain : auth.Domain; //todo make generic
-            if (Uri == null || domain != new Uri(Uri.GetLeftPart(UriPartial.Path))) //ensure the returned authorization is relevant to us
+            if (Uri == null) return; // ensure the returned authorization is relevant to us
+
+            if (auth is TygronToken tygronToken)
+            {
+                if (tygronToken.SessionId != SessionId) return;
+            }
+            else if (auth.Domain != new Uri(Uri.GetLeftPart(UriPartial.Path)))
             {
                 return;
             }

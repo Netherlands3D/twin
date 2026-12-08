@@ -57,7 +57,7 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
             {
                 
                 var queryParameters = new QueryParameters(uri.Query);
-                var catalogId = queryParameters.Consume("catalogId");
+                var catalogId = queryParameters.Consume("sessionId");
                 if (string.IsNullOrEmpty(catalogId))
                 {
                     Debug.LogError("Missing catalogId in URL.");

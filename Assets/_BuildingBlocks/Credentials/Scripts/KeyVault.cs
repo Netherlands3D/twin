@@ -260,7 +260,7 @@ namespace Netherlands3D.Credentials
         //keep the domain fixed to the api with session
         private IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
         {
-            var endpoint = new Uri("https://engine.tygron.com/api/session/?f=JSON");
+            var endpoint = new Uri("https://engine.tygron.com/api/session/info/?f=JSON");
             var requestUrl = BuildRequestUrl(endpoint, token);
             int sessionId = 0;
 

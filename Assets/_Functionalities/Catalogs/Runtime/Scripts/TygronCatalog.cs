@@ -10,6 +10,7 @@ using Netherlands3D.Functionalities.Wfs;
 using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Web.Extensions;
+using Unity.Properties;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -37,6 +38,9 @@ namespace Netherlands3D.Catalogs.Catalogs
             Description = "Tygron project";
             SetStoredAuthorization(auth);
             credentialHandler = new CredentialPropertyHandler();
+            credentialHandler.Uri = uri;
+            if(auth is TygronToken  tygronToken)
+                credentialHandler.SessionId = tygronToken.SessionId;
             credentialHandler.OnAuthorizationHandled.AddListener(OnCredentialsHandled);
             credentialHandler.OnAuthorizationUnchanged.AddListener(OnCredentialsHandled);
         }
@@ -65,6 +69,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         public void SetId(string id)
         {
             Id = id;
+            credentialHandler.SessionId = id;
         }
 
         public void SetTtile(string title)
@@ -81,9 +86,7 @@ namespace Netherlands3D.Catalogs.Catalogs
             return catalog;
         }
 
-        public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
-            => authorization = storedAuthorization;
-
+        public void SetStoredAuthorization(StoredAuthorization storedAuthorization) => authorization = storedAuthorization;
     
         private class TygronService
         {
