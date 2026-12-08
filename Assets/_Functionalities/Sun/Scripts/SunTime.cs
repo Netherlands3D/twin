@@ -37,9 +37,9 @@ namespace Netherlands3D
             Vector3 angles = new Vector3();
             SunPosition.CalculateSunPosition(time, (double)latitude, (double)longitude, out double azi, out double alt);
             angles.x = (float)alt * Mathf.Rad2Deg;
-            angles.y = (float)azi * Mathf.Rad2Deg;
+            angles.y = (float)azi * Mathf.Rad2Deg + 180;
 
-            sunDirectionalLight.transform.localRotation = Quaternion.Euler(angles);
+            sunDirectionalLight.transform.rotation = Quaternion.Euler(angles);
         }
 
         public void RecalculateOrigin()
