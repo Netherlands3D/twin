@@ -133,6 +133,10 @@ namespace Netherlands3D.Functionalities.Wms
             testUrl = HeightRegex.Replace(testUrl, "${1}1");
 
             credentialHandler.Uri = new Uri(testUrl);
+            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
+            if (urlPropertyData != null) 
+                credentialHandler.SessionId = urlPropertyData.SessionId;
+            
             credentialHandler.ApplyCredentials();
         }
 

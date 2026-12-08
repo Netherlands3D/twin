@@ -50,7 +50,7 @@ namespace Netherlands3D.Credentials
 
             if (auth is TygronToken tygronToken)
             {
-                if (tygronToken.SessionId != SessionId) return;
+                if (!string.IsNullOrEmpty(SessionId) && tygronToken.SessionId != SessionId) return;
             }
             else if (auth.Domain != new Uri(Uri.GetLeftPart(UriPartial.Path)))
             {

@@ -258,7 +258,7 @@ namespace Netherlands3D.Credentials
         }
 
         //keep the domain fixed to the api with session
-        private IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
+        public IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
         {
             var endpoint = new Uri("https://engine.tygron.com/api/session/info/?f=JSON");
             var requestUrl = BuildRequestUrl(endpoint, token);
@@ -281,7 +281,7 @@ namespace Netherlands3D.Credentials
             onComplete?.Invoke(sessionId);
         }
         
-        private IEnumerator UpgradeToTygronToken(Uri domain, string token, Action<StoredAuthorization.StoredAuthorization> onComplete)
+        public IEnumerator UpgradeToTygronToken(Uri domain, string token, Action<StoredAuthorization.StoredAuthorization> onComplete)
         {
             int sessionId = 0;
             yield return GetTygronSessionId( token, id => sessionId = id);

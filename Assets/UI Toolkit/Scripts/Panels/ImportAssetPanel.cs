@@ -9,6 +9,7 @@ using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
