@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -26,7 +25,7 @@ namespace Netherlands3D.Dashboarding
         internal static CsvLayerLoader Instance { get; private set; }
 
         private readonly MonoBehaviour coroutineHost;
-        private readonly Dictionary<Type, LoadRequest> requests = new();
+        private LoadRequest activeRequest;
 
         internal CsvLayerLoader(MonoBehaviour coroutineHost)
         {
@@ -45,49 +44,40 @@ namespace Netherlands3D.Dashboarding
         internal void Load(LayerData layer)
         {
             var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
-            if (dashboard != null && dashboard.Data == null && !HasRequest(layer, typeof(DashboardCsvPropertyData)))
-                StartLoad(layer, dashboard.Url, typeof(DashboardCsvPropertyData));
+            if (dashboard != null && dashboard.Data == null && activeRequest?.Layer != layer)
+                StartLoad(layer, dashboard.Url);
         }
 
-        internal void Replace(LayerData layer, Uri source, string fileName, Action<float> onProgress = null)
+        internal void Replace(LayerData layer, Uri source, string fileName)
         {
-            var propertyType = typeof(DashboardCsvPropertyData);
-            StartLoad(layer, source, propertyType, fileName, onProgress);
+            StartLoad(layer, source, fileName);
         }
 
         internal void ImportDashboard(Uri source, string fileName)
         {
-            StartLoad(null, source, typeof(DashboardCsvPropertyData), fileName);
+            StartLoad(null, source, fileName);
         }
 
-        private bool HasRequest(LayerData layer, Type propertyType)
-        {
-            return requests.TryGetValue(propertyType, out var request) && request.Layer == layer;
-        }
-
-        private void StartLoad(LayerData layer, Uri source, Type propertyType, string fileName = null, Action<float> onProgress = null)
+        private void StartLoad(LayerData layer, Uri source, string fileName = null)
         {
             if (!ReferenceEquals(Instance, this) || !DashboardingConfigurator.IsDashboardingEnabled || layer?.IsDisposed == true) return;
 
-            if (requests.TryGetValue(propertyType, out var previous))
-                Release(previous, true);
+            CancelAll();
 
             var request = new LoadRequest
             {
                 Layer = layer,
                 Root = ProjectData.Current.RootLayer,
                 Source = source,
-                PropertyType = propertyType,
-                FileName = fileName,
-                Progress = onProgress
+                FileName = fileName
             };
-            requests.Add(propertyType, request);
+            activeRequest = request;
             request.Coroutine = coroutineHost.StartCoroutine(Read(request));
         }
 
         private bool IsCurrent(LoadRequest request)
         {
-            return requests.TryGetValue(request.PropertyType, out var current) && ReferenceEquals(current, request) &&
+            return ReferenceEquals(activeRequest, request) &&
                 (request.Layer == null || !request.Layer.IsDisposed) && ReferenceEquals(request.Root, ProjectData.Current.RootLayer) && DashboardingConfigurator.IsDashboardingEnabled;
         }
 
@@ -133,22 +123,17 @@ namespace Netherlands3D.Dashboarding
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
                 throw new FileNotFoundException("The dashboard source is not available locally.", path);
 
-            if (request.PropertyType == typeof(DashboardCsvPropertyData))
-            {
-                if (DashboardXlsx.IsWorkbook(path))
-                    return DashboardXlsx.ReadAsync(path, data => request.Apply = () => ApplyDashboard(request, data));
+            if (DashboardXlsx.IsWorkbook(path))
+                return DashboardXlsx.ReadAsync(path, data => request.Apply = () => ApplyDashboard(request, data));
 
-                request.Stream = File.OpenText(path);
-                return DashboardCsv.ReadAsync(request.Stream, data => request.Apply = () => ApplyDashboard(request, data));
-            }
-            throw new ArgumentException("Wrong propertyData type", request.PropertyType.ToString());
+            request.Stream = File.OpenText(path);
+            return DashboardCsv.ReadAsync(request.Stream, data => request.Apply = () => ApplyDashboard(request, data));
         }
 
         private void Complete(LoadRequest request, Exception error)
         {
             var reportError = IsCurrent(request);
             var apply = reportError ? request.Apply : null;
-            var progress = request.Progress;
             try
             {
                 Release(request, false);
@@ -158,28 +143,21 @@ namespace Netherlands3D.Dashboarding
                 error ??= exception;
             }
 
-            try
+            if (!reportError) return;
+            if (error == null)
             {
-                if (!reportError) return;
-                if (error == null)
-                {
-                    apply?.Invoke();
-                    return;
-                }
+                apply?.Invoke();
+                return;
+            }
 
-                var format = GetDashboardFormat(request);
-                var reason = error is DashboardImportFormatException ? error.Message : "Controleer het bestandsformaat.";
-                App.Snackbar.DisplayError($"Dit {format}-bestand kan niet worden ingeladen. {reason}");
-                if (error is IOException or UnauthorizedAccessException or CsvHelperException or FormatException or ZipException or XmlException)
-                    Debug.LogWarning($"{format} voor laag '{request.Layer?.Name ?? request.FileName}' kon niet worden ingelezen ({error.GetType().Name}).");
-                else
-                    Debug.LogException(error);
-                ResumePreviousSource(request);
-            }
-            finally
-            {
-                progress?.Invoke(1f);
-            }
+            var format = GetDashboardFormat(request);
+            var reason = error is DashboardImportFormatException ? error.Message : "Controleer het bestandsformaat.";
+            App.Snackbar.DisplayError($"Dit {format}-bestand kan niet worden ingeladen. {reason}");
+            if (error is IOException or UnauthorizedAccessException or CsvHelperException or FormatException or ZipException or XmlException)
+                Debug.LogWarning($"{format} voor laag '{request.Layer?.Name ?? request.FileName}' kon niet worden ingelezen ({error.GetType().Name}).");
+            else
+                Debug.LogException(error);
+            ResumePreviousSource(request);
         }
 
         private static string GetDashboardFormat(LoadRequest request) => DashboardXlsx.IsWorkbook(request.Source?.LocalPath) ? "XLSX" : "CSV";
@@ -261,46 +239,36 @@ namespace Netherlands3D.Dashboarding
 
         internal void Cancel(LayerData layer)
         {
-            foreach (var request in requests.Values.Where(request => request.Layer == layer).ToArray())
-                Release(request, true);
+            if (activeRequest != null && activeRequest.Layer == layer)
+                Release(activeRequest, true);
         }
 
         internal void CancelAll()
         {
-            foreach (var request in requests.Values.ToArray())
-                Release(request, true);
+            if (activeRequest != null)
+                Release(activeRequest, true);
         }
 
         private void Release(LoadRequest request, bool stopCoroutine)
         {
-            if (!requests.TryGetValue(request.PropertyType, out var current) || !ReferenceEquals(current, request)) return;
+            if (!ReferenceEquals(activeRequest, request)) return;
 
-            requests.Remove(request.PropertyType);
+            activeRequest = null;
             if (stopCoroutine && request.Coroutine != null)
                 coroutineHost.StopCoroutine(request.Coroutine);
 
             var reader = request.Reader as IDisposable;
             var stream = request.Stream;
-            var progress = request.Progress;
             request.Reader = null;
             request.Stream = null;
             request.Apply = null;
-            request.Progress = null;
             try
             {
                 reader?.Dispose();
             }
             finally
             {
-                try
-                {
-                    stream?.Dispose();
-                }
-                finally
-                {
-                    if (stopCoroutine)
-                        progress?.Invoke(1f);
-                }
+                stream?.Dispose();
             }
         }
 
@@ -309,9 +277,7 @@ namespace Netherlands3D.Dashboarding
             internal LayerData Layer;
             internal LayerData Root;
             internal Uri Source;
-            internal Type PropertyType;
             internal string FileName;
-            internal Action<float> Progress;
             internal IEnumerator Reader;
             internal TextReader Stream;
             internal Coroutine Coroutine;

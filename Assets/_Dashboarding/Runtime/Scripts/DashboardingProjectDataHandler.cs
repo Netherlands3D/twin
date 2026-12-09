@@ -15,7 +15,7 @@ namespace Netherlands3D.Dashboarding
             layerService = App.Layers;
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.AddListener(OnDashboardingChanged);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.AddListener(OnDashboardingChanged);
-            ProjectData.Current.OnDataChanged.AddListener(UpdateCsvAssets);
+            ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
             layerService.LayerAdded.AddListener(OnLayerAdded);
             layerService.LayerRemoved.AddListener(OnLayerRemoved);
             if (ProjectData.Current != null)
@@ -26,7 +26,7 @@ namespace Netherlands3D.Dashboarding
         {
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.RemoveListener(OnDashboardingChanged);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.RemoveListener(OnDashboardingChanged);
-            ProjectData.Current.OnDataChanged.RemoveListener(UpdateCsvAssets);
+            ProjectData.Current.OnDataChanged.RemoveListener(OnProjectDataChanged);
             layerService.LayerAdded.RemoveListener(OnLayerAdded);
             layerService.LayerRemoved.RemoveListener(OnLayerRemoved);
             layerService = null;
@@ -39,6 +39,12 @@ namespace Netherlands3D.Dashboarding
         }
 
         private void OnLayerRemoved(LayerData layer, bool isRemovalRoot) => CsvLayerLoader.Instance.Cancel(layer);
+
+        private void OnProjectDataChanged(ProjectData project)
+        {
+            CsvLayerLoader.Instance.CancelAll();
+            UpdateCsvAssets(project);
+        }
 
         private void OnDashboardingChanged()
         {
@@ -55,21 +61,17 @@ namespace Netherlands3D.Dashboarding
                 if (layer.IsDisposed) continue;
                 
                 var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
-                if (dashboard != null)
-                {
-                    layer.IsAvailable = enabled;
-                }
+                if (dashboard == null) continue;
+
+                layer.IsAvailable = enabled;
                 if (!enabled)
                 {
-                    
-                    dashboard?.ClearLoadedData();
+                    dashboard.ClearLoadedData();
                 }
                 else
                 {
                     CsvLayerLoader.Instance.Load(layer);
                 }
-                //dashboard?.NotifyAvailabilityChanged();
-                //TODO FIX
             }
         }
     }
