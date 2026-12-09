@@ -1,4 +1,4 @@
-using Netherlands3D.Services;
+﻿using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
@@ -65,7 +65,7 @@ namespace Netherlands3D.Dashboarding
             {
                 dashboardingProjectDataHandler.Enable();
                 Subscribe();
-            }
+        }
         }
 
         private void Subscribe()
@@ -74,7 +74,7 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
         }
@@ -87,10 +87,10 @@ namespace Netherlands3D.Dashboarding
 
             if (initialized && toggleDashboardAction != null)
             {
-                toggleDashboardAction.performed -= OnToggleDashboard;
-                toggleDashboardAction = null;
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
-                closeButton.clicked -= CloseDashboard;
+            toggleDashboardAction.performed -= OnToggleDashboard;
+            toggleDashboardAction = null;
+            toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
+            closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
             CloseDashboard();
