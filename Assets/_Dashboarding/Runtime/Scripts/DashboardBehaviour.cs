@@ -88,7 +88,7 @@ namespace Netherlands3D.Dashboarding
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
             mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed += OnMapDataChanged;
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
             paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             DashboardColors.Read(paletteSource.customStyle, mapColors);
             OnMapDataChanged();
@@ -124,7 +124,7 @@ namespace Netherlands3D.Dashboarding
             mapStyling?.Dispose();
             mapStyling = null;
             if (ObjectBinding != null)
-                ObjectBinding.Changed -= OnMapDataChanged;
+                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
             ObjectBinding?.Dispose();
             ObjectBinding = null;
             if (initialized)
