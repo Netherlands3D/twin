@@ -39,7 +39,7 @@ namespace Netherlands3D.Catalogs.Catalogs
             SetStoredAuthorization(auth);
             credentialHandler = new CredentialPropertyHandler();
             credentialHandler.Uri = uri;
-            if(auth is TygronToken  tygronToken)
+            if(auth is SessionToken  tygronToken)
                 credentialHandler.SessionId = tygronToken.SessionId;
             credentialHandler.OnAuthorizationHandled.AddListener(OnCredentialsHandled);
             credentialHandler.OnAuthorizationUnchanged.AddListener(OnCredentialsHandled);
@@ -55,7 +55,7 @@ namespace Netherlands3D.Catalogs.Catalogs
 
         private void OnCredentialsHandled(Uri uri, StoredAuthorization auth)
         {
-            var accepted = auth != null && auth is TygronToken tygronToken && tygronToken.SessionId == Id;
+            var accepted = auth != null && auth is SessionToken tygronToken && tygronToken.SessionId == Id;
             if(accepted)
                 SetStoredAuthorization(auth);
         }

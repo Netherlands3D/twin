@@ -57,7 +57,7 @@ namespace Netherlands3D.Credentials
         /// <summary>
         /// Get the stored authorization for a specific URL
         /// </summary>
-        public void Authorize(Uri inputUri, string username, string passwordOrKey)
+        public void Authorize(Uri inputUri, string username, string passwordOrKey, string sessionId)
         {
             var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path)); 
             
@@ -65,6 +65,11 @@ namespace Netherlands3D.Credentials
             {
                 OnAuthorizationTypeDetermined.Invoke(new Public(domain));
                 return;
+            }
+
+            if (sessionId != null)
+            {
+                domain = SessionToken.MakeSessionDomain(domain, sessionId);
             }
             
             //check if we already have an authorization for this url 
@@ -286,7 +291,7 @@ namespace Netherlands3D.Credentials
             int sessionId = 0;
             yield return GetTygronSessionId( token, id => sessionId = id);
 
-            onComplete(sessionId > 0 ? new TygronToken(domain, token, sessionId.ToString()) : null);
+            onComplete(sessionId > 0 ? new SessionToken(domain, token, sessionId.ToString()) : null);
         }
         
         private string BuildRequestUrl(Uri uri, string token)

@@ -153,8 +153,8 @@ namespace Netherlands3D.Functionalities.Wfs
 
             Debug.Log($"Adding WFS layer '{featureType}' with url '{getFeatureUrl}'");
             string sessionId = null;
-            if(storedAuthorization != null && storedAuthorization is TygronToken) //todo make generic
-                sessionId = ((TygronToken)storedAuthorization).SessionId;
+            if(storedAuthorization != null && storedAuthorization is SessionToken) //todo make generic
+                sessionId = ((SessionToken)storedAuthorization).SessionId;
             return new WfsLayerPreset.Args(getFeatureUrl, title, sessionId);
         }
 

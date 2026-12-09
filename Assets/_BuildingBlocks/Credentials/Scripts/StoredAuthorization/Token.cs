@@ -14,16 +14,21 @@ namespace Netherlands3D.Credentials.StoredAuthorization
     }
     
     [Serializable]
-    public class TygronToken : Token
+    public class SessionToken : Token
     {
         public string SessionId { get; }
         public Uri BaseDomain { get; }
 
-        public TygronToken(Uri url, string key, string sessionId) : base(url, key)
+        public SessionToken(Uri url, string key, string sessionId) : base(url, key)
         {
             SessionId = sessionId;
             BaseDomain = new Uri(url.GetLeftPart(UriPartial.Path));
-            Domain = new Uri($"{url.GetLeftPart(UriPartial.Authority)}/{sessionId}");
+            Domain = MakeSessionDomain(url, sessionId);
+        }
+
+        public static Uri MakeSessionDomain(Uri uri, string sessionId)
+        {
+            return new Uri($"{uri.GetLeftPart(UriPartial.Authority)}/{sessionId}");
         }
     }
 }

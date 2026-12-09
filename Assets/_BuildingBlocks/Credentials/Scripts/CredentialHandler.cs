@@ -42,7 +42,7 @@ namespace Netherlands3D.Credentials
         public void ApplyCredentials()
         {
             // try to get credentials from keyVault
-            keyVault.Authorize(Uri, UserName, PasswordOrKeyOrTokenOrCode);
+            keyVault.Authorize(Uri, UserName, PasswordOrKeyOrTokenOrCode, SessionId);
         }
 
         public void ClearCredentials()
@@ -56,7 +56,7 @@ namespace Netherlands3D.Credentials
         {
             if (Uri == null) return; // ensure the returned authorization is relevant to us
 
-            if (auth is TygronToken tygronToken)
+            if (auth is SessionToken tygronToken)
             {
                 if (!string.IsNullOrEmpty(SessionId) && tygronToken.SessionId != SessionId) return;
             }
