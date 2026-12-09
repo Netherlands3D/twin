@@ -5,7 +5,6 @@ using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
-using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI.Components;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -40,7 +39,6 @@ namespace Netherlands3D.Dashboarding
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
 
-        [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
@@ -51,7 +49,7 @@ namespace Netherlands3D.Dashboarding
             dashboardHeader = dashboardHud.Q<DashboardHeader>();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
         }
 
         private void Start()
@@ -84,12 +82,12 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
             UpdateWorkbookExtension(dashboardingFunctionality);
-            dataBinding = new DashboardDataBinding(App.Layers, projectDataHandler, dashboardingFunctionality);
+            dataBinding = new DashboardDataBinding(App.Layers, dashboardingFunctionality);
             dataBinding.Changed += RefreshProjectTitle;
             RefreshProjectTitle();
         }
@@ -104,7 +102,7 @@ namespace Netherlands3D.Dashboarding
             {
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+                toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
                 dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
@@ -130,7 +128,7 @@ namespace Netherlands3D.Dashboarding
         private void RefreshProjectTitle()
         {
             dashboardHeader.SetProjectTitle(dataBinding.Data?.ProjectTitle);
-            SetLogoSource(dataBinding.Source);
+            SetLogoSource(dataBinding.Data != null ? dataBinding.Source : null);
         }
 
         private void SetLogoSource(DashboardCsvPropertyData source)

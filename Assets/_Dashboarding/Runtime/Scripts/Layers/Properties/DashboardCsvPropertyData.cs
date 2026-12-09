@@ -10,7 +10,7 @@ using UnityEngine.Events;
 namespace Netherlands3D.Dashboarding.Layers.Properties
 {
     [DataContract(Namespace = "https://netherlands3d.eu/schemas/projects/layers/properties", Name = "DashboardCsv")]
-    public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithAvailability, ILayerPropertyDataWithAssets
+    public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithAssets
     {
         [DataMember] private Uri logoFile;
 
@@ -62,10 +62,5 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
                 $"en {data.SkippedRowCount} overgeslagen rijen.");
 #endif
         }
-
-        [JsonIgnore] public bool IsAvailable => DashboardingConfigurator.IsDashboardingEnabled;
-        public event Action AvailabilityChanged;
-
-        internal void NotifyAvailabilityChanged() => AvailabilityChanged?.Invoke();
     }
 }

@@ -10,21 +10,19 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardDataBinding : IDisposable
     {
         private readonly LayerService layers;
-        private readonly ProjectDataHandler projectLoader;
         private readonly Functionality functionality;
 
         public DashboardCsvPropertyData Source { get; private set; }
         public DashboardData Data => Source?.Data;
         public event Action Changed;
 
-        public DashboardDataBinding(LayerService layers, ProjectDataHandler projectLoader, Functionality functionality)
+        public DashboardDataBinding(LayerService layers, Functionality functionality)
         {
             this.layers = layers;
-            this.projectLoader = projectLoader;
             this.functionality = functionality;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
-            projectLoader.OnLoadCompleted.AddListener(OnProjectLoaded);
+            ProjectData.Current.OnDataChanged.AddListener(OnProjectLoaded);
             functionality.OnEnableFunctionality.AddListener(Refresh);
             functionality.OnDisableFunctionality.AddListener(Refresh);
             Refresh();
@@ -34,7 +32,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         {
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            projectLoader.OnLoadCompleted.RemoveListener(OnProjectLoaded);
+            ProjectData.Current.OnDataChanged.RemoveListener(OnProjectLoaded);
             functionality.OnEnableFunctionality.RemoveListener(Refresh);
             functionality.OnDisableFunctionality.RemoveListener(Refresh);
             Source?.DataChanged.RemoveListener(Refresh);

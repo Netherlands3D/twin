@@ -18,12 +18,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             "Aantal woningen", "Categorie", "BVO", "Programma", "Afwijking"
         };
 
-        internal static bool HasBuildingColorColumns(TextReader reader)
-        {
-            using var csv = Open(reader);
-            return ReadNextRecord(csv, out _) && csv.ReadHeader() && CartesianTileSubObjectColorCsv.HasColorColumns(csv.Context.HeaderRecord);
-        }
-
         internal static IEnumerator ReadAsync(TextReader reader, Action<DashboardData> onComplete, int maxParsesPerFrame = 100)
         {
             using var csv = Open(reader);

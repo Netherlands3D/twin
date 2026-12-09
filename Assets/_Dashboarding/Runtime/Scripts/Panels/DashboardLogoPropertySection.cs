@@ -68,7 +68,7 @@ namespace Netherlands3D.Dashboarding.UI.Panels
 
         private void StartImport()
         {
-            if (propertyData == null || !propertyData.IsAvailable)
+            if (propertyData == null || !DashboardingConfigurator.IsDashboardingEnabled)
                 return;
 
             errorPanel.Hide();
@@ -82,7 +82,7 @@ namespace Netherlands3D.Dashboarding.UI.Panels
                 return;
 
             awaitingFile = false;
-            if (propertyData == null || !propertyData.IsAvailable || string.IsNullOrEmpty(path))
+            if (propertyData == null || !DashboardingConfigurator.IsDashboardingEnabled || string.IsNullOrEmpty(path))
                 return;
 
             path = path.TrimEnd(',');
