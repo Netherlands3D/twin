@@ -180,36 +180,29 @@ namespace Netherlands3D.CityJson.Visualisation
                 meshCollider.sharedMesh = ActiveMesh;
         }
 
-        //create the meshes for the object geometries
+       
         private Dictionary<CityGeometry, MeshWithMaterials> CreateMeshes(CityObject cityObject)
         {
             meshes = new Dictionary<CityGeometry, MeshWithMaterials>(cityObject.Geometries.Count);
+            var cityJson = GetComponentInParent<CityJSON>();
+            var coordinateSystem = cityObject.CoordinateSystem;
+            Vector3Double origin = cityJson.AbsoluteCenter;
+            if (coordinateSystem != CoordinateSystem.Undefined)
+            {
+                var convertedOrigin = new Coordinate(cityJson.CoordinateSystem, origin.x, origin.y, origin.z).Convert(coordinateSystem);
+                origin = new Vector3Double(convertedOrigin.value1, convertedOrigin.value2, convertedOrigin.value3);
+            }
             foreach (var geometry in cityObject.Geometries)
             {
                 if (geometry.Type == GeometryType.MultiPoint || geometry.Type == GeometryType.MultiLineString)
-                    continue; // MultiPoint/Lines have their own visualizer and don't create meshes
+                    continue;
 
-                Vector3Double origin = new Vector3Double();
-                var cityJsonCoord = GetComponentInParent<WorldTransform>().Coordinate; //todo: this getComponentInParent is a bit hacky
-                var coordinateSystem = cityObject.CoordinateSystem;
-                if (coordinateSystem != CoordinateSystem.Undefined)
-                {
-                    var convertedCoord = cityJsonCoord.Convert(coordinateSystem);
-                    origin = new Vector3Double(convertedCoord.value1, convertedCoord.value2, convertedCoord.value3);
-                }
-                else
-                {
-                    origin = GetComponentInParent<CityJSON>().AbsoluteCenter; //we cannot convert an undefined crs, so we assume the origin is at the absolute center
-                }
-
-                // The geometry's vertices are in world space, so we need to subtract the cityJSON's origin to get them in cityJSON space, and then subtract the cityObject's origin to be able to create a mesh with the origin at the cityObject's position.
-                // The CityJSON origin is at the citJSON WorldTransform coordinate, the CityObject's origin is its localPosition, since we set it previously.
                 var mesh = CreateMeshFromGeometry(geometry, coordinateSystem, origin, cityObject.transform.localPosition);
                 meshes.Add(geometry, mesh);
             }
-
             return meshes;
         }
+
 
         private MeshWithMaterials CreateMeshFromGeometry(CityGeometry geometry, CoordinateSystem coordinateSystem, Vector3Double vertexOffset, Vector3 objectOffset)
         {
