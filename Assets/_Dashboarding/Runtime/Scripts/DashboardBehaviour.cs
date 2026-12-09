@@ -1,9 +1,14 @@
-﻿using Netherlands3D.Services;
+using System;
+using System.Collections.Generic;
+using Netherlands3D.Services;
+using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin.Projects;
+using Netherlands3D.UI.Panels;
+using Netherlands3D.UI_Toolkit;
+using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -31,6 +36,17 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
+        private DashboardTableBinding tableBinding;
+        internal DashboardObjectBinding ObjectBinding { get; private set; }
+        private DashboardMapStyling mapStyling;
+        private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
+        private VisualElement paletteSource;
+        private DashboardMapLayer selectedMapLayer;
+        private VisualElement mapColorPanel;
+        private VisualElement mapColorContent;
+        private Label mapColorEmpty;
+        private DropDown mapColorSelection;
+        private VisualElement mapLegend;
 
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -42,6 +58,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -49,6 +66,14 @@ namespace Netherlands3D.Dashboarding
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = dashboardHud.Q<Button>("CloseDashboard");
+            paletteSource = dashboardHud.Q("HousingBlockChart");
+            mapColorPanel = dashboardHud.Q("DashboardMapColors");
+            mapColorContent = mapColorPanel.Q("MapColorContent");
+            mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
+            mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
+            mapLegend = mapColorPanel.Q("ColorLegend");
+            // The NL3D dropdown's text style is available after its UXML has been deserialized.
+            mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
@@ -58,13 +83,14 @@ namespace Netherlands3D.Dashboarding
         private void OnEnable()
         {
             appRoot.RegisterHUD(dashboardHud);
+            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
             csvLayerLoader.Enable();
 
             if (initialized)
             {
                 dashboardingProjectDataHandler.Enable();
                 Subscribe();
-        }
+            }
         }
 
         private void Subscribe()
@@ -76,20 +102,101 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
+            OnMapDataChanged();
         }
+
+        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+
+        private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
+        {
+            if (DashboardColors.Read(evt.customStyle, mapColors))
+                OnMapDataChanged();
+        }
+
+        private void OnMapDataChanged()
+        {
+            DashboardColors.SetSegmentColors(ObjectBinding?.HasData == true ? ObjectBinding.HousingSegments : Array.Empty<string>(), mapColors);
+            DashboardColors.SetPhaseColors(ObjectBinding?.HasData == true ? ObjectBinding.AvailablePhases : Array.Empty<string>(), mapColors);
+
+            RefreshMapColors();
+            RefreshMapLegend();
+        }
+
+        private void OnMapLayerChanged(int index)
+        {
+            selectedMapLayer = (DashboardMapLayer)Math.Max(0, index);
+            RefreshMapColors();
+            RefreshMapLegend();
+        }
+
+        private void RefreshMapColors() => mapStyling?.Update(selectedMapLayer,
+            isOpen && ObjectBinding?.HasData == true && DashboardColors.HasMapColors(mapColors) ? mapColors : null);
+
+        private void RefreshMapLegend()
+        {
+            mapLegend.Clear();
+            var hasData = ObjectBinding?.HasData == true;
+            var hasLinkedObjects = hasData && (ObjectBinding.Objects.Count > 0 || ObjectBinding.ObjObjects.Count > 0 || ObjectBinding.GlbObjects.Count > 0);
+            mapColorEmpty.text = hasData ? "Geen 3D-objecten gekoppeld aan de dashboardgegevens." : "Geen gegevens beschikbaar";
+            mapColorContent.EnableInClassList(UtilityClassConstants.HIDDEN, !hasLinkedObjects);
+            mapColorEmpty.EnableInClassList(UtilityClassConstants.HIDDEN, hasLinkedObjects);
+            if (!hasLinkedObjects || !DashboardColors.HasMapColors(mapColors))
+                return;
+
+            switch (selectedMapLayer)
+            {
+                case DashboardMapLayer.Base:
+                    AddMapLegendEntry("base", "Basiskleur / geen data");
+                    break;
+                case DashboardMapLayer.Segment:
+                    foreach (var segment in ObjectBinding.HousingSegments)
+                    {
+                        var key = DashboardColors.SegmentKey(segment);
+                        AddMapLegendEntry(key, "Meest " + segment);
+                    }
+                    break;
+                case DashboardMapLayer.Dwellings:
+                    AddMapLegendEntry("low", "Minder dan 300 woningen");
+                    AddMapLegendEntry("medium", "300 tot en met 599 woningen");
+                    AddMapLegendEntry("high", "Vanaf 600 woningen");
+                    break;
+                case DashboardMapLayer.Phase:
+                    foreach (var phase in ObjectBinding.AvailablePhases)
+                        AddMapLegendEntry(DashboardColors.PhaseKey(phase), phase);
+                    break;
+            }
+            if (selectedMapLayer != DashboardMapLayer.Base)
+                AddMapLegendEntry("base", "Geen bruikbare data");
+        }
+
+        private void AddMapLegendEntry(string key, string text) => ChartUtility.AddLegendEntry(mapLegend, "dashboard-map-layers", text, mapColors[key]);
 
         private void OnDisable()
         {
+            mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
+            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapStyling?.Dispose();
+            mapStyling = null;
+            if (ObjectBinding != null)
+                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            ObjectBinding?.Dispose();
+            ObjectBinding = null;
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
 
             if (initialized && toggleDashboardAction != null)
             {
-            toggleDashboardAction.performed -= OnToggleDashboard;
-            toggleDashboardAction = null;
-            toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
-            closeButton.clicked -= CloseDashboard;
+                toggleDashboardAction.performed -= OnToggleDashboard;
+                toggleDashboardAction = null;
+                toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
+                closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
             CloseDashboard();
@@ -109,6 +216,8 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            tableBinding.Enable();
+            RefreshMapColors();
         }
 
         private void CloseDashboard()
@@ -118,6 +227,8 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            tableBinding.Disable();
+            RefreshMapColors();
         }
     }
 }
