@@ -126,7 +126,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             functionality.OnEnableFunctionality.RemoveListener(Refresh);
             functionality.OnDisableFunctionality.RemoveListener(Refresh);
             if (source != null)
-                source.DataChanged -= Refresh;
+                source.DataChanged.RemoveListener(Refresh);
             foreach (var layer in namedLayers)
                 layer.NameChanged.RemoveListener(OnLayerNameChanged);
             namedLayers.Clear();
@@ -252,10 +252,10 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (!ReferenceEquals(source, nextSource))
             {
                 if (source != null)
-                    source.DataChanged -= Refresh;
+                    source.DataChanged.RemoveListener(Refresh);
                 source = nextSource;
                 if (source != null)
-                    source.DataChanged += Refresh;
+                    source.DataChanged.AddListener(Refresh);
             }
 
             if (!ReferenceEquals(data, source?.Data))
