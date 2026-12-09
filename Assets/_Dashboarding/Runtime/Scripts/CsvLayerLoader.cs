@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using CsvHelper;
 using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.SubObjects;
 using Netherlands3D.Twin;
@@ -31,7 +30,6 @@ namespace Netherlands3D.Dashboarding
 
         internal void Disable()
         {
-            CancelAll();
             if (ReferenceEquals(Instance, this))
                 Instance = null;
         }
@@ -41,19 +39,11 @@ namespace Netherlands3D.Dashboarding
             var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
             if (dashboard != null && dashboard.Data == null && !HasRequest(layer, typeof(DashboardCsvPropertyData)))
                 StartLoad(layer, dashboard.Url, typeof(DashboardCsvPropertyData));
-
-            var buildingColors = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
-            if (buildingColors != null && buildingColors.Colors == null && !HasRequest(layer, typeof(CartesianTileSubObjectColorPropertyData)))
-            {
-                var progress = buildingColors.ImportProgress;
-                buildingColors.ImportProgress = null;
-                StartLoad(layer, buildingColors.Data, typeof(CartesianTileSubObjectColorPropertyData), onProgress: progress);
-            }
         }
 
         internal void Replace(LayerData layer, Uri source, string fileName, Action<float> onProgress = null)
         {
-            var propertyType = layer.HasProperty<DashboardCsvPropertyData>() ? typeof(DashboardCsvPropertyData) : typeof(CartesianTileSubObjectColorPropertyData);
+            var propertyType = typeof(DashboardCsvPropertyData);
             StartLoad(layer, source, propertyType, fileName, onProgress);
         }
 
@@ -135,9 +125,9 @@ namespace Netherlands3D.Dashboarding
                 request.Stream = File.OpenText(path);
                 return DashboardCsv.ReadAsync(request.Stream, data => request.Apply = () => ApplyDashboard(request, data));
             }
-
-            return new CartesianTileSubObjectColorCsv(path).ReadAsync(progress => request.Progress?.Invoke(Mathf.Min(progress, 0.99f)),
-                colors => request.Apply = () => ApplyBuildingColors(request, colors));
+            
+            throw new ArgumentException("Wrong propertyData type", request.PropertyType.ToString());
+            
         }
 
         private void Complete(LoadRequest request, Exception error)
@@ -195,25 +185,6 @@ namespace Netherlands3D.Dashboarding
                 App.Snackbar.DisplayError("Het CSV-bestand is ingeladen." + GetSkippedLinesMessage(data));
         }
 
-        private static void ApplyBuildingColors(LoadRequest request, Dictionary<string, Color> colors)
-        {
-            if (!colors.Values.Any(color => color != Interaction.NO_OVERRIDE_COLOR))
-            {
-                App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
-                ResumePreviousSource(request);
-                return;
-            }
-
-            var property = request.Layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
-            property.Data = request.Source;
-            property.SetColors(colors);
-            UpdateName(request);
-#if UNITY_EDITOR
-            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
-            Debug.Log($"Gebouwkleuren-CSV '{Path.GetFileName(request.Source.LocalPath)}' is ingelezen: {colors.Count} BAG-ID's, {colorCount} met een CSV-kleur en {colors.Count - colorCount} zonder CSV-kleur.");
-#endif
-        }
-
         private static void UpdateName(LoadRequest request)
         {
             if (request.FileName != null && request.Layer.Name != request.FileName)
@@ -240,12 +211,6 @@ namespace Netherlands3D.Dashboarding
         internal void Cancel(LayerData layer)
         {
             foreach (var request in requests.Values.Where(request => request.Layer == layer).ToArray())
-                Release(request, true);
-        }
-
-        internal void CancelAll()
-        {
-            foreach (var request in requests.Values.ToArray())
                 Release(request, true);
         }
 

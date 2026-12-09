@@ -24,7 +24,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                 return false;
 
             var headers = csv.Context.HeaderRecord;
-            return !CartesianTileSubObjectColorCsv.HasColorColumns(headers) && RequiredHeaders.All(header => headers.Contains(header));
+            return RequiredHeaders.All(header => headers.Contains(header));
         }
 
         public static DashboardData Read(TextReader reader)
