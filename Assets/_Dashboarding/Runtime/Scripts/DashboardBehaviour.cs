@@ -6,6 +6,7 @@ using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
+using Netherlands3D.UI.Panels;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
@@ -82,6 +83,7 @@ namespace Netherlands3D.Dashboarding
         private void OnEnable()
         {
             appRoot.RegisterHUD(dashboardHud);
+            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
             csvLayerLoader.Enable();
 
             if (initialized)
