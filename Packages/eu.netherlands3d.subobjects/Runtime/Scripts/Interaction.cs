@@ -94,9 +94,6 @@ namespace Netherlands3D.SubObjects
         /// </summary>
         public static void ApplyColors(ObjectMapping mapping, string layerId = null)
         {
-            if (!mapping)
-                return;
-
             bool hasOverrides = overrideColors.Count > 0;
 
             if (layerId == null && !hasOverrides) return;
