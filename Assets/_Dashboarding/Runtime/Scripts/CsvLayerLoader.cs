@@ -9,9 +9,7 @@ using CsvHelper;
 using ICSharpCode.SharpZipLib.Zip;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.LayerPresets;
-using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
-using Netherlands3D.SubObjects;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Projects;
@@ -49,19 +47,11 @@ namespace Netherlands3D.Dashboarding
             var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
             if (dashboard != null && dashboard.Data == null && !HasRequest(layer, typeof(DashboardCsvPropertyData)))
                 StartLoad(layer, dashboard.Url, typeof(DashboardCsvPropertyData));
-
-            var buildingColors = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
-            if (buildingColors != null && buildingColors.Colors == null && !HasRequest(layer, typeof(CartesianTileSubObjectColorPropertyData)))
-            {
-                var progress = buildingColors.ImportProgress;
-                buildingColors.ImportProgress = null;
-                StartLoad(layer, buildingColors.Data, typeof(CartesianTileSubObjectColorPropertyData), onProgress: progress);
-            }
         }
 
         internal void Replace(LayerData layer, Uri source, string fileName, Action<float> onProgress = null)
         {
-            var propertyType = layer.HasProperty<DashboardCsvPropertyData>() ? typeof(DashboardCsvPropertyData) : typeof(CartesianTileSubObjectColorPropertyData);
+            var propertyType = typeof(DashboardCsvPropertyData);
             StartLoad(layer, source, propertyType, fileName, onProgress);
         }
 
@@ -151,9 +141,7 @@ namespace Netherlands3D.Dashboarding
                 request.Stream = File.OpenText(path);
                 return DashboardCsv.ReadAsync(request.Stream, data => request.Apply = () => ApplyDashboard(request, data));
             }
-
-            return new CartesianTileSubObjectColorCsv(path).ReadAsync(progress => request.Progress?.Invoke(Mathf.Min(progress, 0.99f)),
-                colors => request.Apply = () => ApplyBuildingColors(request, colors));
+            throw new ArgumentException("Wrong propertyData type", request.PropertyType.ToString());
         }
 
         private void Complete(LoadRequest request, Exception error)
@@ -181,9 +169,7 @@ namespace Netherlands3D.Dashboarding
 
                 var format = GetDashboardFormat(request);
                 var reason = error is DashboardImportFormatException ? error.Message : "Controleer het bestandsformaat.";
-                App.Snackbar.DisplayError(request.PropertyType == typeof(DashboardCsvPropertyData)
-                    ? $"Dit {format}-bestand kan niet worden ingeladen. {reason}"
-                    : "Dit CSV-bestand met gebouwkleuren kan niet worden ingeladen.");
+                App.Snackbar.DisplayError($"Dit {format}-bestand kan niet worden ingeladen. {reason}");
                 if (error is IOException or UnauthorizedAccessException or CsvHelperException or FormatException or ZipException or XmlException)
                     Debug.LogWarning($"{format} voor laag '{request.Layer?.Name ?? request.FileName}' kon niet worden ingelezen ({error.GetType().Name}).");
                 else
@@ -221,27 +207,6 @@ namespace Netherlands3D.Dashboarding
             }
             if (data.SkippedRowCount > 0)
                 App.Snackbar.DisplayError($"Het {format}-bestand is ingeladen met overgeslagen rijen." + GetSkippedLinesMessage(data));
-        }
-
-        private static void ApplyBuildingColors(LoadRequest request, Dictionary<string, Color> colors)
-        {
-            var colorCount = colors.Values.Count(color => color != Interaction.NO_OVERRIDE_COLOR);
-            if (colorCount == 0)
-            {
-                App.Snackbar.DisplayError("Dit CSV-bestand bevat geen geldige gebouwkleuren.");
-                ResumePreviousSource(request);
-                return;
-            }
-
-            var property = request.Layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
-            property.Data = request.Source;
-            property.SetColors(colors);
-            UpdateName(request);
-            if (colorCount < colors.Count)
-                App.Snackbar.DisplayError($"Het CSV-bestand met gebouwkleuren is ingeladen. {colors.Count - colorCount} van de {colors.Count} BAG-ID's hebben een lege of ongeldige kleur. Voor deze gebouwen wordt geen CSV-kleur toegepast.");
-#if UNITY_EDITOR
-            Debug.Log($"Gebouwkleuren-CSV '{Path.GetFileName(request.Source.LocalPath)}' is ingelezen: {colors.Count} BAG-ID's, {colorCount} met een CSV-kleur en {colors.Count - colorCount} zonder CSV-kleur.");
-#endif
         }
 
         private static void UpdateName(LoadRequest request)

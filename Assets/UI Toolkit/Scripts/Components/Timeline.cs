@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Netherlands3D.ProjectTime;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Utility;
 using Netherlands3D.UI_Toolkit;
@@ -103,6 +105,8 @@ namespace Netherlands3D.UI.Components
         private DateTime snapStartedTargetStartTime;
         private DateTime snapStartedInitialEndTime;
         private DateTime snapStartedTargetEndTime;
+
+        private TimeService timeService;
 
 
         private readonly DateTimeInterval[] unitGroups = new DateTimeInterval[]
@@ -278,6 +282,8 @@ namespace Netherlands3D.UI.Components
             thumbElement.AddManipulator(thumbDragManipulator);
             
             thumbDragUpdateItem = schedule.Execute(Update).Every(0);
+            
+            timeService = ServiceLocator.GetService<TimeService>();
         }
 
         public void SetUnpaddedRange(DateTime min, DateTime max, DateTime current)
@@ -616,7 +622,7 @@ namespace Netherlands3D.UI.Components
         {
             if (Application.isPlaying)
             {
-                ProjectData.Current.OnCurrentDateTimeChanged.AddListener(HandleProjectTimeChanged);
+                timeService.timeOfDayChanged.AddListener(HandleProjectTimeChanged);
             }
             
             StartSnap();
@@ -639,7 +645,7 @@ namespace Netherlands3D.UI.Components
         {
             if (Application.isPlaying)
             {
-                ProjectData.Current.OnCurrentDateTimeChanged.RemoveListener(HandleProjectTimeChanged);
+                timeService.timeOfDayChanged.RemoveListener(HandleProjectTimeChanged);
             }
         }
         
@@ -777,10 +783,11 @@ namespace Netherlands3D.UI.Components
         private void UpdateTimeService()
         {
             if (currentTime == lastCurrentTime) return;
-            var projectData = ProjectData.Current;
-            if (projectData == null) return;
-            projectData.UseCurrentTime = false;
-            projectData.CurrentDateTime = currentTime;
+            
+            if(!Application.isPlaying) return;
+            
+            timeService.UseCurrentTime = false;
+            timeService.Time = currentTime;
             lastCurrentTime = currentTime;
         }
 

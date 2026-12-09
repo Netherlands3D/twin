@@ -1,4 +1,4 @@
-using Netherlands3D.Services;
+﻿using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
@@ -33,7 +33,6 @@ namespace Netherlands3D.Dashboarding
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
 
-        [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
@@ -43,7 +42,7 @@ namespace Netherlands3D.Dashboarding
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
         }
 
         private void Start()
@@ -67,7 +66,7 @@ namespace Netherlands3D.Dashboarding
             {
                 dashboardingProjectDataHandler.Enable();
                 Subscribe();
-            }
+        }
         }
 
         private void Subscribe()
@@ -76,7 +75,7 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
@@ -91,10 +90,10 @@ namespace Netherlands3D.Dashboarding
 
             if (initialized && toggleDashboardAction != null)
             {
-                toggleDashboardAction.performed -= OnToggleDashboard;
-                toggleDashboardAction = null;
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
-                closeButton.clicked -= CloseDashboard;
+            toggleDashboardAction.performed -= OnToggleDashboard;
+            toggleDashboardAction = null;
+            toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
+            closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
                 dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
                 if (fileOpenService != null)

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using CsvHelper;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.DataTypeAdapters;
@@ -19,22 +18,7 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
             if (!DashboardingConfigurator.IsDashboardingEnabled)
                 return false;
 
-            if (DashboardXlsx.IsWorkbook(localFile.LocalFilePath))
-                return true;
-
-            if (!string.Equals(Path.GetExtension(localFile.LocalFilePath), ".csv", StringComparison.OrdinalIgnoreCase))
-                return false;
-
-            try
-            {
-                using var reader = File.OpenText(localFile.LocalFilePath);
-                return !DashboardCsv.HasBuildingColorColumns(reader);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CsvHelperException)
-            {
-                // Let the loader report unreadable CSV files.
-                return true;
-            }
+            return DashboardXlsx.IsWorkbook(localFile.LocalFilePath) || string.Equals(Path.GetExtension(localFile.LocalFilePath), ".csv", StringComparison.OrdinalIgnoreCase);
         }
 
         public LayerPresetResult Execute(LocalFile localFile)
