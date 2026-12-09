@@ -74,7 +74,7 @@ namespace Netherlands3D.Twin.Layers
                 if(value == activeSelf)
                     return;
                 
-                activeSelf = value;
+                activeSelf = value && isAvailable;
                 ActiveSelfChanged.Invoke(value);
                 UpdateActiveInHierarchy();
             }
@@ -156,6 +156,7 @@ namespace Netherlands3D.Twin.Layers
             set
             {
                 isAvailable = value;
+                ActiveSelf = false;
                 IsAvailableChanged.Invoke(value);
             }
         }
