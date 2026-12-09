@@ -7,7 +7,6 @@ using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -41,7 +40,6 @@ namespace Netherlands3D.Dashboarding
         private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
         private VisualElement paletteSource;
 
-        [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
@@ -51,8 +49,8 @@ namespace Netherlands3D.Dashboarding
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
-            tableBinding = new DashboardTableBinding(dashboardHud, projectDataHandler);
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -85,10 +83,10 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, projectDataHandler, dashboardingFunctionality);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
             mapStyling = new DashboardMapStyling(ObjectBinding);
             ObjectBinding.Changed += OnMapDataChanged;
             paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
@@ -137,7 +135,7 @@ namespace Netherlands3D.Dashboarding
             {
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+                toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }

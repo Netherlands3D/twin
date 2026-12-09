@@ -17,7 +17,6 @@ namespace Netherlands3D.UI.Panels
     public class PropertyPanelBehaviour : MonoBehaviour
     {
         private PropertiesPanel propertiesPanel; //main panel for property sections
-        private readonly List<ILayerPropertyDataWithAvailability> availabilityProperties = new();
         private SecondaryPropertiesPanel secondaryPropertiesPanel;
         private ColorPicker colorPicker;
 
@@ -47,7 +46,6 @@ namespace Netherlands3D.UI.Panels
 
         private void OnDestroy()
         {
-            RemoveAvailabilityListeners();
             SelectionService selectorService = ServiceLocator.GetService<SelectionService>();
             selectorService.OnSelectLayer.RemoveListener(SpawnPanel);
             selectorService.OnNoLayerSelected.RemoveListener(ClearActivePanel);
@@ -55,7 +53,6 @@ namespace Netherlands3D.UI.Panels
 
         public void ClearActivePanel()
         {
-            RemoveAvailabilityListeners();
             propertiesPanel.ClearPropertySections();
             propertiesPanel.SetVisible(false);
             secondaryPropertiesPanel.SetVisible(false);
@@ -80,12 +77,6 @@ namespace Netherlands3D.UI.Panels
         public void SpawnPanel(LayerData layer)
         {
             ClearActivePanel();
-            foreach (var property in layer.LayerProperties)
-            {
-                if (property is ILayerPropertyDataWithAvailability availability && !availability.IsAvailable)
-                    return;
-            }
-
             propertiesPanel.SetVisible(true);
 
             CredentialsRequiredPropertyData credentials = layer.LayerProperties.Get<CredentialsRequiredPropertyData>();
@@ -119,39 +110,12 @@ namespace Netherlands3D.UI.Panels
             SpawnCollectedPanels(allPanels, layer.LayerProperties);
             
             activeLayer = layer;
-            foreach (var property in layer.LayerProperties)
-            {
-                if (property is not ILayerPropertyDataWithAvailability availability)
-                    continue;
-
-                availabilityProperties.Add(availability);
-                availability.AvailabilityChanged += OnAvailabilityChanged;
-            }
             PropertySectionOpened.Invoke(activeLayer);
             
             if (allPanels.Count == 0)
                 ClearActivePanel();
 
             propertiesPanel.UpdateButtonActiveStates();
-        }
-
-        private void OnAvailabilityChanged()
-        {
-            foreach (var property in availabilityProperties)
-            {
-                if (property.IsAvailable)
-                    continue;
-
-                ClearActivePanel();
-                return;
-            }
-        }
-
-        private void RemoveAvailabilityListeners()
-        {
-            foreach (var property in availabilityProperties)
-                property.AvailabilityChanged -= OnAvailabilityChanged;
-            availabilityProperties.Clear();
         }
 
         private List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> CollectPanelsForType(Type type)

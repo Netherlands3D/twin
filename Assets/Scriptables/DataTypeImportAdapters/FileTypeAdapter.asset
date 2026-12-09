@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82bc6d05cb91a41aea0148d635f868b8, type: 3}
+  m_Name: FileTypeAdapter
+  m_EditorClassIdentifier: 
+  fileTypeEvents:
+  - Extension: obj
+    Adapter: {fileID: 11400000, guid: 4ba05b8b9d9de4889b11a1d074708458, type: 2}
+  - Extension: json
+    Adapter: {fileID: 11400000, guid: f96e9f956c2024f139d92b4db6418a40, type: 2}
+  - Extension: geojson
+    Adapter: {fileID: 11400000, guid: f96e9f956c2024f139d92b4db6418a40, type: 2}
+  - Extension: nl3d
+    Adapter: {fileID: 11400000, guid: 7ced692139442654998e5e20d4f711a2, type: 2}
+  - Extension: glb
+    Adapter: {fileID: 11400000, guid: d5040145c2c0c440fa6e9c5a760263fa, type: 2}
+  - Extension: las
+    Adapter: {fileID: 11400000, guid: 34a0a43923df4aa5a2865dfcdaeb0846, type: 2}
+  - Extension: json
+    Adapter: {fileID: 11400000, guid: 6e1704cdf27264f12b6666fa18971ba2, type: 2}
+  - Extension: csv
+    Adapter: {fileID: 11400000, guid: c3281b49c9d74dc28d8b35845007bc1d, type: 2}
