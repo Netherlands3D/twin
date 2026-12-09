@@ -7,7 +7,7 @@ namespace Netherlands3D.Twin.Cameras
     public class CameraService : MonoBehaviour
     {
         [SerializeField] private List<Camera> cameraObjects;
-        public UnityEvent<Vector3> OnPositionChanged;
+        public UnityEvent<Vector3>OnPositionChanged;
         public UnityEvent<Camera> OnSwitchCamera = new();
         
         private Vector3 lastPosition;
