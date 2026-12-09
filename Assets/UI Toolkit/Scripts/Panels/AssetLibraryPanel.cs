@@ -1,3 +1,4 @@
+using System;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Twin.Layers.LayerTypes;
@@ -106,32 +107,6 @@ namespace Netherlands3D.UI.Panels
         { 
             var assetLibraryListViewItem = new AssetLibraryListViewItem();
             var listViewItem = new ListViewItem(assetLibraryListViewItem);
-            listViewItem.RegisterCallback<ClickEvent>(async _ =>
-            {
-                if (listViewItem.userData is not ICatalogItem item)
-                    return;
-
-                switch (item)
-                {
-                    case ICatalog catalog:
-                        {                  
-                            // if(catalog is ICatalogWithAuthorization catalogWithAuthorization)
-                            //     if (catalogWithAuthorization.StoredAuthorization == null)
-                            //         listView.EmptyText = "vereist authorisatie";
-                            //     else
-                            //         listView.SetEmptyTextToDefault();
-                            
-                            await OpenFolder(catalog.Title, await catalog.BrowseAsync());
-                            break;
-                        }
-
-                    case ICatalogItemCollection collection:
-                        {
-                            await OpenFolder(item.Title, collection);
-                            break;
-                        }
-                }
-            });
             return listViewItem;
         }
 
@@ -177,8 +152,13 @@ namespace Netherlands3D.UI.Panels
             if (item is not ListViewItem listViewItem) return;
 
             AssetLibraryListViewItem assetItem = listViewItem.Q<AssetLibraryListViewItem>();
-
+            
+            if(assetItem is null) return;
+            
             ICatalogItem catalogItem = listView.itemsSource[index] as ICatalogItem;
+            assetItem.SetCatalogItem(catalogItem);
+            if(catalogItem is ICatalogWithAuthorization)
+                assetItem.SetPanelType(typeof(ICatalogWithAuthorization));
             assetItem.LabelText = catalogItem.Title;
             var icon = catalogItem switch
             {

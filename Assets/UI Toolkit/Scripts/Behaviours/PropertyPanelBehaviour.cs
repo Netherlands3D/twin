@@ -73,6 +73,28 @@ namespace Netherlands3D.UI.Panels
                 refreshRequested = false;
             }
         }
+        
+        public void SpawnPanel(Type type)
+        {
+            ClearActivePanel();
+            propertiesPanel.SetVisible(true);
+            CheckAndSpawnPanelsForType(type);
+        }
+        
+        private void CheckAndSpawnPanelsForType(Type type)
+        {
+            var allPanels = new List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)>();
+
+            allPanels.AddRange(CollectPanelsForType(type));
+
+            allPanels.Sort((a, b) => a.panelType.Order.CompareTo(b.panelType.Order));
+            SpawnCollectedPanels(allPanels);
+            
+            if (allPanels.Count == 0)
+                ClearActivePanel();
+
+            propertiesPanel.UpdateButtonActiveStates();
+        }
 
         public void SpawnPanel(LayerData layer)
         {
@@ -131,11 +153,26 @@ namespace Netherlands3D.UI.Panels
             }
             return result;
         }
+        
+        private void SpawnCollectedPanels(List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> panels)
+        {
+            foreach (var (panelType, category) in panels)
+                CreatePanel(panelType.SectionType, category);
+        }
 
         private void SpawnCollectedPanels(List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> panels, List<LayerPropertyData> properties)
         {
             foreach (var (panelType, category) in panels)
                 CreatePanel(panelType.SectionType, category, properties);
+        }
+        
+        private void CreatePanel(Type panelType, PropertySectionCategory category)
+        {
+            var propertySection = (VisualElement)Activator.CreateInstance(panelType);
+            propertiesPanel.AddPropertySection(propertySection, category);
+
+            if (propertySection is IPropertyPanelWithColorPicker propertyPanelWithColorPicker)
+                propertyPanelWithColorPicker.ColorPicker = colorPicker;
         }
 
         private void CreatePanel(Type panelType, PropertySectionCategory category, List<LayerPropertyData> properties)
