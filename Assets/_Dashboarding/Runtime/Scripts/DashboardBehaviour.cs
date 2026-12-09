@@ -32,7 +32,6 @@ namespace Netherlands3D.Dashboarding
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
 
-        [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
@@ -42,7 +41,7 @@ namespace Netherlands3D.Dashboarding
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
         }
 
         private void Start()
