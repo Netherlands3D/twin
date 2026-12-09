@@ -19,16 +19,15 @@ namespace Netherlands3D.Dashboarding
 
         private readonly DashboardBlockOverview blockOverview;
         private readonly DashboardPhaseComparisonPanel phaseComparison;
-        private readonly ProjectDataHandler projectLoader;
+        private ProjectData project;
         private LayerService layers;
         private DashboardCsvPropertyData source;
         private DashboardData displayedData;
 
-        internal DashboardTableBinding(DashboardHUD hud, ProjectDataHandler projectLoader)
+        internal DashboardTableBinding(DashboardHUD hud)
         {
             blockOverview = hud.Q<DashboardBlockOverview>();
             phaseComparison = hud.Q<DashboardPhaseComparisonPanel>();
-            this.projectLoader = projectLoader;
         }
 
         internal void Enable()
@@ -37,12 +36,11 @@ namespace Netherlands3D.Dashboarding
                 return;
 
             layers = App.Layers;
+            project = ProjectData.Current;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.AddListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.AddListener(RefreshData);
-            projectLoader.OnLoadFailed.AddListener(OnLoadFailed);
-            RefreshData(ProjectData.Current);
+            project.OnDataChanged.AddListener(RefreshData);
+            RefreshData(project);
         }
 
         internal void Disable()
@@ -52,16 +50,11 @@ namespace Netherlands3D.Dashboarding
 
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.RemoveListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.RemoveListener(RefreshData);
-            projectLoader.OnLoadFailed.RemoveListener(OnLoadFailed);
+            project.OnDataChanged.RemoveListener(RefreshData);
+            project = null;
             layers = null;
             SetSource(null);
         }
-
-        private void OnLoadStarted() => SetSource(null);
-
-        private void OnLoadFailed() => RefreshData(ProjectData.Current);
 
         private void OnLayerAdded(LayerData layer)
         {
