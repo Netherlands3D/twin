@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Netherlands3D.Functionalities.LASImporter;
 using Netherlands3D.Functionalities.OGC3DTiles;
 using Netherlands3D.Functionalities.Wms;
@@ -13,6 +14,7 @@ using Netherlands3D.FirstPersonViewer.Layers;
 using UnityEngine;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.UI_Toolkit.Scripts;
+using UnityEngine.UIElements;
 
 namespace Netherlands3D.Twin.Layers.LayerTypes
 {
@@ -48,7 +50,9 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             RegisterIconByLayer<ObjectScatterLayerGameObject>(IconImage.SCATTER_OBJECT);
             RegisterIconByLayer<LASPointCloudLayer>(IconImage.POINT);
             RegisterIconByLayer<PolygonSelectionLayerGameObject>(IconImage.POLYGON);
+            RegisterIconByLayer<HierarchicalObjectLayerGameObject>(IconImage.OBJECT);
         }
+        
         public static void RegisterIconByProperty<T>(string icon) where T : LayerPropertyData
         {
             RegisterIconByProperty<T>(_ => icon);
@@ -90,10 +94,20 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             
             var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
 
+            //Direct cast
             if (iconsByLayer.TryGetValue(template.GetType(), out var function))
             {
                 return function(template);
             }
+
+            //Check for derived type
+            var templateType = template.GetType();
+            var match = iconsByLayer.FirstOrDefault(e => templateType.IsSubclassOf(e.Key));
+            if (match.Key != null)
+            {
+                return match.Value(template);
+            }
+            
         
             Debug.LogError($"layer type of {template.GetType()} is not specified");
             return IconImage.HELP;
