@@ -276,6 +276,9 @@ namespace Netherlands3D.Functionalities
 
         public void Download()
         {
+            if (!Netherlands3D.Twin.Projects.ProjectExportAccess.IsAllowed)
+                return;
+
             ModelFormatCreation exportScript = selectedExportFormat switch
             {
                 ExportFormat.Collada => GetOrAdd<ColladaCreation>(),

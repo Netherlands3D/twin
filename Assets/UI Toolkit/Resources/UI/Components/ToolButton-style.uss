@@ -1,2 +1,6 @@
 .toolbutton {
 }
+
+.toolbutton:disabled {
+    opacity: 1;
+}

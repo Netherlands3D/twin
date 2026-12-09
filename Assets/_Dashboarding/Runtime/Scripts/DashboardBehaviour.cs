@@ -3,6 +3,7 @@ using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
+using Netherlands3D.Dashboarding.Projects;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +32,7 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
+        private DashboardProjectProtection projectProtection;
 
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -42,6 +44,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            projectProtection = new DashboardProjectProtection(ProjectDataHandler.Instance, this);
         }
 
         private void Start()
@@ -52,6 +55,7 @@ namespace Netherlands3D.Dashboarding
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
+            projectProtection.Enable();
             Subscribe();
         }
 
@@ -63,6 +67,7 @@ namespace Netherlands3D.Dashboarding
             if (initialized)
             {
                 dashboardingProjectDataHandler.Enable();
+                projectProtection.Enable();
                 Subscribe();
         }
         }
@@ -81,7 +86,10 @@ namespace Netherlands3D.Dashboarding
         private void OnDisable()
         {
             if (initialized)
+            {
+                projectProtection.Disable();
                 dashboardingProjectDataHandler.Disable();
+            }
             csvLayerLoader.Disable();
 
             if (initialized && toggleDashboardAction != null)
@@ -95,6 +103,10 @@ namespace Netherlands3D.Dashboarding
             CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
+
+        public void DashboardProjectDownloadCompleted(string requestId) => projectProtection.CompleteDownload(requestId, true);
+
+        public void DashboardProjectDownloadFailed(string requestId) => projectProtection.CompleteDownload(requestId, false);
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
         {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI.ExtensionMethods;
 using UnityEngine.UIElements;
@@ -17,6 +18,7 @@ namespace Netherlands3D.UI.Components
             this.CloneComponentTree("Components");
             this.AddComponentStylesheet("Components");
             buttons = this.Query<ToolButton>().ToList();
+            ProjectExportAccess.BindControl(buttons.Find(button => button.ToolType == ToolType.DownloadTile));
             foreach(var entry in buttons)
                 entry.RegisterCallback<ClickEvent>(evt =>
                 {

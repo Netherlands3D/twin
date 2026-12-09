@@ -48,6 +48,9 @@ namespace Netherlands3D.Twin.Projects
         public UnityEvent<ProjectData> OnLoadCompleted;
         public UnityEvent OnLoadFailed;
 
+        // Return true when the handler takes ownership of the flow, including cancellation and completion.
+        public Func<string, string, bool> SaveProjectHandler { get; set; }
+
         private static ProjectDataHandler instance;
         
         private string DefaultFileName = "NL3D_Project_";
@@ -137,7 +140,15 @@ namespace Netherlands3D.Twin.Projects
 
         public void SaveProject()
         {
-            SaveAsFile();
+            if (!ProjectExportAccess.IsAllowed)
+            {
+                ServiceLocator.GetService<ToolService>().GetTool(ToolType.SaveProject).Close();
+                return;
+            }
+
+            if (SaveProjectHandler?.Invoke(DefaultFileName, ProjectFileExtension) != true)
+                SaveAsFile();
+
             ToolService tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
         }
@@ -164,43 +175,82 @@ namespace Netherlands3D.Twin.Projects
             if (filePath.ToLower().EndsWith(".nl3d"))
             {
                 Debug.Log("loading nl3d file: " + filePath);
-                App.Layers.Remove(ProjectData.Current.RootLayer);
-                ProjectData.Current.ClearFunctionalityData();
-            
-                Resources.UnloadUnusedAssets();
-
-                // Open the zip file
-                using FileStream fs = File.OpenRead(filePath);
-
-                //Extract specific project.json from zip using CsharpLib
-                using ZipFile zf = new(fs);
-
-                foreach (ZipEntry zipEntry in zf)
+                ZipFile archive;
+                try
                 {
-                    // TODO: this does not yet support directories
-                    if (!zipEntry.IsFile) continue;
-
-                    using Stream zipStream = zf.GetInputStream(zipEntry);
-                    if (zipEntry.Name == ProjectJsonFileNameInZip)
-                    {
-                        using StreamReader sr = new(zipStream);
-                        string json = sr.ReadToEnd();
-
-                        LoadJSON(json);
-                        continue;
-                    }
-                
-                    string fullZipToPath = Path.Combine(Application.persistentDataPath, zipEntry.Name);
-                    using FileStream streamWriter = File.Create(fullZipToPath);
-                    zipStream.CopyTo(streamWriter);
+                    archive = new ZipFile(filePath);
                 }
-                var project = ProjectData.Current;
-                OnLoadCompleted.Invoke(project);
-                return project;
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ZipException)
+                {
+                    Debug.LogWarning($"Project archive could not be opened ({exception.GetType().Name}).");
+                    App.Snackbar.DisplayError("Dit projectbestand kan niet worden geopend. Controleer of het een geldig NL3D-project is.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                using ZipFile zf = archive;
+                var projectEntry = zf.GetEntry(ProjectJsonFileNameInZip);
+                if (projectEntry == null || !projectEntry.IsFile)
+                {
+                    App.Snackbar.DisplayError("Dit projectbestand bevat geen project.json en kan niet worden geopend.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                if (projectEntry.IsCrypted)
+                {
+                    App.Snackbar.DisplayError("Dit beveiligde project kun je alleen openen in een NL3D-viewer met dashboarding.");
+                    OnLoadFailed.Invoke();
+                    return null;
+                }
+
+                return LoadProjectArchive(zf);
             }
 
             OnLoadFailed.Invoke();
             return null;
+        }
+
+        // The caller owns the archive and validates protected contents before applying them.
+        public ProjectData LoadProjectArchive(ZipFile zf)
+        {
+            var isProtected = zf.GetEntry(ProjectJsonFileNameInZip).IsCrypted;
+            if (isProtected)
+                ProjectExportAccess.SetAllowed(false);
+
+            App.Layers.Remove(ProjectData.Current.RootLayer);
+            ProjectData.Current.ClearFunctionalityData();
+
+            Resources.UnloadUnusedAssets();
+
+            foreach (ZipEntry zipEntry in zf)
+            {
+                // TODO: this does not yet support directories
+                if (!zipEntry.IsFile) continue;
+
+                using Stream zipStream = zf.GetInputStream(zipEntry);
+                if (zipEntry.Name == ProjectJsonFileNameInZip)
+                {
+                    using StreamReader sr = new(zipStream);
+                    string json = sr.ReadToEnd();
+
+                    if (!LoadJSON(json))
+                    {
+                        App.Snackbar.DisplayError("De projectgegevens konden niet worden geladen.");
+                        OnLoadFailed.Invoke();
+                        return null;
+                    }
+                    continue;
+                }
+
+                string fullZipToPath = Path.Combine(Application.persistentDataPath, zipEntry.Name);
+                using FileStream streamWriter = File.Create(fullZipToPath);
+                zipStream.CopyTo(streamWriter);
+            }
+            var project = ProjectData.Current;
+            ProjectExportAccess.SetAllowed(!isProtected);
+            OnLoadCompleted.Invoke(project);
+            return project;
         }
 
         private readonly JsonSerializerSettings serializerSettings = new()
@@ -210,7 +260,7 @@ namespace Netherlands3D.Twin.Projects
             SerializationBinder = new DataContractSerializationBinder(new DefaultSerializationBinder())
         };
         
-        private void LoadJSON(string json)
+        private bool LoadJSON(string json)
         {
             try
             {
@@ -219,6 +269,7 @@ namespace Netherlands3D.Twin.Projects
             catch(Exception e)
             {
                 Debug.LogException(e);
+                return false;
             }
 
             ProjectData.Current.RootLayer.ReconstructParentsRecursive();
@@ -227,10 +278,14 @@ namespace Netherlands3D.Twin.Projects
             Debug.Log("Loaded project with uuid: " + ProjectData.Current.UUID);
             ProjectData.Current.OnDataChanged.Invoke(ProjectData.Current);
             ProjectData.Current.LoadVisualizations();
+            return true;
         }
         
         public void SaveAsFile()
         {
+            if (!ProjectExportAccess.IsAllowed)
+                return;
+
             ProjectData.Current.RefreshUUID();
 
             // Set the timestamp when the data was saved
@@ -268,6 +323,21 @@ namespace Netherlands3D.Twin.Projects
             SaveFile(lastSavePath);
         }
 
+        public void WriteProjectContents(ZipOutputStream outputStream)
+        {
+            var previousStream = zipOutputStream;
+            zipOutputStream = outputStream;
+            try
+            {
+                WriteProjectToZip(ProjectData.Current, outputStream);
+                WriteProjectAssetsToZipfile(ProjectData.Current, outputStream);
+            }
+            finally
+            {
+                zipOutputStream = previousStream;
+            }
+        }
+
         private void WriteProjectAssetsToZipfile(ProjectData projectData, ZipOutputStream zipOutputStream)
         {
             var projectAssets = projectData
@@ -285,7 +355,7 @@ namespace Netherlands3D.Twin.Projects
             var relativePath = layerAsset.Uri.LocalPath.TrimStart('\\', '/');
             var absolutePath = Path.Combine(Application.persistentDataPath, relativePath);
             
-            var entry = new ZipEntry(relativePath);
+            var entry = CreateZipEntry(relativePath, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
             byte[] fileBytes = File.ReadAllBytes(absolutePath);
             zipOutputStream.Write(fileBytes, 0, fileBytes.Length);
@@ -294,10 +364,18 @@ namespace Netherlands3D.Twin.Projects
         private void WriteProjectToZip(ProjectData projectData, ZipOutputStream zipOutputStream)
         {
             var jsonProject = JsonConvert.SerializeObject(projectData, serializerSettings);
-            var entry = new ZipEntry(ProjectJsonFileNameInZip);
+            var entry = CreateZipEntry(ProjectJsonFileNameInZip, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
             byte[] jsonBytes = System.Text.Encoding.UTF8.GetBytes(jsonProject.ToString());
             zipOutputStream.Write(jsonBytes, 0, jsonBytes.Length);
+        }
+
+        private static ZipEntry CreateZipEntry(string name, ZipOutputStream outputStream)
+        {
+            return new ZipEntry(name)
+            {
+                AESKeySize = string.IsNullOrEmpty(outputStream.Password) ? 0 : 256
+            };
         }
 
         private void SaveFile(string lastSavePath)
@@ -345,7 +423,7 @@ namespace Netherlands3D.Twin.Projects
 
             byte[] buffer = new byte[4096];
             var randomFileTag = DateTime.Now.ToString("yyyyMMddHHmmss");
-            ZipEntry entry = new ZipEntry(randomFileTag + "_" + fileName);
+            ZipEntry entry = CreateZipEntry(randomFileTag + "_" + fileName, zipOutputStream);
             zipOutputStream.PutNextEntry(entry);
 
             using FileStream fs = File.OpenRead(persistentDataPath);

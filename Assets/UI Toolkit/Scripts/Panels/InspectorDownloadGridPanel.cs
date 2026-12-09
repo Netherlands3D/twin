@@ -1,6 +1,7 @@
 using Netherlands3D.Functionalities;
 using Netherlands3D.Functionalities.AreaDownload;
 using Netherlands3D.Services;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
@@ -35,6 +36,7 @@ namespace Netherlands3D.UI.Panels
         private DropDown dropDown => this.Q<DropDown>("DropDown");
 
         private Button downloadButton;
+        private string downloadTooltip;
         
         public InspectorDownloadGridPanel()
         {
@@ -43,6 +45,7 @@ namespace Netherlands3D.UI.Panels
             
             thumbnailContainer = this.Q<VisualElement>("ThumbnailContainer");
             downloadButton = this.Q<Button>("DownloadButton");
+            downloadTooltip = downloadButton.tooltip;
             copyZW = this.Q<Button>("ButtonCopyZw");
             copyNO = this.Q<Button>("ButtonCopyNo");
             zw_x = this.Q<NumberField>("ZW_X");
@@ -61,6 +64,7 @@ namespace Netherlands3D.UI.Panels
                 downloadInspectorService.OnSelectionBoundsChanged.AddListener(GetFeatureThumbnail); 
                 downloadInspectorService.OnSelectionBoundsChanged.AddListener(UpdateFields);
                 downloadInspectorService.OnSelectionBoundsChanged.AddListener(UpdateDownloadButton);
+                ProjectExportAccess.Changed += UpdateExportAvailability;
 
                 UpdateDownloadButton(downloadInspectorService.SelectedArea); 
                 agreeToggle.RegisterCallback<ChangeEvent<bool>>(evt => UpdateDownloadButton(downloadInspectorService.SelectedArea));
@@ -78,6 +82,7 @@ namespace Netherlands3D.UI.Panels
                 downloadInspectorService.OnSelectionBoundsChanged.RemoveListener(GetFeatureThumbnail);
                 downloadInspectorService.OnSelectionBoundsChanged.RemoveListener(UpdateFields);
                 downloadInspectorService.OnSelectionBoundsChanged.RemoveListener(UpdateDownloadButton);
+                ProjectExportAccess.Changed -= UpdateExportAvailability;
             });
         }
         private void SetExportFormat(int state)
@@ -88,19 +93,22 @@ namespace Netherlands3D.UI.Panels
 
         private void UpdateDownloadButton(Bounds bounds)
         {
-            bool downloadActive = true;
+            bool downloadActive = ProjectExportAccess.IsAllowed;
             if (bounds.size == Vector3.zero)
                 downloadActive = false;
             if(agreeToggle.value == false)
                 downloadActive = false;
 
             downloadButton.SetEnabled(downloadActive); //visible, but greyed out
+            downloadButton.tooltip = ProjectExportAccess.IsAllowed ? downloadTooltip : ProjectExportAccess.RestrictedTooltip;
         }
 
         private void DownloadSelection()
         {
             downloadInspectorService.Download();
         }
+
+        private void UpdateExportAvailability() => UpdateDownloadButton(downloadInspectorService.SelectedArea);
 
         private void CopySouthWest(ClickEvent evt)
         {
