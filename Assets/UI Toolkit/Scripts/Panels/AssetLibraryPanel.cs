@@ -46,6 +46,7 @@ namespace Netherlands3D.UI.Panels
 
             listView.makeItem = MakeListViewItem;
             listView.bindItem = BindListViewItem;
+            listView.unbindItem = UnBindListViewItem;
             breadcrumb.CrumbClicked += OnBreadcrumbClicked;
 
             RegisterCallback<AttachToPanelEvent>(_ =>
@@ -149,17 +150,12 @@ namespace Netherlands3D.UI.Panels
 
         private void BindListViewItem(VisualElement item, int index)
         {
-            if (item is not ListViewItem listViewItem) return;
-
-            AssetLibraryListViewItem assetItem = listViewItem.Q<AssetLibraryListViewItem>();
-            
-            if(assetItem is null) return;
-            
+            AssetLibraryListViewItem assetItem = item.Q<AssetLibraryListViewItem>();
             ICatalogItem catalogItem = listView.itemsSource[index] as ICatalogItem;
             assetItem.SetCatalogItem(catalogItem);
-            if(catalogItem is ICatalogWithAuthorization)
-                assetItem.SetPanelType(typeof(ICatalogWithAuthorization));
             assetItem.LabelText = catalogItem.Title;
+            assetItem.OnClickItem.AddListener(OnClick);
+            
             var icon = catalogItem switch
             {
                 ICatalogItemCollection => IconImage.FOLDER,
@@ -201,7 +197,37 @@ namespace Netherlands3D.UI.Panels
             }
 
             assetItem.Image = icon;
-            listViewItem.userData = catalogItem;
+            item.userData = catalogItem;
+        }
+        
+        private void UnBindListViewItem(VisualElement item, int index)
+        {
+            AssetLibraryListViewItem assetItem = item.Q<AssetLibraryListViewItem>();
+            assetItem.OnClickItem.RemoveListener(OnClick);
+        }
+
+        private async void OnClick(ICatalogItem item)
+        {
+            switch (item)
+            {
+                case ICatalog catalog:
+                {                  
+                    // if(catalog is ICatalogWithAuthorization catalogWithAuthorization)
+                    //     if (catalogWithAuthorization.StoredAuthorization == null)
+                    //         listView.EmptyText = "vereist authorisatie";
+                    //     else
+                    //         listView.SetEmptyTextToDefault();
+                            
+                    await OpenFolder(catalog.Title, await catalog.BrowseAsync());
+                    break;
+                }
+
+                case ICatalogItemCollection collection:
+                {
+                    await OpenFolder(item.Title, collection);
+                    break;
+                }
+            }
         }
     }
 }

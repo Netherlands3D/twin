@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Netherlands3D.Catalogs;
 using Netherlands3D.Functionalities.ObjectInformation;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
@@ -74,21 +75,22 @@ namespace Netherlands3D.UI.Panels
             }
         }
         
-        public void SpawnPanel(Type type)
+        public void SpawnPanel(ICatalogItem item)
         {
             ClearActivePanel();
             propertiesPanel.SetVisible(true);
-            CheckAndSpawnPanelsForType(type);
+            CheckAndSpawnPanelsForCatalogItem(item);
         }
         
-        private void CheckAndSpawnPanelsForType(Type type)
+        private void CheckAndSpawnPanelsForCatalogItem(ICatalogItem item)
         {
             var allPanels = new List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)>();
-
-            allPanels.AddRange(CollectPanelsForType(type));
+            
+            foreach (var interfaceType in item.GetType().GetInterfaces())
+                allPanels.AddRange(CollectPanelsForType(interfaceType));
 
             allPanels.Sort((a, b) => a.panelType.Order.CompareTo(b.panelType.Order));
-            SpawnCollectedPanels(allPanels);
+            SpawnCollectedPanels(allPanels, item);
             
             if (allPanels.Count == 0)
                 ClearActivePanel();
@@ -154,10 +156,10 @@ namespace Netherlands3D.UI.Panels
             return result;
         }
         
-        private void SpawnCollectedPanels(List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> panels)
+        private void SpawnCollectedPanels(List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> panels, ICatalogItem item)
         {
             foreach (var (panelType, category) in panels)
-                CreatePanel(panelType.SectionType, category);
+                CreatePanel(item, panelType.SectionType, category);
         }
 
         private void SpawnCollectedPanels(List<(RegisteredPropertySectionType panelType, PropertySectionCategory category)> panels, List<LayerPropertyData> properties)
@@ -166,13 +168,18 @@ namespace Netherlands3D.UI.Panels
                 CreatePanel(panelType.SectionType, category, properties);
         }
         
-        private void CreatePanel(Type panelType, PropertySectionCategory category)
+        private void CreatePanel(ICatalogItem item, Type panelType, PropertySectionCategory category)
         {
             var propertySection = (VisualElement)Activator.CreateInstance(panelType);
             propertiesPanel.AddPropertySection(propertySection, category);
 
             if (propertySection is IPropertyPanelWithColorPicker propertyPanelWithColorPicker)
                 propertyPanelWithColorPicker.ColorPicker = colorPicker;
+           
+            if(propertySection is CatalogPropertySection && item is ICatalog catalog)
+            {
+                ((CatalogPropertySection)propertySection).LoadFromCatalog(catalog);
+            }
         }
 
         private void CreatePanel(Type panelType, PropertySectionCategory category, List<LayerPropertyData> properties)
