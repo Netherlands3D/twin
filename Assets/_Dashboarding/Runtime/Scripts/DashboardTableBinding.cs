@@ -75,7 +75,6 @@ namespace Netherlands3D.Dashboarding
                 chart.NumberCulture = NumberCulture;
             housingChart.ValueFormat = "#,0";
             housingChart.RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
-            phaseComparison.ViewChanged += UpdateSidebarExplanation;
             phaseView.RegisterValueChangedCallback(_ => UpdateSidebarExplanation());
         }
 
@@ -86,6 +85,7 @@ namespace Netherlands3D.Dashboarding
 
             layers = App.Layers;
             project = ProjectData.Current;
+            phaseComparison.ViewChanged.AddListener(UpdateSidebarExplanation);
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             project.OnDataChanged.AddListener(RefreshData);
@@ -97,6 +97,7 @@ namespace Netherlands3D.Dashboarding
             if (layers == null)
                 return;
 
+            phaseComparison.ViewChanged.RemoveListener(UpdateSidebarExplanation);
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             project.OnDataChanged.RemoveListener(RefreshData);
@@ -127,10 +128,10 @@ namespace Netherlands3D.Dashboarding
             if (!ReferenceEquals(source, property))
             {
                 if (source != null)
-                    source.DataChanged -= OnDataChanged;
+                    source.DataChanged.RemoveListener(OnDataChanged);
                 source = property;
                 if (source != null)
-                    source.DataChanged += OnDataChanged;
+                    source.DataChanged.AddListener(OnDataChanged);
             }
 
             ShowData(source?.Data);
