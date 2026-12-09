@@ -186,7 +186,7 @@ namespace Netherlands3D.CityJson.Visualisation
             meshes = new Dictionary<CityGeometry, MeshWithMaterials>(cityObject.Geometries.Count);
             var cityJson = GetComponentInParent<CityJSON>();
             var coordinateSystem = cityObject.CoordinateSystem;
-            Vector3Double origin = cityJson.SourceOrigin;
+            Vector3Double origin = cityJson.AbsoluteCenter;
             if (coordinateSystem != CoordinateSystem.Undefined)
             {
                 var convertedOrigin = new Coordinate(cityJson.CoordinateSystem, origin.x, origin.y, origin.z).Convert(coordinateSystem);
