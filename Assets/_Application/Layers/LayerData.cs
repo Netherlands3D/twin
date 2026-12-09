@@ -68,13 +68,13 @@ namespace Netherlands3D.Twin.Layers
         [JsonIgnore]
         public bool ActiveSelf
         {
-            get => activeSelf;
+            get => activeSelf && isAvailable;
             set
             {
                 if(value == activeSelf)
                     return;
                 
-                activeSelf = value && isAvailable;
+                activeSelf = value;
                 ActiveSelfChanged.Invoke(value);
                 UpdateActiveInHierarchy();
             }
@@ -156,7 +156,6 @@ namespace Netherlands3D.Twin.Layers
             set
             {
                 isAvailable = value;
-                ActiveSelf = false;
                 IsAvailableChanged.Invoke(value);
             }
         }
