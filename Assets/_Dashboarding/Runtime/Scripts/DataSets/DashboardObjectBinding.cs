@@ -11,6 +11,7 @@ using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
+using UnityEngine.Events;
 using LayerService = Netherlands3D.Twin.Services.Layers;
 
 namespace Netherlands3D.Dashboarding.DataSets
@@ -47,7 +48,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         public IEnumerable<CityJSONLayerGameObject> Visualizations => visualizations.OfType<CityJSONLayerGameObject>().Where(IsCurrent);
         public IEnumerable<HierarchicalObjectLayerGameObject> ObjVisualizations => visualizations.Where(visualization => IsCurrent(visualization) && visualization.GetComponent<OBJSpawner>() != null);
         public IEnumerable<HierarchicalObjectLayerGameObject> GlbVisualizations => visualizations.Where(visualization => IsCurrent(visualization) && visualization.GetComponent<GLBSpawner>() != null);
-        public event Action Changed;
+        public UnityEvent Changed { get; } = new();
 
         public static bool IsDashboardLayerName(string name) => name?.TrimStart().StartsWith("dashboard", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -340,7 +341,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                 App.Snackbar?.DisplayError(message);
             }
             reportedInvalidBlockCount = invalidBlockCount;
-            Changed?.Invoke();
+            Changed.Invoke();
         }
 
         private void BindObjMaterials(HierarchicalObjectLayerGameObject visualization, ref int invalidBlockCount)
