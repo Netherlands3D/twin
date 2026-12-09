@@ -21,7 +21,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardObjectBinding : IDisposable
     {
         private readonly LayerService layers;
-        private readonly ProjectDataHandler projectLoader;
+        private readonly ProjectData project;
         private readonly Functionality functionality;
         private readonly HashSet<HierarchicalObjectLayerGameObject> visualizations = new();
         private readonly HashSet<LayerData> namedLayers = new();
@@ -102,16 +102,15 @@ namespace Netherlands3D.Dashboarding.DataSets
             return null;
         }
 
-        public DashboardObjectBinding(LayerService layers, ProjectDataHandler projectLoader, Functionality functionality)
+        public DashboardObjectBinding(LayerService layers, Functionality functionality)
         {
             this.layers = layers;
-            this.projectLoader = projectLoader;
+            project = ProjectData.Current;
             this.functionality = functionality;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             layers.VisualizationCreated.AddListener(OnVisualizationCreated);
-            if (projectLoader != null)
-                projectLoader.OnLoadCompleted.AddListener(OnProjectLoaded);
+            project.OnDataChanged.AddListener(OnProjectLoaded);
             functionality.OnEnableFunctionality.AddListener(Refresh);
             functionality.OnDisableFunctionality.AddListener(Refresh);
             Refresh(true);
@@ -122,8 +121,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             layers.VisualizationCreated.RemoveListener(OnVisualizationCreated);
-            if (projectLoader != null)
-                projectLoader.OnLoadCompleted.RemoveListener(OnProjectLoaded);
+            project.OnDataChanged.RemoveListener(OnProjectLoaded);
             functionality.OnEnableFunctionality.RemoveListener(Refresh);
             functionality.OnDisableFunctionality.RemoveListener(Refresh);
             if (source != null)

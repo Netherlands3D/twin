@@ -44,6 +44,9 @@ namespace Netherlands3D.Twin.Layers
         [SerializeField, DataMember] protected List<LayerPropertyData> layerProperties = new();        
 
         [JsonIgnore] private bool hasValidCredentials = true; //assume credentials are not needed. not serialized because we don't save credentials
+
+        [JsonIgnore] private bool isAvailable = true;
+        
         [JsonIgnore] public RootLayer Root => ProjectData.Current.RootLayer;
         [JsonIgnore] public LayerData ParentLayer => parent;
 
@@ -65,7 +68,7 @@ namespace Netherlands3D.Twin.Layers
         [JsonIgnore]
         public bool ActiveSelf
         {
-            get => activeSelf;
+            get => activeSelf && isAvailable;
             set
             {
                 if(value == activeSelf)
@@ -145,8 +148,19 @@ namespace Netherlands3D.Twin.Layers
                 HasValidCredentialsChanged.Invoke(value);
             }
         }
+        
+        [JsonIgnore]
+        public bool IsAvailable
+        {
+            get => isAvailable;
+            set
+            {
+                isAvailable = value;
+                IsAvailableChanged.Invoke(value);
+            }
+        }
 
-        [JsonIgnore] public bool HasProperties => LayerProperties.Count > 0;
+        public bool HasProperties => LayerProperties.Count > 0;
         
         [DataMember] protected string prefabId;
 
@@ -182,6 +196,7 @@ namespace Netherlands3D.Twin.Layers
         [JsonIgnore] public readonly UnityEvent<LayerPropertyData> PropertyRemoved = new();
        
         [JsonIgnore] public readonly UnityEvent<bool> HasValidCredentialsChanged = new();
+        [JsonIgnore] public readonly UnityEvent<bool> IsAvailableChanged = new();
         [JsonIgnore] public bool IsDisposed {get; private set;}
 
         /// <summary>
