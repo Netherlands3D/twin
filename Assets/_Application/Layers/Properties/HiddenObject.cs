@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using Netherlands3D.CartesianTiles;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Functionalities.ObjectInformation;
@@ -21,8 +19,6 @@ namespace Netherlands3D.Twin.layers.properties
         public bool debugFeatures = false;
         
         private LayerGameObject visualization;
-        private readonly HashSet<string> styledObjectIds = new();
-        public event Action<ObjectMapping> PreparingMappingStyling;
         
         
         public void LoadProperties(List<LayerPropertyData> properties)
@@ -43,9 +39,8 @@ namespace Netherlands3D.Twin.layers.properties
             hiddenObjectsPropertyData.OnHiddenObjectDataStylingRuleRemoved.AddListener(OnHiddenObjectRemoved);
             
             visualization.OnStylingFeatureCreated += AddAttributesToLayerFeature;
-            visualization.StylingChanged += OnStylingChanged;
+            hiddenObjectsPropertyData.OnStylingChanged.AddListener(OnStylingChanged);
             visualization.LayerData.LayerDestroyed.AddListener(OnDestroyLayer);
-            visualization.LayerData.OnPrefabIdChanged.AddListener(OnDestroyLayer);
             
             if(debugFeatures)
             {
@@ -58,44 +53,64 @@ namespace Netherlands3D.Twin.layers.properties
             //we have to apply styling when mappings are created, before we cannot load the values like from awake
             binaryMeshLayer.OnMappingCreated.AddListener(OnAddedMapping);         
             binaryMeshLayer.OnMappingRemoved.AddListener(OnRemovedMapping);
-            OnStylingChanged();
         }
         
-        private void UpdateFeatureColor(StylingFeature feature, Symbolizer symbolizer)
+        private bool UpdateFeatureColor(StylingFeature feature)
         {
-            if (feature.Geometry is not ObjectMappingItem item) return;
-
-            var layerId = visualization.LayerData.Id.ToString();
-            var visibility = symbolizer?.GetVisibility();
-            var fillColor = symbolizer?.GetFillColor();
-            if (!visibility.HasValue && !fillColor.HasValue)
+            //do cascading to get css result styling
+            Symbolizer symbolizer = visualization.GetStyling(feature);
+        
+            if (feature.Geometry is ObjectMappingItem item)
             {
-                styledObjectIds.Remove(item.objectID);
-                Interaction.RemoveLayerColor(layerId, item.objectID);
-                return;
+                bool? visiblity = symbolizer.GetVisibility();
+                if (visiblity.HasValue)
+                {
+                    string id = feature.Attributes[HiddenObjectsPropertyData.VisibilityAttributeIdentifier];
+                    Color storedColor = symbolizer.GetFillColor() ?? Color.white;
+                    var visibilityColor = visiblity == true ? storedColor : Color.clear;
+                    
+                    var layerId = visualization.LayerData.Id.ToString();
+                    if (Interaction.TryGetLayerColor(layerId, id, out var currentColor) && currentColor.Equals(visibilityColor)) //implicit cast to color32
+                    {
+                        return false;
+                    }
+                    Interaction.AddLayerColor(layerId, id, visibilityColor);
+                    return true;
+                }
             }
-
-            Color32 color = visibility == false ? Color.clear : fillColor ?? Color.white;
-            styledObjectIds.Add(item.objectID);
-            if (Interaction.TryGetLayerColor(layerId, item.objectID, out var currentColor) && currentColor.Equals(color))
-                return;
-
-            Interaction.AddLayerColor(layerId, item.objectID, color);
+            return false;
         }
         
         private void OnStylingChanged()
         {
+            bool changed = false;
+
+            foreach (var (_, feature) in visualization.StylingFeatures)
+            {
+                changed |= UpdateFeatureColor(feature);
+            }
+            
+            if (!changed)
+            {
+                return;
+            }
+            
             if(visualization is not CartesianTileLayerGameObject cartesianTile) return;
             if (cartesianTile.Layer is not BinaryMeshLayer binaryMeshLayer) return;
             
             foreach (KeyValuePair<Vector2Int, ObjectMapping> kv in binaryMeshLayer.Mappings)
             {
-                OnAddedMapping(kv.Value);
+                Interaction.ApplyColors(kv.Value, visualization.LayerData.Id.ToString());
             }
         }
 
         private void OnHiddenObjectRemoved(string id)
         {
+            var layerId = visualization.LayerData.Id.ToString();
+            if (!Interaction.TryGetLayerColor(layerId, id, out _)) return;
+            
+            Interaction.RemoveLayerColor(layerId, id);
+            
             if (visualization is not CartesianTileLayerGameObject cartesianTile) return;
             if (cartesianTile.Layer is not BinaryMeshLayer binaryMeshLayer) return;
 
@@ -103,7 +118,7 @@ namespace Netherlands3D.Twin.layers.properties
             {
                 if (kv.Value.items.ContainsKey(id))
                 {
-                    OnAddedMapping(kv.Value);
+                    Interaction.ApplyColors(kv.Value, layerId);
                 }
             }
         }
@@ -133,12 +148,10 @@ namespace Netherlands3D.Twin.layers.properties
         {  
             HiddenObjectsPropertyData stylingPropertyData = visualization.LayerData.GetProperty<HiddenObjectsPropertyData>();
             if (stylingPropertyData == null) return;
-
-            PreparingMappingStyling?.Invoke(mapping);
             
             var hasStyledObjects = false;
 
-            // Only create features for persisted visibility rules; other style sources register their own features.
+            //only create features and add them for existing data in styling rules
             foreach (KeyValuePair<string, StylingRule> kv in stylingPropertyData.StylingRules)
             {
                 if (kv.Key.Contains(HiddenObjectsPropertyData.VisibilityIdentifier))
@@ -146,21 +159,12 @@ namespace Netherlands3D.Twin.layers.properties
                     string objectId = stylingPropertyData.GetStylingRuleName(kv.Key);
                     if (mapping.items.TryGetValue(objectId, out var item))
                     {
-                        if (!visualization.StylingFeatures.ContainsKey(item))
-                            visualization.StylingFeatures.Add(item, visualization.CreateFeature(item));
+                        var layerFeature = visualization.CreateFeature(item);
+                        visualization.StylingFeatures.Add(layerFeature.Geometry, layerFeature);
+                        UpdateFeatureColor(layerFeature);
+                        hasStyledObjects = true;
                     }
                 }
-            }
-
-            foreach (var item in mapping.items.Values)
-            {
-                var feature = visualization.GetStylingFeatureByGeometry(item);
-                if (feature == null) continue;
-
-                // Another tile may already have removed this BAG-ID's shared color.
-                hasStyledObjects = true;
-                var symbolizer = visualization.GetStyling(feature);
-                UpdateFeatureColor(feature, symbolizer);
             }
 
             if (hasStyledObjects)
@@ -175,12 +179,6 @@ namespace Netherlands3D.Twin.layers.properties
             foreach (ObjectMappingItem item in mapping.items.Values)
             {
                 visualization.StylingFeatures.Remove(item);
-                if (styledObjectIds.Contains(item.objectID) && visualization is CartesianTileLayerGameObject cartesianTile && cartesianTile.Layer is BinaryMeshLayer binaryMeshLayer &&
-                    !binaryMeshLayer.Mappings.Values.Any(other => other && other.items.ContainsKey(item.objectID)))
-                {
-                    Interaction.RemoveLayerColor(visualization.LayerData.Id.ToString(), item.objectID);
-                    styledObjectIds.Remove(item.objectID);
-                }
             }
         }
 
@@ -221,13 +219,8 @@ namespace Netherlands3D.Twin.layers.properties
             HiddenObjectsPropertyData hiddenObjectsPropertyData = visualization.LayerData.GetProperty<HiddenObjectsPropertyData>();
             
             visualization.OnStylingFeatureCreated -= AddAttributesToLayerFeature;
-            hiddenObjectsPropertyData.OnHiddenObjectDataStylingRuleRemoved.RemoveListener(OnHiddenObjectRemoved);
-            visualization.StylingChanged -= OnStylingChanged;
+            hiddenObjectsPropertyData.OnStylingChanged.RemoveListener(OnStylingChanged);
             visualization.LayerData.LayerDestroyed.RemoveListener(OnDestroyLayer);
-            visualization.LayerData.OnPrefabIdChanged.RemoveListener(OnDestroyLayer);
-            foreach (var id in styledObjectIds)
-                Interaction.RemoveLayerColor(visualization.LayerData.Id.ToString(), id);
-            styledObjectIds.Clear();
             
             if(visualization is not CartesianTileLayerGameObject cartesianTile) return;
             if (cartesianTile.Layer is not BinaryMeshLayer binaryMeshLayer) return;

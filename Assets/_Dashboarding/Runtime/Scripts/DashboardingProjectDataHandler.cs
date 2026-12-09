@@ -1,4 +1,3 @@
-using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
@@ -9,22 +8,14 @@ namespace Netherlands3D.Dashboarding
 {
     public class DashboardingProjectDataHandler
     {
-        private readonly ProjectDataHandler projectDataHandler;
         private LayerService layerService;
-
-        public DashboardingProjectDataHandler(ProjectDataHandler projectDataHandler)
-        {
-            this.projectDataHandler = projectDataHandler;
-        }
-
+        
         public void Enable()
         {
             layerService = App.Layers;
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.AddListener(OnDashboardingChanged);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.AddListener(OnDashboardingChanged);
-            projectDataHandler.OnLoadStarted.AddListener(OnLoadStarted);
-            projectDataHandler.OnLoadCompleted.AddListener(UpdateCsvAssets);
-            projectDataHandler.OnLoadFailed.AddListener(OnDashboardingChanged);
+            ProjectData.Current.OnDataChanged.AddListener(UpdateCsvAssets);
             layerService.LayerAdded.AddListener(OnLayerAdded);
             layerService.LayerRemoved.AddListener(OnLayerRemoved);
             if (ProjectData.Current != null)
@@ -35,16 +26,12 @@ namespace Netherlands3D.Dashboarding
         {
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.RemoveListener(OnDashboardingChanged);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.RemoveListener(OnDashboardingChanged);
-            projectDataHandler.OnLoadStarted.RemoveListener(OnLoadStarted);
-            projectDataHandler.OnLoadCompleted.RemoveListener(UpdateCsvAssets);
-            projectDataHandler.OnLoadFailed.RemoveListener(OnDashboardingChanged);
+            ProjectData.Current.OnDataChanged.RemoveListener(UpdateCsvAssets);
             layerService.LayerAdded.RemoveListener(OnLayerAdded);
             layerService.LayerRemoved.RemoveListener(OnLayerRemoved);
             layerService = null;
         }
-
-        private void OnLoadStarted() => CsvLayerLoader.Instance.CancelAll();
-
+        
         private void OnLayerAdded(LayerData layer)
         {
             if (DashboardingConfigurator.IsDashboardingEnabled)
@@ -55,10 +42,7 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDashboardingChanged()
         {
-            if (!DashboardingConfigurator.IsDashboardingEnabled)
-                CsvLayerLoader.Instance.CancelAll();
-            if (ProjectData.Current != null)
-                UpdateCsvAssets(ProjectData.Current);
+            UpdateCsvAssets(ProjectData.Current);
         }
 
         private void UpdateCsvAssets(ProjectData project)
@@ -67,20 +51,23 @@ namespace Netherlands3D.Dashboarding
             foreach (var layer in project.RootLayer.GetFlatHierarchy())
             {
                 if (layer.IsDisposed) continue;
-
+                
                 var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
-                var buildingColors = layer.GetProperty<CartesianTileSubObjectColorPropertyData>();
+                if (dashboard != null)
+                {
+                    layer.IsAvailable = enabled;
+                }
                 if (!enabled)
                 {
+                    
                     dashboard?.ClearLoadedData();
-                    buildingColors?.ClearLoadedColors();
                 }
                 else
                 {
                     CsvLayerLoader.Instance.Load(layer);
                 }
-                dashboard?.NotifyAvailabilityChanged();
-                buildingColors?.NotifyAvailabilityChanged();
+                //dashboard?.NotifyAvailabilityChanged();
+                //TODO FIX
             }
         }
     }

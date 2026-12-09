@@ -6,7 +6,6 @@ using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
@@ -48,7 +47,6 @@ namespace Netherlands3D.Dashboarding
         private DropDown mapColorSelection;
         private VisualElement mapLegend;
 
-        [SerializeField] private ProjectDataHandler projectDataHandler;
         [SerializeField] private Functionality dashboardingFunctionality;
 
         private void Awake()
@@ -58,8 +56,8 @@ namespace Netherlands3D.Dashboarding
             dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
-            dashboardingProjectDataHandler = new DashboardingProjectDataHandler(projectDataHandler);
-            tableBinding = new DashboardTableBinding(dashboardHud, projectDataHandler);
+            dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -99,12 +97,12 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            toolbarNavigation.OnDashboardClicked += OpenDashboard;
+            toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, projectDataHandler, dashboardingFunctionality);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
             mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed += OnMapDataChanged;
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
             mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
             paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             DashboardColors.Read(paletteSource.customStyle, mapColors);
@@ -184,7 +182,7 @@ namespace Netherlands3D.Dashboarding
             mapStyling?.Dispose();
             mapStyling = null;
             if (ObjectBinding != null)
-                ObjectBinding.Changed -= OnMapDataChanged;
+                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
             ObjectBinding?.Dispose();
             ObjectBinding = null;
             if (initialized)
@@ -195,7 +193,7 @@ namespace Netherlands3D.Dashboarding
             {
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
-                toolbarNavigation.OnDashboardClicked -= OpenDashboard;
+                toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
