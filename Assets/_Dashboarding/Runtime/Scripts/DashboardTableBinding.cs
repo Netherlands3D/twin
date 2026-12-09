@@ -146,10 +146,10 @@ namespace Netherlands3D.Dashboarding
             if (!ReferenceEquals(source, property))
             {
                 if (source != null)
-                    source.DataChanged -= OnDataChanged;
+                    source.DataChanged.RemoveListener(OnDataChanged);
                 source = property;
                 if (source != null)
-                    source.DataChanged += OnDataChanged;
+                    source.DataChanged.AddListener(OnDataChanged);
             }
 
             ShowData(source?.Data);
