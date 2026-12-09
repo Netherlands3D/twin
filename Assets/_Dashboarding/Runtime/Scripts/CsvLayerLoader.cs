@@ -30,7 +30,6 @@ namespace Netherlands3D.Dashboarding
 
         internal void Disable()
         {
-            CancelAll();
             if (ReferenceEquals(Instance, this))
                 Instance = null;
         }
@@ -212,12 +211,6 @@ namespace Netherlands3D.Dashboarding
         internal void Cancel(LayerData layer)
         {
             foreach (var request in requests.Values.Where(request => request.Layer == layer).ToArray())
-                Release(request, true);
-        }
-
-        internal void CancelAll()
-        {
-            foreach (var request in requests.Values.ToArray())
                 Release(request, true);
         }
 
