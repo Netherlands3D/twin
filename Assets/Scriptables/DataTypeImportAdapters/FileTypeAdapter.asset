@@ -20,6 +20,8 @@ MonoBehaviour:
   - Extension: geojson
     Adapter: {fileID: 11400000, guid: f96e9f956c2024f139d92b4db6418a40, type: 2}
   - Extension: nl3d
+    Adapter: {fileID: 11400000, guid: 5de71a551ff043b3b9db2a3f82febaf2, type: 2}
+  - Extension: nl3d
     Adapter: {fileID: 11400000, guid: 7ced692139442654998e5e20d4f711a2, type: 2}
   - Extension: glb
     Adapter: {fileID: 11400000, guid: d5040145c2c0c440fa6e9c5a760263fa, type: 2}

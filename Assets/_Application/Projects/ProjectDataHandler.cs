@@ -50,7 +50,6 @@ namespace Netherlands3D.Twin.Projects
 
         // Return true when the handler takes ownership of the flow, including cancellation and completion.
         public Func<string, string, bool> SaveProjectHandler { get; set; }
-        public Func<string, string, bool> ProtectedProjectOpenHandler { get; set; }
 
         private static ProjectDataHandler instance;
         
@@ -171,16 +170,6 @@ namespace Netherlands3D.Twin.Projects
 
         public ProjectData LoadFromFile(string filePath)
         {
-            return LoadFromFile(filePath, false);
-        }
-
-        internal ProjectData LoadLocalFile(string filePath)
-        {
-            return LoadFromFile(filePath, true);
-        }
-
-        private ProjectData LoadFromFile(string filePath, bool allowPasswordPrompt)
-        {
             OnLoadStarted.Invoke();
 
             if (filePath.ToLower().EndsWith(".nl3d"))
@@ -210,10 +199,7 @@ namespace Netherlands3D.Twin.Projects
 
                 if (projectEntry.IsCrypted)
                 {
-                    if (allowPasswordPrompt && ProtectedProjectOpenHandler?.Invoke(filePath, ProjectJsonFileNameInZip) == true)
-                        return null;
-
-                    App.Snackbar.DisplayError("Dit project is beveiligd met een wachtwoord en kan hier niet worden geopend.");
+                    App.Snackbar.DisplayError("Dit beveiligde project kun je alleen openen in een NL3D-viewer met dashboarding.");
                     OnLoadFailed.Invoke();
                     return null;
                 }

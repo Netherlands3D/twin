@@ -4,6 +4,8 @@ namespace Netherlands3D.Dashboarding.Projects
 {
     internal sealed class DashboardProjectProtection
     {
+        internal static DashboardProjectProtection Instance { get; private set; }
+
         private readonly ProjectDataHandler projectDataHandler;
         private readonly DashboardBehaviour callbackHost;
         private DashboardProjectSaveController saveController;
@@ -17,16 +19,17 @@ namespace Netherlands3D.Dashboarding.Projects
 
         internal void Enable()
         {
+            Instance = this;
             projectDataHandler.SaveProjectHandler = TrySave;
-            projectDataHandler.ProtectedProjectOpenHandler = TryOpen;
         }
 
         internal void Disable()
         {
+            if (ReferenceEquals(Instance, this))
+                Instance = null;
+
             if (projectDataHandler.SaveProjectHandler == TrySave)
                 projectDataHandler.SaveProjectHandler = null;
-            if (projectDataHandler.ProtectedProjectOpenHandler == TryOpen)
-                projectDataHandler.ProtectedProjectOpenHandler = null;
 
             loadController?.Dispose();
             loadController = null;
@@ -45,7 +48,7 @@ namespace Netherlands3D.Dashboarding.Projects
             return true;
         }
 
-        private bool TryOpen(string filePath, string projectFileName)
+        internal bool TryOpen(string filePath, string projectFileName)
         {
             if (!DashboardingConfigurator.IsDashboardingEnabled)
                 return false;

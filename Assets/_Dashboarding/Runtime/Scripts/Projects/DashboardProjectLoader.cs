@@ -6,6 +6,8 @@ namespace Netherlands3D.Dashboarding.Projects
 {
     internal static class DashboardProjectLoader
     {
+        internal const string ProjectFileName = "project.json";
+
         public static ZipFile OpenValidatedArchive(string filePath, string password, string projectFileName)
         {
             var archive = new ZipFile(filePath);
