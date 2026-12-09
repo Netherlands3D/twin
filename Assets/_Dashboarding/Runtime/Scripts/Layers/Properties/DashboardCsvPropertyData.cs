@@ -4,6 +4,7 @@ using System.Runtime.Serialization;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin.Layers.Properties;
 using Newtonsoft.Json;
+using UnityEngine.Events;
 
 namespace Netherlands3D.Dashboarding.Layers.Properties
 {
@@ -11,7 +12,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
     public sealed class DashboardCsvPropertyData : LayerURLPropertyData
     {
         [JsonIgnore] public DashboardData Data { get; private set; }
-        internal event Action DataChanged;
+        [JsonIgnore] internal UnityEvent DataChanged { get; } = new();
 
         public DashboardCsvPropertyData()
         {
@@ -30,7 +31,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
                 return;
 
             Data = data;
-            DataChanged?.Invoke();
+            DataChanged.Invoke();
 #if UNITY_EDITOR
             if (data == null || Url == null)
                 return;
