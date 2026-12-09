@@ -84,6 +84,8 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             Debug.LogError("Geen enkele importadapter ondersteunt dit formaat.");
             //TODO: Show snackbar message
             
+            App.Snackbar.DisplayError("Dit bestand kan niet worden ingeladen.");
+            
         }
         
         
