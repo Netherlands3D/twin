@@ -23,10 +23,33 @@
     border-color: var(--color-blue-100);
 }
 
+.dashboard-hud__sidebar .scrollview {
+    min-width: 0;
+    min-height: 0;
+}
+
+.dashboard-hud__sidebar .unity-scroll-view__content-container {
+    width: 100%;
+    min-width: 0;
+}
+
+.dashboard-hud__sidebar .header__label {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
 .dashboard-hud__phase-toggle {
     margin: 0 var(--spacing-4);
     height: var(--spacing-8);
     border-width: 0;
+}
+
+.dashboard-hud__sidebar > .panel-divider {
+    background-color: var(--color-blue-100);
+    flex-grow: 0;
+    margin-top: var(--spacing-3);
+    margin-bottom: var(--spacing-3);
+    height: var(--spacing-0_5);
 }
 
 /* Map area */
@@ -39,7 +62,7 @@
 }
 
 .dashboard-hud__phase-changes {
-    height: var(--spacing-40);
+    height: 232px;
     max-height: 40%;
     flex-shrink: 0;
     background-color: var(--color-white);
