@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Netherlands3D.Functionalities.LASImporter;
 using Netherlands3D.Functionalities.OGC3DTiles;
 using Netherlands3D.Functionalities.Wms;
@@ -9,6 +8,7 @@ using Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Layers.LayerTypes.Polygons;
 using Netherlands3D.Twin.Layers.LayerTypes.Polygons.Properties;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.FirstPersonViewer.Layers;
 using UnityEngine;
 using Netherlands3D.Twin.Layers.Properties;
@@ -22,7 +22,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
         //the refactor will be dependent on the icon refactor story https://gemeente-amsterdam.atlassian.net/browse/S3DA-2101
 
         private static readonly Dictionary<Type, Func<LayerPropertyData, string>> iconsByProperty = new();
-        private static readonly Dictionary<Type, Func<LayerGameObject ,string>> iconsByLayer = new();
+        private static readonly Dictionary<Type, Func<LayerGameObject, string>> iconsByLayer = new();
 
         static LayerTypeSpriteLibrary()
         {
@@ -35,7 +35,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
                     ShapeType.Grid => IconImage.ORTHOGONAL_VIEW,
                     _ => IconImage.POLYGON
                 });
-            
+
             RegisterIconByLayer<WMSLayerGameObject>(IconImage.MAP);
             RegisterIconByLayer<GeoJsonLayerGameObject>(IconImage.MAP);
             RegisterIconByLayer<CartesianTileLayerGameObject>(IconImage.TILE);
@@ -49,65 +49,75 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             RegisterIconByLayer<LASPointCloudLayer>(IconImage.POINT);
             RegisterIconByLayer<PolygonSelectionLayerGameObject>(IconImage.POLYGON);
         }
-        
+
         public static void RegisterIconByProperty<T>(string icon) where T : LayerPropertyData
         {
             RegisterIconByProperty<T>(_ => icon);
         }
-        
+
         public static void RegisterIconByProperty<T>(Func<T, string> function) where T : LayerPropertyData
         {
             iconsByProperty[typeof(T)] = property => function((T)property);
         }
-        
+
         public static void RegisterIconByLayer<T>(string icon) where T : LayerGameObject
         {
             RegisterIconByLayer<T>(_ => icon);
         }
-        
+
         public static void RegisterIconByLayer<T>(Func<T, string> function) where T : LayerGameObject
         {
             iconsByLayer[typeof(T)] = layer => function((T)layer);
         }
-        
 
         public static string GetIconImage(LayerData layer)
         {
             foreach (var property in layer.LayerProperties)
             {
-                if (iconsByProperty.TryGetValue(property.GetType(), out var function))
-                    return function(property);
+                if (TryGetRegisteredIcon(property, iconsByProperty, out var icon))
+                    return icon;
+            }
+
+            if (layer.PrefabIdentifier == null)
+            {
+                Debug.LogError($"layer has no prefabIdentifier specified");
+                return IconImage.HELP;
             }
 
             return GetIconImage(layer.PrefabIdentifier);
         }
-        
+
         public static string GetIconImage(string prefabId)
         {
             if (string.IsNullOrEmpty(prefabId))
             {
                 throw new ArgumentException("prefabId can't be null or empty");
             }
-            
+
             var template = App.Layers.AssetLibrary.GetPrefabById(prefabId);
 
-            //Direct cast
-            if (iconsByLayer.TryGetValue(template.GetType(), out var function))
+            if (TryGetRegisteredIcon(template, iconsByLayer, out var icon))
             {
-                return function(template);
+                return icon;
             }
 
-            //Check for derived type
-            var templateType = template.GetType();
-            var match = iconsByLayer.FirstOrDefault(e => templateType.IsSubclassOf(e.Key));
-            if (match.Key != null)
-            {
-                return match.Value(template);
-            }
-            
-        
             Debug.LogError($"layer type of {template.GetType()} is not specified");
             return IconImage.HELP;
+
+        }
+
+        private static bool TryGetRegisteredIcon<T>(T value, Dictionary<Type, Func<T, string>> registrations, out string icon)
+        {
+            for (var type = value.GetType(); type != null; type = type.BaseType)
+            {
+                if (!registrations.TryGetValue(type, out var function)) continue;
+
+                icon = function(value);
+                return true;
+            }
+
+            icon = null;
+            return false;
         }
     }
 }
