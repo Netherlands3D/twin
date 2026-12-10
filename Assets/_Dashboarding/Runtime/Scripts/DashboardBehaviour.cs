@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Generic;
+using Netherlands3D.Coordinates;
+using Netherlands3D.Minimap;
 using Netherlands3D.Services;
+using Netherlands3D.Twin.Cameras;
+using Netherlands3D.Twin.FloatingOrigin;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
+using Netherlands3D.Twin.Services;
 using Netherlands3D.UI.Panels;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
@@ -13,6 +18,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
+using Compass = Netherlands3D.Twin.Cameras.Compass;
+using Toggle = Netherlands3D.UI.Components.Toggle;
 
 namespace Netherlands3D.Dashboarding
 {
@@ -21,6 +28,11 @@ namespace Netherlands3D.Dashboarding
     /// </summary>
     public class DashboardBehaviour : MonoBehaviour
     {
+        private static readonly CustomStyleProperty<float> MinimapMinWidth = new("--dashboard-minimap-min-width");
+        private static readonly CustomStyleProperty<float> MinimapMinHeight = new("--dashboard-minimap-min-height");
+        private static readonly CustomStyleProperty<float> MinimapExpandedMinWidth = new("--dashboard-minimap-expanded-min-width");
+        private static readonly CustomStyleProperty<float> MinimapExpandedMinHeight = new("--dashboard-minimap-expanded-min-height");
+
         private const string DashboardOpenClass = "app--dashboard-open";
 
         private InputService input;
@@ -47,8 +59,21 @@ namespace Netherlands3D.Dashboarding
         private Label mapColorEmpty;
         private DropDown mapColorSelection;
         private VisualElement mapLegend;
+        private VisualElement dashboardVignette;
+        private VisualElement dashboardMapArea;
+        private MapViewport dashboardMinimap;
+        private CameraService cameraService;
+        private Compass compass;
+        private LayerMessageService layerMessageService;
+        private bool minimapInitialized;
+        private VisualElement dashboardBottomSection;
+        private VisualElement dashboardBottomInfo;
+        private VisualElement dashboardBottomTools;
+        private VisualElement viewportEdgeAnchor;
+        private readonly List<(VisualElement Edge, int Index)> viewportEdges = new();
 
         [SerializeField] private Functionality dashboardingFunctionality;
+        [SerializeField] private MinimapConfig minimapConfig;
 
         private void Awake()
         {
@@ -59,6 +84,8 @@ namespace Netherlands3D.Dashboarding
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
             tableBinding = new DashboardTableBinding(dashboardHud);
+            appRoot.RegisterHUD(dashboardHud);
+            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
         }
 
         private void Start()
@@ -72,9 +99,18 @@ namespace Netherlands3D.Dashboarding
             mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
             mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
             mapLegend = mapColorPanel.Q("ColorLegend");
+            dashboardVignette = dashboardHud.Q("DashboardVignette");
+            dashboardMapArea = dashboardHud.Q("DashboardMapArea");
+            dashboardMinimap = dashboardHud.Q<MapViewport>("DashboardMinimap");
+            dashboardBottomSection = dashboardHud.Q("DashboardBottomSection");
+            dashboardBottomInfo = dashboardBottomSection.Q(className: "dashboard-hud__bottom-info");
+            dashboardBottomTools = dashboardBottomSection.Q(className: "dashboard-hud__bottom-tools");
             // The NL3D dropdown's text style is available after its UXML has been deserialized.
             mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
+            cameraService = ServiceLocator.GetService<CameraService>();
+            compass = ServiceLocator.GetService<Compass>();
+            layerMessageService = ServiceLocator.GetService<LayerMessageService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
             Subscribe();
@@ -82,8 +118,6 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
-            appRoot.RegisterHUD(dashboardHud);
-            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
             csvLayerLoader.Enable();
 
             if (initialized)
@@ -102,6 +136,15 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            dashboardMapArea.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMapArea.RegisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
+            mapColorPanel.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomInfo.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomTools.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap.RegisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap.CoordinateMoveRequested.AddListener(MoveCameraToMinimapCoordinate);
+            cameraService.OnPositionChanged.AddListener(OnMinimapCameraPositionChanged);
+            cameraService.OnSwitchCamera.AddListener(OnMinimapCameraChanged);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
             mapStyling = new DashboardMapStyling(ObjectBinding);
             ObjectBinding.Changed.AddListener(OnMapDataChanged);
@@ -179,6 +222,18 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
+            dashboardMapArea?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMapArea?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
+            mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomInfo?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomTools?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap?.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap?.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
+            if (cameraService != null)
+            {
+                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
+                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
+            }
             mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
             paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             mapStyling?.Dispose();
@@ -199,8 +254,29 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard();
-            appRoot.UnregisterHUD(dashboardHud);
+            CloseDashboard(synchronizePerspective: false);
+        }
+
+        private void OnDestroy()
+        {
+            if (dashboardHud == null) return;
+
+            // Detaching stops scheduled control callbacks before their listeners are removed.
+            if (appRoot != null)
+                appRoot.UnregisterHUD(dashboardHud);
+            else
+                dashboardHud.RemoveFromHierarchy();
+
+            var footer = dashboardHud.Q<Footer>();
+            if (cameraService != null)
+                cameraService.OnPositionChanged.RemoveListener(footer.OnActiveCameraPositionChanged);
+            if (layerMessageService != null)
+                layerMessageService.OnAttributionReceived.RemoveListener(footer.OnShowAttribution);
+            if (compass != null)
+                compass.ChangeDirection.RemoveListener(dashboardHud.Q<ToolbarNavigation>().UpdateCompass);
+
+            foreach (var tile in dashboardHud.Query<WMTSTile>().ToList())
+                tile.Dispose();
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -214,17 +290,126 @@ namespace Netherlands3D.Dashboarding
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
+            SynchronizePerspective(dashboardHud.Q<ToolbarNavigation>());
+            MoveViewportEdges();
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            RefreshDashboardMinimap();
             tableBinding.Enable();
             RefreshMapColors();
         }
 
-        private void CloseDashboard()
+        private static void SynchronizePerspective(ToolbarNavigation toolbar)
+        {
+            var perspective = toolbar.Q<Toggle>("Perspective");
+            var orthographic = ServiceLocator.GetService<CameraService>().ActiveCamera.orthographic;
+            perspective.SetValueWithoutNotify(orthographic);
+            perspective.Image = orthographic ? IconImage.ORTHOGONAL_VIEW : IconImage.PERSPECTIVE_VIEW;
+        }
+
+        private void OnMapGeometryChanged(GeometryChangedEvent evt) => UpdateMapControlsVisibility();
+
+        private void OnMapLayoutStylesResolved(CustomStyleResolvedEvent evt) => UpdateMapControlsVisibility();
+
+        private void UpdateMapControlsVisibility()
+        {
+            if (!dashboardMapArea.customStyle.TryGetValue(MinimapMinWidth, out var minWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapMinHeight, out var minHeight)
+                || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinWidth, out var expandedMinWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinHeight, out var expandedMinHeight))
+                return;
+
+            var width = dashboardMapArea.layout.width;
+            var height = dashboardMapArea.layout.height;
+            if (width <= 0 || height <= 0)
+                return;
+
+            var minimapFits = width >= minWidth && height >= minHeight;
+            dashboardMinimap.ResizeOnHover = minimapFits && width >= expandedMinWidth && height >= expandedMinHeight;
+            if (!dashboardMinimap.ResizeOnHover)
+                dashboardMinimap.RemoveFromClassList("expanded");
+            dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-minimap", !minimapFits);
+
+            // Keep measuring the legend while hidden so it can return without a visibility loop.
+            var bottomHeight = Mathf.Max(dashboardBottomInfo.layout.height, dashboardBottomTools.layout.height);
+            var legendWidth = mapColorPanel.layout.width + 2 * mapColorPanel.resolvedStyle.left;
+            var legendHeight = mapColorPanel.layout.height + 2 * mapColorPanel.resolvedStyle.top + bottomHeight + dashboardBottomSection.resolvedStyle.bottom;
+            dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-legend", width < legendWidth || height < legendHeight);
+        }
+
+        private void OnMinimapGeometryChanged(GeometryChangedEvent evt)
+        {
+            // WMTSPanel preserves the current map center during ordinary size changes.
+            if (!minimapInitialized || !(evt.oldRect.width > 0) || !(evt.oldRect.height > 0))
+                RefreshDashboardMinimap();
+        }
+
+        private void OnMinimapCameraChanged(Camera camera) => RefreshDashboardMinimap();
+
+        private void RefreshDashboardMinimap()
+        {
+            if (!isOpen || dashboardMinimap.resolvedStyle.display == DisplayStyle.None || !(dashboardMinimap.layout.width > 0) || !(dashboardMinimap.layout.height > 0))
+                return;
+
+            if (!minimapInitialized)
+            {
+                dashboardMinimap.Initialize(minimapConfig);
+                minimapInitialized = true;
+            }
+
+            OnMinimapCameraPositionChanged(cameraService.ActiveCamera.transform.position);
+        }
+
+        private void OnMinimapCameraPositionChanged(Vector3 position)
+        {
+            if (!isOpen || !minimapInitialized || dashboardMinimap.resolvedStyle.display == DisplayStyle.None)
+                return;
+
+            dashboardMinimap.SetLocation(new Coordinate(position).Convert(CoordinateSystem.RDNAP));
+        }
+
+        private void MoveCameraToMinimapCoordinate(Coordinate coordinate)
+        {
+            if (!isOpen || !coordinate.IsValid()) return;
+
+            var activeCamera = cameraService.ActiveCamera;
+            var destination = coordinate.Convert(CoordinateSystem.RDNAP);
+            destination.height = activeCamera.transform.position.y;
+            if (activeCamera.TryGetComponent<WorldTransform>(out var worldTransform))
+                worldTransform.MoveToCoordinate(destination);
+        }
+
+        private void MoveViewportEdges()
+        {
+            viewportEdgeAnchor = appRoot.Root.parent;
+            for (var i = 0; i < viewportEdgeAnchor.childCount; i++)
+            {
+                var edge = viewportEdgeAnchor[i];
+                if (edge.ClassListContains("vignette-edge"))
+                    viewportEdges.Add((edge, i));
+            }
+
+            foreach (var entry in viewportEdges)
+                dashboardVignette.Add(entry.Edge);
+        }
+
+        private void RestoreViewportEdges()
+        {
+            foreach (var entry in viewportEdges)
+                viewportEdgeAnchor.Insert(Math.Min(entry.Index, viewportEdgeAnchor.childCount), entry.Edge);
+
+            viewportEdges.Clear();
+            viewportEdgeAnchor = null;
+        }
+
+        private void CloseDashboard() => CloseDashboard(synchronizePerspective: true);
+
+        private void CloseDashboard(bool synchronizePerspective)
         {
             if (!isOpen) return;
 
             isOpen = false;
+            RestoreViewportEdges();
+            if (synchronizePerspective)
+                SynchronizePerspective(toolbarNavigation);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
