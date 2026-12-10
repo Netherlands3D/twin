@@ -48,7 +48,6 @@ namespace Netherlands3D.Twin.Layers.LayerTypes
             RegisterIconByLayer<ObjectScatterLayerGameObject>(IconImage.SCATTER_OBJECT);
             RegisterIconByLayer<LASPointCloudLayer>(IconImage.POINT);
             RegisterIconByLayer<PolygonSelectionLayerGameObject>(IconImage.POLYGON);
-            RegisterIconByLayer<HierarchicalObjectLayerGameObject>(IconImage.OBJECT);
         }
         
         public static void RegisterIconByProperty<T>(string icon) where T : LayerPropertyData
