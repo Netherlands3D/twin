@@ -4,9 +4,11 @@ using System.Linq;
 using Netherlands3D.CityJson.Visualisation;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.LayerStyles;
+using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Tiles3D;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
+using Netherlands3D.Twin.Layers.Properties;
 using UnityEngine;
 
 namespace Netherlands3D.Dashboarding
@@ -23,12 +25,13 @@ namespace Netherlands3D.Dashboarding
     internal sealed class DashboardMapStyling : IDisposable
     {
         private static readonly int HighlightColorProperty = Shader.PropertyToID("_HighlightColor");
+        private const string ColorKeyAttribute = "nl3d_dashboard_color";
         private readonly DashboardObjectBinding binding;
-        private IReadOnlyDictionary<string, Color> colors;
+        private StylingPropertyData dashboardStyle;
         private DashboardMapLayer selectedLayer;
         private string selectedBlock;
         private readonly HashSet<CityJSONLayerGameObject> cityLayers = new();
-        private readonly Dictionary<HierarchicalObjectLayerGameObject, Action> meshLayers = new();
+        private readonly Dictionary<HierarchicalObjectLayerGameObject, LayerStyleSubscription> layerSubscriptions = new();
         private readonly Dictionary<(MeshRenderer Renderer, int MaterialIndex), (HierarchicalObjectLayerGameObject Layer, MeshColorOverride Override)> meshOverrides = new();
         private bool colorsPending;
 
@@ -40,11 +43,24 @@ namespace Netherlands3D.Dashboarding
         public void Update(DashboardMapLayer layer, IReadOnlyDictionary<string, Color> palette)
         {
             selectedLayer = layer;
-            colors = palette;
             if (palette == null)
+            {
+                dashboardStyle = null;
                 RestoreColors();
+            }
             else
+            {
+                dashboardStyle = new StylingPropertyData();
+                dashboardStyle.StylingRules.Clear();
+                foreach (var (key, color) in palette)
+                {
+                    var rule = new StylingRule(key, Expression.EqualTo(Expression.Get(ColorKeyAttribute), key));
+                    rule.Symbolizer.SetFillColor(color);
+                    rule.Symbolizer.SetStrokeColor(color);
+                    dashboardStyle.StylingRules.Add(key, rule);
+                }
                 colorsPending = true;
+            }
         }
 
         internal void SelectBlock(string block)
@@ -59,6 +75,7 @@ namespace Netherlands3D.Dashboarding
                 return;
 
             colorsPending = false;
+            RefreshLayerSubscriptions();
             RefreshCityColors();
             RefreshMeshColors();
         }
@@ -66,40 +83,50 @@ namespace Netherlands3D.Dashboarding
         public void Dispose()
         {
             RestoreColors();
-            colors = null;
+            dashboardStyle = null;
         }
 
         private void RestoreColors()
         {
-            foreach (var layer in meshLayers.Keys.ToArray())
-                UnsubscribeMeshLayer(layer);
-            foreach (var entry in meshOverrides.Values)
-                entry.Override.Restore();
+            foreach (var subscription in layerSubscriptions.Values)
+                subscription.Dispose();
+            layerSubscriptions.Clear();
+            foreach (var (slot, entry) in meshOverrides)
+                RestoreMeshColor(slot.Renderer, entry.Layer, entry.Override);
             meshOverrides.Clear();
             colorsPending = false;
             foreach (var visualization in cityLayers.ToArray())
                 Restore(visualization);
         }
 
+        private void RefreshLayerSubscriptions()
+        {
+            var targets = dashboardStyle != null && binding.HasData
+                ? binding.Visualizations.Cast<HierarchicalObjectLayerGameObject>().Concat(binding.ObjVisualizations).Concat(binding.GlbVisualizations)
+                    .Where(layer => DashboardObjectBinding.IsDashboardLayerName(layer.Name)).ToHashSet()
+                : new HashSet<HierarchicalObjectLayerGameObject>();
+            foreach (var layer in layerSubscriptions.Keys.Except(targets).ToArray())
+            {
+                layerSubscriptions[layer].Dispose();
+                layerSubscriptions.Remove(layer);
+            }
+            foreach (var layer in targets)
+            {
+                if (!layerSubscriptions.ContainsKey(layer))
+                    layerSubscriptions.Add(layer, new LayerStyleSubscription(layer.LayerData, OnStylingChanged));
+            }
+        }
+
         private void RefreshMeshColors()
         {
-            var targets = colors != null && binding.HasData
+            var targets = dashboardStyle != null && binding.HasData
                 ? binding.ObjVisualizations.Concat(binding.GlbVisualizations).Where(layer => DashboardObjectBinding.IsDashboardLayerName(layer.Name)).ToArray()
                 : Array.Empty<HierarchicalObjectLayerGameObject>();
-            foreach (var layer in meshLayers.Keys.Except(targets).ToArray())
-                UnsubscribeMeshLayer(layer);
-
             var activeSlots = new HashSet<(MeshRenderer Renderer, int MaterialIndex)>();
             var glbLayers = binding.GlbVisualizations.ToHashSet();
             foreach (var layer in targets)
             {
-                if (!meshLayers.ContainsKey(layer))
-                {
-                    Action listener = () => OnMeshStylingChanged(layer);
-                    meshLayers.Add(layer, listener);
-                    layer.StylingChanged += listener;
-                }
-
+                var styles = layer.LayerData.GetProperties<StylingPropertyData>().Append(dashboardStyle).ToArray();
                 var isGlb = glbLayers.Contains(layer);
                 foreach (var renderer in layer.GetComponentsInChildren<MeshRenderer>(true))
                 {
@@ -107,6 +134,7 @@ namespace Netherlands3D.Dashboarding
                         continue;
 
                     var materials = renderer.sharedMaterials;
+                    var feature = layer.GetStylingFeatureByGeometry(renderer) ?? StylingFeature.Create(layer, renderer);
                     for (var materialIndex = 0; materialIndex < materials.Length; materialIndex++)
                     {
                         var material = materials[materialIndex];
@@ -122,60 +150,61 @@ namespace Netherlands3D.Dashboarding
                         var slot = (renderer, materialIndex);
                         if (!meshOverrides.TryGetValue(slot, out var entry))
                         {
-                            entry = (layer, new MeshColorOverride(renderer, materialIndex));
+                            var hasStyledColor = layer.GetStyling(feature)?.GetFillColor() != null;
+                            entry = (layer, new MeshColorOverride(renderer, materialIndex, hasStyledColor));
                             meshOverrides.Add(slot, entry);
                         }
                         activeSlots.Add(slot);
-                        var color = colors[GetColorKey(block, selectedLayer)];
+                        var color = ResolveStyling(feature, block, styles).GetFillColor();
                         if (block != null && string.Equals(block.Block, selectedBlock, StringComparison.OrdinalIgnoreCase) && material.HasProperty(HighlightColorProperty))
                             color = material.GetColor(HighlightColorProperty);
-                        entry.Override.Apply(color);
+                        if (color.HasValue)
+                            entry.Override.Apply(color.Value);
                     }
                 }
             }
 
             foreach (var slot in meshOverrides.Keys.Except(activeSlots).ToArray())
             {
-                meshOverrides[slot].Override.Restore();
+                var entry = meshOverrides[slot];
+                RestoreMeshColor(slot.Renderer, entry.Layer, entry.Override);
                 meshOverrides.Remove(slot);
             }
         }
 
-        private void OnMeshStylingChanged(HierarchicalObjectLayerGameObject layer)
+        private Symbolizer ResolveStyling(StylingFeature source, DashboardObjectData.BlockData block, IEnumerable<StylingPropertyData> styles)
         {
-            if (layer == null || !layer.HasLayerData || layer.LayerData.IsDisposed)
-                return;
-
-            // NL3D has applied the user style before raising StylingChanged.
-            foreach (var (slot, entry) in meshOverrides)
-            {
-                if (entry.Layer != layer || slot.Renderer == null)
-                    continue;
-
-                var feature = layer.GetStylingFeatureByGeometry(slot.Renderer) ?? StylingFeature.Create(layer, slot.Renderer);
-                entry.Override.SetOriginalColor(layer.GetStyling(feature).GetFillColor());
-            }
-            colorsPending = true;
+            var feature = StylingFeature.Create(source.Geometry);
+            foreach (var attribute in source.Attributes)
+                feature.Attributes.Add(attribute.Key, attribute.Value);
+            feature.Attributes[ColorKeyAttribute] = GetColorKey(block, selectedLayer);
+            return StyleResolver.Instance.GetStyling(feature, styles);
         }
 
-        private void UnsubscribeMeshLayer(HierarchicalObjectLayerGameObject layer)
+        private static void RestoreMeshColor(MeshRenderer renderer, HierarchicalObjectLayerGameObject layer, MeshColorOverride colorOverride)
         {
-            if (layer != null)
-                layer.StylingChanged -= meshLayers[layer];
-            meshLayers.Remove(layer);
+            Color? color = null;
+            if (renderer != null && layer != null && layer.HasLayerData && !layer.LayerData.IsDisposed)
+            {
+                var feature = layer.GetStylingFeatureByGeometry(renderer) ?? StylingFeature.Create(layer, renderer);
+                color = layer.GetStyling(feature)?.GetFillColor();
+            }
+            colorOverride.Restore(color);
         }
 
         internal sealed class MeshColorOverride
         {
             private readonly MeshRenderer renderer;
             private readonly int materialIndex;
+            private readonly bool hadStyledColor;
             private readonly MaterialPropertyBlock original = new();
             private readonly MaterialPropertyBlock working = new();
 
-            public MeshColorOverride(MeshRenderer renderer, int materialIndex)
+            public MeshColorOverride(MeshRenderer renderer, int materialIndex, bool hadStyledColor)
             {
                 this.renderer = renderer;
                 this.materialIndex = materialIndex;
+                this.hadStyledColor = hadStyledColor;
                 renderer.GetPropertyBlock(original, materialIndex);
             }
 
@@ -188,28 +217,33 @@ namespace Netherlands3D.Dashboarding
                 renderer.SetPropertyBlock(working, materialIndex);
             }
 
-            public void SetOriginalColor(Color? color)
-            {
-                if (!color.HasValue || renderer == null)
-                    return;
-
-                if (original.isEmpty)
-                    renderer.GetPropertyBlock(original);
-                original.SetColor(NL3DShaders.BaseColorShaderProperty, color.Value);
-            }
-
-            public void Restore()
+            public void Restore(Color? color)
             {
                 if (renderer == null || materialIndex >= renderer.sharedMaterials.Length)
                     return;
 
                 renderer.SetPropertyBlock(original.isEmpty ? null : original, materialIndex);
+                if (!color.HasValue && !hadStyledColor)
+                    return;
+
+                // Removing a user color must also remove the color captured before dashboarding started.
+                if (!color.HasValue)
+                {
+                    renderer.GetPropertyBlock(working);
+                    var material = renderer.sharedMaterials[materialIndex];
+                    if (material == null || !material.HasProperty(NL3DShaders.BaseColorShaderProperty))
+                        return;
+                    color = working.HasColor(NL3DShaders.BaseColorShaderProperty)
+                        ? working.GetColor(NL3DShaders.BaseColorShaderProperty)
+                        : material.GetColor(NL3DShaders.BaseColorShaderProperty);
+                }
+                Apply(color.Value);
             }
         }
 
         private void RefreshCityColors()
         {
-            var targets = colors != null && binding.HasData ? binding.Visualizations
+            var targets = dashboardStyle != null && binding.HasData ? binding.Visualizations
                 .Where(visualization => DashboardObjectBinding.IsDashboardLayerName(visualization.Name)).ToArray()
                 : Array.Empty<CityJSONLayerGameObject>();
             foreach (var visualization in cityLayers.Except(targets).ToArray())
@@ -218,27 +252,25 @@ namespace Netherlands3D.Dashboarding
             foreach (var visualization in targets)
             {
                 if (cityLayers.Add(visualization))
-                {
-                    visualization.StylingChanged += OnCityStylingChanged;
                     visualization.OnFeatureAdded.AddListener(OnFeatureAdded);
-                }
 
+                var styles = visualization.LayerData.GetProperties<StylingPropertyData>().Append(dashboardStyle).ToArray();
                 foreach (var feature in visualization.StylingFeatures.Values)
                 {
                     if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !binding.IsDashboardObject(visualizer.CityObject))
                         continue;
 
                     binding.Objects.TryGetValue(visualizer.CityObject, out var block);
-                    var color = colors[GetColorKey(block, selectedLayer)];
-                    visualizer.SetFillColor(color);
-                    visualizer.SetLineColor(color);
+                    var symbolizer = ResolveStyling(feature, block, styles);
+                    visualizer.SetFillColor(symbolizer.GetFillColor());
+                    visualizer.SetLineColor(symbolizer.GetStrokeColor());
                 }
             }
         }
 
         private void OnFeatureAdded(CityObjectVisualizer visualizer) => colorsPending = true;
 
-        private void OnCityStylingChanged() => colorsPending = true;
+        private void OnStylingChanged() => colorsPending = true;
 
         private void Restore(CityJSONLayerGameObject visualization)
         {
@@ -246,10 +278,60 @@ namespace Netherlands3D.Dashboarding
             if (visualization == null)
                 return;
 
-            visualization.StylingChanged -= OnCityStylingChanged;
             visualization.OnFeatureAdded.RemoveListener(OnFeatureAdded);
             if (visualization.HasLayerData && !visualization.LayerData.IsDisposed)
                 visualization.ApplyStyling();
+        }
+
+        private sealed class LayerStyleSubscription : IDisposable
+        {
+            private readonly LayerData layer;
+            private readonly Action onChanged;
+            private readonly HashSet<StylingPropertyData> styles = new();
+
+            public LayerStyleSubscription(LayerData layer, Action onChanged)
+            {
+                this.layer = layer;
+                this.onChanged = onChanged;
+                layer.PropertySet.AddListener(OnPropertyChanged);
+                layer.PropertyRemoved.AddListener(OnPropertyChanged);
+                Refresh();
+            }
+
+            private void OnPropertyChanged(LayerPropertyData property)
+            {
+                if (property is not StylingPropertyData)
+                    return;
+
+                Refresh();
+                onChanged();
+            }
+
+            private void Refresh()
+            {
+                var current = layer.GetProperties<StylingPropertyData>().ToHashSet();
+                foreach (var style in styles.Except(current).ToArray())
+                {
+                    style.OnStylingChanged.RemoveListener(OnStylingChanged);
+                    styles.Remove(style);
+                }
+                foreach (var style in current)
+                {
+                    if (styles.Add(style))
+                        style.OnStylingChanged.AddListener(OnStylingChanged);
+                }
+            }
+
+            private void OnStylingChanged() => onChanged();
+
+            public void Dispose()
+            {
+                layer.PropertySet.RemoveListener(OnPropertyChanged);
+                layer.PropertyRemoved.RemoveListener(OnPropertyChanged);
+                foreach (var style in styles)
+                    style.OnStylingChanged.RemoveListener(OnStylingChanged);
+                styles.Clear();
+            }
         }
 
         internal static string GetColorKey(DashboardObjectData.BlockData block, DashboardMapLayer layer)

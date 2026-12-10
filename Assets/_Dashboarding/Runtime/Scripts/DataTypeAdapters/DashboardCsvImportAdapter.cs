@@ -6,6 +6,7 @@ using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.LayerPresets;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.DataTypeAdapters;
+using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -40,8 +41,7 @@ namespace Netherlands3D.Dashboarding.DataTypeAdapters
             var existingLayer = ProjectData.Current.RootLayer.GetFlatHierarchy().FirstOrDefault(layer => !layer.IsDisposed && layer.HasProperty<DashboardCsvPropertyData>());
             if (existingLayer != null)
             {
-                CsvLayerLoader.Instance.Replace(existingLayer, source, localFile.FileName);
-                return new LayerPresetResult();
+                App.Layers.Remove(existingLayer);
             }
 
             return new LayerPresetResult

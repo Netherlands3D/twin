@@ -70,9 +70,12 @@ namespace Netherlands3D.Dashboarding
                 chart.NumberCulture = NumberCulture;
             housingChart.ValueFormat = "#,0";
             housingChart.RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
-            phaseComparison.ViewChanged += UpdateSidebarExplanation;
             phaseView.RegisterValueChangedCallback(_ => UpdateSidebarExplanation());
         }
+
+        internal void Enable() => phaseComparison.ViewChanged.AddListener(UpdateSidebarExplanation);
+
+        internal void Disable() => phaseComparison.ViewChanged.RemoveListener(UpdateSidebarExplanation);
 
         internal void ShowData(DashboardData data)
         {

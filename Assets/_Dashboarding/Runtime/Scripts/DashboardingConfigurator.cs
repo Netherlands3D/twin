@@ -1,4 +1,3 @@
-using Netherlands3D.Dashboarding.Layers.LayerTypes.CartesianTiles.Properties;
 using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers.LayerTypes;
@@ -14,7 +13,6 @@ namespace Netherlands3D.Dashboarding
         public static void Initialize(Functionality dashboardingFunctionality)
         {
             LayerTypeSpriteLibrary.RegisterIconByProperty<DashboardCsvPropertyData>(IconImage.CSV);
-            LayerTypeSpriteLibrary.RegisterIconByProperty<CartesianTileSubObjectColorPropertyData>(IconImage.CSV);
 
             Dashboarding = dashboardingFunctionality;
         }
