@@ -41,7 +41,10 @@ namespace Netherlands3D.Twin.Projects
         {
             if (!IsProjectUri(projectAssetUri)) return null;
 
-            string localPath = projectAssetUri.LocalPath.TrimStart('/', '\\');
+            var projectString = projectAssetUri.ToString();
+            var schemeLength = "project://".Length;
+            var localPath = projectString.Substring(schemeLength, projectString.Length - schemeLength);
+            localPath = localPath.TrimStart('/', '\\');
             return Path.Combine(Application.persistentDataPath, localPath);
         }
 
