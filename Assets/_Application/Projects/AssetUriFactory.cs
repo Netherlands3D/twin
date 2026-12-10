@@ -27,8 +27,7 @@ namespace Netherlands3D.Twin.Projects
                 path = Path.GetRelativePath(Application.persistentDataPath, path);
             }
             
-            var segments = path.Replace(Path.DirectorySeparatorChar, '/').Split('/');
-            return new Uri("project:///" + string.Join("/", Array.ConvertAll(segments, Uri.EscapeDataString)));
+            return new Uri("project:///" + path);
         }
 
         public static Uri CreateRemoteAssetUri(string url)
@@ -42,7 +41,10 @@ namespace Netherlands3D.Twin.Projects
         {
             if (!IsProjectUri(projectAssetUri)) return null;
 
-            string localPath = projectAssetUri.LocalPath.TrimStart('/', '\\');
+            var projectString = projectAssetUri.ToString();
+            var schemeLength = "project://".Length;
+            var localPath = projectString.Substring(schemeLength, projectString.Length - schemeLength);
+            localPath = localPath.TrimStart('/', '\\');
             return Path.Combine(Application.persistentDataPath, localPath);
         }
 

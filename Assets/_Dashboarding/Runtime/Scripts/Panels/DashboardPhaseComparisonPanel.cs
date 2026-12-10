@@ -5,6 +5,7 @@ using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
 
@@ -30,7 +31,7 @@ namespace Netherlands3D.Dashboarding.UI
         }
 
         internal ComparisonTab SelectedTab => GetSelectedTab(tabs.value);
-        internal event Action ViewChanged;
+        internal UnityEvent ViewChanged { get; } = new();
 
         private readonly Header header;
         private readonly ToggleButtonGroup tabs;
@@ -212,7 +213,7 @@ namespace Netherlands3D.Dashboarding.UI
 
             scrollView.EnableInClassList(UtilityClassConstants.HIDDEN, !hasData);
             emptyBreakdown.EnableInClassList(UtilityClassConstants.HIDDEN, hasData);
-            ViewChanged?.Invoke();
+            ViewChanged.Invoke();
         }
 
         private IReadOnlyList<(string Label, string[] Cells)> GetKeyFigureRows()
