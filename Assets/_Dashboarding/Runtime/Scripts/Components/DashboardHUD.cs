@@ -1,8 +1,8 @@
-using System;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 
 namespace Netherlands3D.Dashboarding.UI
@@ -18,7 +18,7 @@ namespace Netherlands3D.Dashboarding.UI
         private readonly ToggleButtonGroup housingTypes;
         private bool hasProgramData = true;
 
-        internal event Action SelectionChanged;
+        internal UnityEvent SelectionChanged { get; } = new();
         internal bool IsPhaseView => phaseView.value;
         internal bool NonHousing => housingTypes.value.length > 1 && housingTypes.value[1];
 
@@ -55,7 +55,7 @@ namespace Netherlands3D.Dashboarding.UI
             housingTypes = this.Q<ToggleButtonGroup>("HousingTypes");
             housingTypes.RegisterValueChangedCallback(_ => ShowHousingType());
             ShowHousingType();
-            planPhases.RegisterValueChangedCallback(_ => SelectionChanged?.Invoke());
+            planPhases.RegisterValueChangedCallback(_ => SelectionChanged.Invoke());
 
             phaseView.RegisterValueChangedCallback(evt => ShowPhaseView(evt.newValue));
             ShowPhaseView(phaseView.value);
@@ -67,7 +67,7 @@ namespace Netherlands3D.Dashboarding.UI
                 this.Q("HousingPhaseCharts").EnableInClassList(UtilityClassConstants.HIDDEN, NonHousing);
                 this.Q("NonHousingPhaseCharts").EnableInClassList(UtilityClassConstants.HIDDEN, !NonHousing);
                 phaseComparison.NonHousing = NonHousing;
-                SelectionChanged?.Invoke();
+                SelectionChanged.Invoke();
                 schedule.Execute(ResetScrollPositions);
             }
         }
@@ -79,7 +79,7 @@ namespace Netherlands3D.Dashboarding.UI
             phaseChanges.EnableInClassList(UtilityClassConstants.HIDDEN, !showPhaseProgress);
             planPhases.EnableInClassList(UtilityClassConstants.HIDDEN, showPhaseProgress);
             phaseChanges.Q<DashboardPhaseComparisonPanel>().ResetView();
-            SelectionChanged?.Invoke();
+            SelectionChanged.Invoke();
             schedule.Execute(ResetScrollPositions);
         }
 

@@ -4,14 +4,15 @@ using System.Runtime.Serialization;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin.Layers.Properties;
 using Newtonsoft.Json;
+using UnityEngine.Events;
 
 namespace Netherlands3D.Dashboarding.Layers.Properties
 {
     [DataContract(Namespace = "https://netherlands3d.eu/schemas/projects/layers/properties", Name = "DashboardCsv")]
-    public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithAvailability
+    public sealed class DashboardCsvPropertyData : LayerURLPropertyData
     {
         [JsonIgnore] public DashboardData Data { get; private set; }
-        internal event Action DataChanged;
+        [JsonIgnore] internal UnityEvent DataChanged { get; } = new();
 
         public DashboardCsvPropertyData()
         {
@@ -30,7 +31,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
                 return;
 
             Data = data;
-            DataChanged?.Invoke();
+            DataChanged.Invoke();
 #if UNITY_EDITOR
             if (data == null || Url == null)
                 return;
@@ -41,10 +42,5 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
                 $"en {data.SkippedRowCount} overgeslagen rijen{skippedLines}.");
 #endif
         }
-
-        [JsonIgnore] public bool IsAvailable => DashboardingConfigurator.IsDashboardingEnabled;
-        public event Action AvailabilityChanged;
-
-        internal void NotifyAvailabilityChanged() => AvailabilityChanged?.Invoke();
     }
 }

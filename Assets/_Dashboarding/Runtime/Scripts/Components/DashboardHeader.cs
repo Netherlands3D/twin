@@ -4,6 +4,7 @@ using System.Linq;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
 using ScrollView = Netherlands3D.UI.Components.ScrollView;
@@ -23,7 +24,7 @@ namespace Netherlands3D.Dashboarding.UI
         private Button selectedButton;
 
         internal string SelectedBlock { get; private set; }
-        internal event Action BlockClicked;
+        internal UnityEvent BlockClicked { get; } = new();
 
         public DashboardHeader()
         {
@@ -125,7 +126,7 @@ namespace Netherlands3D.Dashboarding.UI
         private void OnBlockClicked(Button button, string identifier)
         {
             SelectBlock(button, identifier);
-            BlockClicked?.Invoke();
+            BlockClicked.Invoke();
         }
 
         private void SelectBlock(Button button, string identifier)

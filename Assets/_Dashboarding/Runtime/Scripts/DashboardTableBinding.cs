@@ -8,6 +8,7 @@ using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 
 namespace Netherlands3D.Dashboarding
@@ -52,7 +53,7 @@ namespace Netherlands3D.Dashboarding
         private (string Block, string Phase, DashboardSummary.NumericResult Value)[] nonHousingBlockPhases = Array.Empty<(string Block, string Phase, DashboardSummary.NumericResult Value)>();
         private DashboardSummary.NumericResult[] roomPhaseTotals = Array.Empty<DashboardSummary.NumericResult>();
 
-        internal event Action ProgramSelectionChanged;
+        internal UnityEvent ProgramSelectionChanged { get; } = new();
 
         internal bool NonHousing => hud.NonHousing;
 
@@ -71,7 +72,6 @@ namespace Netherlands3D.Dashboarding
             var phaseChanges = hud.Q("PhaseChangesPanel");
             blockOverview = hud.Q<DashboardBlockOverview>();
             phaseComparison = phaseChanges.Q<DashboardPhaseComparisonPanel>();
-            phaseComparison.ViewChanged += UpdateSidebarExplanation;
             housingChart = hud.Q<BarChart>("HousingBlockChart");
             housingSegmentChart = hud.Q<RingChart>("HousingSegmentChart");
             housingFloorAreaChart = hud.Q<AreaComparisonChart>("HousingFloorAreaChart");
@@ -90,7 +90,6 @@ namespace Netherlands3D.Dashboarding
             housingChart.ValueFormat = "#,0";
             hud.Q("DashboardMapColors").RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
 
-            hud.SelectionChanged += OnSelectionChanged;
             RefreshSelection();
         }
 
@@ -98,6 +97,18 @@ namespace Netherlands3D.Dashboarding
         {
             RefreshSelection();
             UpdateSidebarExplanation();
+        }
+
+        internal void Enable()
+        {
+            phaseComparison.ViewChanged.AddListener(UpdateSidebarExplanation);
+            hud.SelectionChanged.AddListener(OnSelectionChanged);
+        }
+
+        internal void Disable()
+        {
+            phaseComparison.ViewChanged.RemoveListener(UpdateSidebarExplanation);
+            hud.SelectionChanged.RemoveListener(OnSelectionChanged);
         }
 
         internal void ShowData(DashboardData data)
@@ -210,7 +221,7 @@ namespace Netherlands3D.Dashboarding
             blockOverview.AverageMinimumFloorArea = FormatNumber(current.AverageMinimumFloorArea, SquareMetres);
             blockOverview.AvailablePhases = string.Join(" / ", blockPhases);
             blockOverview.NonHousingGrossFloorArea = FormatNumber(current.GrossFloorArea, SquareMetres);
-            ProgramSelectionChanged?.Invoke();
+            ProgramSelectionChanged.Invoke();
         }
 
         private static string GetBlockSourcePhase(DashboardSummary.PhaseSources sources, string block) =>

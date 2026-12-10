@@ -12,6 +12,7 @@ using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
+using UnityEngine.Events;
 using LayerService = Netherlands3D.Twin.Services.Layers;
 
 namespace Netherlands3D.Dashboarding.DataSets
@@ -22,7 +23,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardObjectBinding : IDisposable
     {
         private readonly LayerService layers;
-        private readonly ProjectDataHandler projectLoader;
+        private readonly ProjectData project;
         private readonly Functionality functionality;
         private readonly HashSet<HierarchicalObjectLayerGameObject> visualizations = new();
         private readonly HashSet<LayerData> namedLayers = new();
@@ -52,7 +53,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         public IEnumerable<CityJSONLayerGameObject> Visualizations => visualizations.OfType<CityJSONLayerGameObject>().Where(IsCurrent);
         public IEnumerable<HierarchicalObjectLayerGameObject> ObjVisualizations => visualizations.Where(visualization => IsCurrent(visualization) && visualization.GetComponent<OBJSpawner>() != null);
         public IEnumerable<HierarchicalObjectLayerGameObject> GlbVisualizations => visualizations.Where(visualization => IsCurrent(visualization) && visualization.GetComponent<GLBSpawner>() != null);
-        public event Action Changed;
+        public UnityEvent Changed { get; } = new();
 
         internal DashboardObjectData.BlockData GetMeshBlock(MeshRenderer renderer, int materialIndex)
         {
@@ -198,10 +199,10 @@ namespace Netherlands3D.Dashboarding.DataSets
             return null;
         }
 
-        public DashboardObjectBinding(LayerService layers, ProjectDataHandler projectLoader, Functionality functionality)
+        public DashboardObjectBinding(LayerService layers, Functionality functionality)
         {
             this.layers = layers;
-            this.projectLoader = projectLoader;
+            project = ProjectData.Current;
             this.functionality = functionality;
             functionality.OnEnableFunctionality.AddListener(StartTracking);
             functionality.OnDisableFunctionality.AddListener(StopTracking);
@@ -221,12 +222,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             layers.VisualizationCreated.AddListener(OnVisualizationCreated);
-            if (projectLoader != null)
-            {
-                projectLoader.OnLoadStarted.AddListener(OnProjectLoadStarted);
-                projectLoader.OnLoadCompleted.AddListener(OnProjectLoaded);
-                projectLoader.OnLoadFailed.AddListener(OnProjectLoadFailed);
-            }
+            project.OnDataChanged.AddListener(OnProjectLoaded);
             Refresh(true);
         }
 
@@ -236,12 +232,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             layers.VisualizationCreated.RemoveListener(OnVisualizationCreated);
-            if (projectLoader != null)
-            {
-                projectLoader.OnLoadStarted.RemoveListener(OnProjectLoadStarted);
-                projectLoader.OnLoadCompleted.RemoveListener(OnProjectLoaded);
-                projectLoader.OnLoadFailed.RemoveListener(OnProjectLoadFailed);
-            }
+            project.OnDataChanged.RemoveListener(OnProjectLoaded);
             SetSource(null);
             reportedInvalidBlockCount = 0;
             foreach (var layer in namedLayers)
@@ -262,7 +253,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             bindingDiagnostics.Clear();
             diagnosticItems.Clear();
 #endif
-            Changed?.Invoke();
+            Changed.Invoke();
         }
 
         private void OnLayerAdded(LayerData layer)
@@ -277,21 +268,13 @@ namespace Netherlands3D.Dashboarding.DataSets
                 Refresh();
         }
 
-        private void OnProjectLoadStarted()
-        {
-            SetSource(null);
-            RefreshObjectsCore();
-        }
-
-        private void OnProjectLoadFailed() => Refresh(true);
-
         private void OnProjectLoaded(ProjectData project)
         {
             Refresh(true);
         }
         private void OnLayerNameChanged(string name) => RefreshObjects();
 
-        private void OnLayerActiveChanged(bool active) => Changed?.Invoke();
+        private void OnLayerActiveChanged(bool active) => Changed.Invoke();
 
         private void OnVisualizationCreated(LayerGameObject visualization)
         {
@@ -392,10 +375,10 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (!ReferenceEquals(source, nextSource))
             {
                 if (source != null)
-                    source.DataChanged -= Refresh;
+                    source.DataChanged.RemoveListener(Refresh);
                 source = nextSource;
                 if (source != null)
-                    source.DataChanged += Refresh;
+                    source.DataChanged.AddListener(Refresh);
             }
 
             if (!ReferenceEquals(data, source?.Data))
@@ -487,7 +470,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                 App.Snackbar?.DisplayError(message);
             }
             reportedInvalidBlockCount = invalidBlockCount;
-            Changed?.Invoke();
+            Changed.Invoke();
         }
 
         private void BindObjMaterials(HierarchicalObjectLayerGameObject visualization, ref int invalidBlockCount)
