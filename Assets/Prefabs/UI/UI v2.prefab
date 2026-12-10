@@ -702,7 +702,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88f70bfd808247e6b957c2a76cc464ae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: eu.netherlands3d.twin::Netherlands3D.UI_Toolkit.Scripts.Behaviours.DashboardBehaviour
-  projectDataHandler: {fileID: 0}
   dashboardingFunctionality: {fileID: 11400000, guid: a0b242efecc94870933456231b6fca4b,
     type: 2}
 --- !u!1 &5306882516671821921
