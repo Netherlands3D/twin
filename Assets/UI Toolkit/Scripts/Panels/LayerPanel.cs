@@ -3,7 +3,6 @@ using System.Linq;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
-using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
@@ -202,9 +201,6 @@ namespace Netherlands3D.UI.Panels
             foreach (var index in selectedTreeIndices) //make a copy of the indices, because they might change
             {
                 var layerData = treeView.GetItemDataForIndex<LayerData>(index);
-                if (layerData.LayerProperties.OfType<ILayerPropertyDataWithAvailability>().Any(property => !property.IsAvailable))
-                    continue;
-
                 layerData.ActiveSelf = active;
             }
             doRefresh = true;
@@ -272,13 +268,11 @@ namespace Netherlands3D.UI.Panels
         
         private void RestoreSelection()
         {
-            var idsToSelect = selectionToRestore.Select(layer => layer.RootId).ToHashSet();
             var indicesToSelect = new List<int>();
 
-            for (var index = 0; index < treeView.itemsSource.Count; index++)
+            foreach (var layer in selectionToRestore)
             {
-                if (idsToSelect.Contains(treeView.GetIdForIndex(index)))
-                    indicesToSelect.Add(index);
+                indicesToSelect.Add(layer.RootId);
             }
             
             treeView.SetSelection(indicesToSelect);
@@ -323,9 +317,7 @@ namespace Netherlands3D.UI.Panels
         public void PopulateLayerPanel(LayerData rootLayer)
         {
             this.rootLayer = rootLayer;
-
             var tree = LayerTreeViewUtility.ToTreeViewItems(rootLayer, treeView);
-
             treeView.SetRootItems(tree);
             ReExpandTree(rootLayer);
             
@@ -354,6 +346,8 @@ namespace Netherlands3D.UI.Panels
             layerRowElement.Dragging.AddListener(OnDraggingLayerItem);
             layerRowElement.DragEnded.AddListener(OnDraggingLayerItemEnded);
             layerRowElement.RegisterCallback<ClickEvent>(SetReferenceLayer);
+
+           
             
             return new ListViewItem(layerRowElement);
         }

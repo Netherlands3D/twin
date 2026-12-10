@@ -10,6 +10,7 @@ using UnityEngine.Events;
 using Netherlands3D.Twin.Samplers;
 using Netherlands3D.Services;
 using System.Linq;
+using Netherlands3D.Twin.Heightmap;
 using Netherlands3D.Twin.Layers.ExtensionMethods;
 
 #if UNITY_EDITOR
@@ -51,8 +52,6 @@ namespace Netherlands3D.Twin.Layers
         
         public Dictionary<object, StylingFeature> StylingFeatures { get; private set; } = new();
         public Func<StylingFeature, StylingFeature> OnStylingFeatureCreated;
-        private readonly List<Func<StylingFeature, StylingPropertyData>> runtimeStyleSources = new();
-        public event Action StylingChanged;
         
         public StylingFeature GetStylingFeatureByGeometry(object geometry)
         {
@@ -206,8 +205,6 @@ namespace Netherlands3D.Twin.Layers
         {
             //don't unsubscribe in OnDisable, because we still want to be able to center to a LayerGameObject
             UnregisterEventListeners();
-            runtimeStyleSources.Clear();
-            StylingChanged = null;
             Destroy(gameObject);
         }
 
@@ -273,46 +270,14 @@ namespace Netherlands3D.Twin.Layers
         public Symbolizer GetStyling(StylingFeature feature)
         {
             var stylingPropertyDatas = LayerData.GetProperties<StylingPropertyData>();
-            if (runtimeStyleSources.Count > 0)
-                stylingPropertyDatas = GetRuntimeStyles(feature).Concat(stylingPropertyDatas);
-
             if (stylingPropertyDatas == null || !stylingPropertyDatas.Any()) return null;
 
             return StyleResolver.Instance.GetStyling(feature, stylingPropertyDatas);
         }
 
-        public void RegisterRuntimeStyleSource(Func<StylingFeature, StylingPropertyData> source)
-        {
-            if (source == null) throw new ArgumentNullException(nameof(source));
-            if (runtimeStyleSources.Contains(source)) return;
-
-            runtimeStyleSources.Add(source);
-            if (HasLayerData && !LayerData.IsDisposed)
-                ApplyStyling();
-        }
-
-        public void UnregisterRuntimeStyleSource(Func<StylingFeature, StylingPropertyData> source)
-        {
-            if (!runtimeStyleSources.Remove(source)) return;
-
-            if (HasLayerData && !LayerData.IsDisposed)
-                ApplyStyling();
-        }
-
-        private IEnumerable<StylingPropertyData> GetRuntimeStyles(StylingFeature feature)
-        {
-            // Saved styles are resolved afterwards, so user styling takes precedence.
-            foreach (var source in runtimeStyleSources)
-            {
-                var style = source(feature);
-                if (style != null)
-                    yield return style;
-            }
-        }
-
         public virtual void ApplyStyling()
         {
-            StylingChanged?.Invoke();
+            //called when the Styling of the visualization changes
         }
         
         public virtual void ApplyStylingToFeature(StylingFeature feature)
