@@ -4,6 +4,7 @@ using System.Linq;
 using Netherlands3D.CityJson.Visualisation;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.LayerStyles;
+using Netherlands3D.ProjectTime;
 using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Tiles3D;
 using Netherlands3D.Twin.Layers;
@@ -26,6 +27,7 @@ namespace Netherlands3D.Dashboarding
     {
         private const string ColorKeyAttribute = "nl3d_dashboard_color";
         private readonly DashboardObjectBinding binding;
+        private readonly TimeService timeService;
         private StylingPropertyData dashboardStyle;
         private DashboardMapLayer selectedLayer;
         private readonly HashSet<CityJSONLayerGameObject> cityLayers = new();
@@ -33,9 +35,11 @@ namespace Netherlands3D.Dashboarding
         private readonly Dictionary<(MeshRenderer Renderer, int MaterialIndex), (HierarchicalObjectLayerGameObject Layer, MeshColorOverride Override)> meshOverrides = new();
         private bool colorsPending;
 
-        public DashboardMapStyling(DashboardObjectBinding binding)
+        public DashboardMapStyling(DashboardObjectBinding binding, TimeService timeService)
         {
             this.binding = binding;
+            this.timeService = timeService;
+            timeService.timeOfDayChanged.AddListener(OnTimeChanged);
         }
 
         public void Update(DashboardMapLayer layer, IReadOnlyDictionary<string, Color> palette)
@@ -74,6 +78,7 @@ namespace Netherlands3D.Dashboarding
 
         public void Dispose()
         {
+            timeService.timeOfDayChanged.RemoveListener(OnTimeChanged);
             RestoreColors();
             dashboardStyle = null;
         }
@@ -261,6 +266,12 @@ namespace Netherlands3D.Dashboarding
         private void OnFeatureAdded(CityObjectVisualizer visualizer) => colorsPending = true;
 
         private void OnStylingChanged() => colorsPending = true;
+
+        private void OnTimeChanged(DateTime time)
+        {
+            if (dashboardStyle != null && cityLayers.Count > 0)
+                colorsPending = true;
+        }
 
         private void Restore(CityJSONLayerGameObject visualization)
         {

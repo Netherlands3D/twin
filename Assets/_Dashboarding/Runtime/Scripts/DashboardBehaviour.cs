@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Minimap;
+using Netherlands3D.ProjectTime;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Cameras;
 using Netherlands3D.Twin.FloatingOrigin;
@@ -12,7 +13,6 @@ using Netherlands3D.UI.Components;
 using Netherlands3D.UI.Panels;
 using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin.Services;
-using Netherlands3D.UI.Panels;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
@@ -41,8 +41,9 @@ namespace Netherlands3D.Dashboarding
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private VisualElement appContainer;
-        private TimelineControl defaultTimeline;
         private TimelineControl dashboardTimeline;
+        private DashboardTimelineBinding timelineBinding;
+        private TimeService timeService;
         private ToolbarNavigation toolbarNavigation;
         private Button closeButton;
         private bool initialized;
@@ -87,7 +88,6 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
-            tableBinding = new DashboardTableBinding(dashboardHud);
             appRoot.RegisterHUD(dashboardHud);
             dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
         }
@@ -95,7 +95,6 @@ namespace Netherlands3D.Dashboarding
         private void Start()
         {
             appContainer = appRoot.Root;
-            defaultTimeline = appRoot.Root.Q<DefaultHUD>().Q<TimelineControl>();
             dashboardTimeline = dashboardHud.Q<TimelineControl>("DashboardTimeline");
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             closeButton = dashboardHud.Q<Button>("CloseDashboard");
@@ -114,6 +113,7 @@ namespace Netherlands3D.Dashboarding
             // The NL3D dropdown's text style is available after its UXML has been deserialized.
             mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
+            timeService = ServiceLocator.GetService<TimeService>();
             cameraService = ServiceLocator.GetService<CameraService>();
             compass = ServiceLocator.GetService<Compass>();
             layerMessageService = ServiceLocator.GetService<LayerMessageService>();
@@ -142,8 +142,10 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            defaultTimeline.TimelineStateChanged += UpdateDashboardTimeline;
-            UpdateDashboardTimeline();
+        }
+
+        private void SubscribeDashboard()
+        {
             dashboardMapArea.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea.RegisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
             mapColorPanel.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
@@ -154,7 +156,8 @@ namespace Netherlands3D.Dashboarding
             cameraService.OnPositionChanged.AddListener(OnMinimapCameraPositionChanged);
             cameraService.OnSwitchCamera.AddListener(OnMinimapCameraChanged);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
+            mapStyling = new DashboardMapStyling(ObjectBinding, timeService);
+            timelineBinding = new DashboardTimelineBinding(dashboardTimeline, App.Layers, timeService);
             ObjectBinding.Changed.AddListener(OnMapDataChanged);
             mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
             paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
@@ -163,13 +166,6 @@ namespace Netherlands3D.Dashboarding
         }
 
         private void LateUpdate() => mapStyling?.ApplyPendingColors();
-
-        private void UpdateDashboardTimeline()
-        {
-            var currentTime = ProjectData.Current.CurrentDateTime;
-            dashboardTimeline.SetUnpaddedRange(defaultTimeline.UnpaddedStartValue, defaultTimeline.UnpaddedEndValue, currentTime);
-            dashboardTimeline.UpdateTimelineVisibility(defaultTimeline.IsTimelineVisible);
-        }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
@@ -235,10 +231,10 @@ namespace Netherlands3D.Dashboarding
 
         private void AddMapLegendEntry(string key, string text) => ChartUtility.AddLegendEntry(mapLegend, "dashboard-map-layers", text, mapColors[key]);
 
-        private void OnDisable()
+        private void UnsubscribeDashboard()
         {
-            if (defaultTimeline != null)
-                defaultTimeline.TimelineStateChanged -= UpdateDashboardTimeline;
+            timelineBinding?.Dispose();
+            timelineBinding = null;
             dashboardMapArea?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
             mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
@@ -259,6 +255,11 @@ namespace Netherlands3D.Dashboarding
                 ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
             ObjectBinding?.Dispose();
             ObjectBinding = null;
+        }
+
+        private void OnDisable()
+        {
+            CloseDashboard(synchronizePerspective: false);
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -271,7 +272,6 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard(synchronizePerspective: false);
         }
 
         private void OnDestroy()
@@ -307,12 +307,13 @@ namespace Netherlands3D.Dashboarding
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
+            SubscribeDashboard();
             SynchronizePerspective(dashboardHud.Q<ToolbarNavigation>());
             MoveViewportEdges();
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            UpdateDashboardTimeline();
             RefreshDashboardMinimap();
+            tableBinding ??= new DashboardTableBinding(dashboardHud);
             tableBinding.Enable();
             RefreshMapColors();
         }
@@ -425,13 +426,13 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            UnsubscribeDashboard();
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
-            RefreshMapColors();
         }
     }
 }
