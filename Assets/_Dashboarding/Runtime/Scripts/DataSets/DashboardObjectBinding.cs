@@ -22,7 +22,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardObjectBinding : IDisposable
     {
         private readonly LayerService layers;
-        private readonly ProjectData project;
+        private ProjectData project;
         private readonly Functionality functionality;
         private readonly HashSet<HierarchicalObjectLayerGameObject> visualizations = new();
         private readonly HashSet<LayerData> namedLayers = new();
@@ -106,27 +106,38 @@ namespace Netherlands3D.Dashboarding.DataSets
         public DashboardObjectBinding(LayerService layers, Functionality functionality)
         {
             this.layers = layers;
-            project = ProjectData.Current;
             this.functionality = functionality;
+        }
+
+        public void Enable()
+        {
+            if (project != null || !functionality.IsEnabled)
+                return;
+
+            project = ProjectData.Current;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             layers.VisualizationCreated.AddListener(OnVisualizationCreated);
             project.OnDataChanged.AddListener(OnProjectLoaded);
-            functionality.OnEnableFunctionality.AddListener(Refresh);
-            functionality.OnDisableFunctionality.AddListener(Refresh);
             Refresh(true);
         }
 
-        public void Dispose()
+        public void Disable()
         {
+            if (project == null)
+                return;
+
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             layers.VisualizationCreated.RemoveListener(OnVisualizationCreated);
             project.OnDataChanged.RemoveListener(OnProjectLoaded);
-            functionality.OnEnableFunctionality.RemoveListener(Refresh);
-            functionality.OnDisableFunctionality.RemoveListener(Refresh);
+            project = null;
             if (source != null)
                 source.DataChanged.RemoveListener(Refresh);
+            source = null;
+            data = null;
+            index = new DashboardObjectData(null);
+            reportedInvalidBlockCount = 0;
             foreach (var layer in namedLayers)
                 layer.NameChanged.RemoveListener(OnLayerNameChanged);
             namedLayers.Clear();
@@ -142,7 +153,10 @@ namespace Netherlands3D.Dashboarding.DataSets
             bindingDiagnostics.Clear();
             diagnosticItems.Clear();
 #endif
+            Changed.Invoke();
         }
+
+        public void Dispose() => Disable();
 
         private void OnLayerAdded(LayerData layer)
         {
@@ -239,6 +253,9 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         private void Refresh(bool discoverVisualizations)
         {
+            if (project == null || !functionality.IsEnabled)
+                return;
+
             var hierarchy = CaptureCurrentLayers();
             if (discoverVisualizations)
                 DiscoverVisualizations();

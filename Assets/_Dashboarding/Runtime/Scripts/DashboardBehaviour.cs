@@ -80,12 +80,20 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            dashboardingFunctionality.OnEnableFunctionality.AddListener(ObjectBinding.Enable);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(ObjectBinding.Disable);
+            ObjectBinding.Enable();
         }
 
         private void OnDisable()
         {
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
+            if (ObjectBinding != null)
+            {
+                dashboardingFunctionality.OnEnableFunctionality.RemoveListener(ObjectBinding.Enable);
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(ObjectBinding.Disable);
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
