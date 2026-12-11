@@ -117,7 +117,7 @@ namespace Netherlands3D
         {
             var addedMin = timestampCollection.LowestTimestamp;
             var addedMax = timestampCollection.HighestTimestamp;
-            timelineElement.SetRange(addedMin.timestamp, addedMax.timestamp);
+            timelineElement.IncludeTimeRange(addedMin.timestamp, addedMax.timestamp);
         }
 
         private void UpdateTimelineElementVisibility()
