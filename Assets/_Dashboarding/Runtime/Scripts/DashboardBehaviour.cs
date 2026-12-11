@@ -1,9 +1,9 @@
-﻿using Netherlands3D.Services;
+using Netherlands3D.Services;
+using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin.Projects;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -31,6 +31,8 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
+        private DashboardTableBinding tableBinding;
+        internal DashboardObjectBinding ObjectBinding { get; private set; }
 
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -42,6 +44,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -64,7 +67,7 @@ namespace Netherlands3D.Dashboarding
             {
                 dashboardingProjectDataHandler.Enable();
                 Subscribe();
-        }
+            }
         }
 
         private void Subscribe()
@@ -76,20 +79,31 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            dashboardingFunctionality.OnEnableFunctionality.AddListener(ObjectBinding.Enable);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(ObjectBinding.Disable);
+            ObjectBinding.Enable();
         }
 
         private void OnDisable()
         {
+            if (ObjectBinding != null)
+            {
+                dashboardingFunctionality.OnEnableFunctionality.RemoveListener(ObjectBinding.Enable);
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(ObjectBinding.Disable);
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
 
             if (initialized && toggleDashboardAction != null)
             {
-            toggleDashboardAction.performed -= OnToggleDashboard;
-            toggleDashboardAction = null;
-            toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
-            closeButton.clicked -= CloseDashboard;
+                toggleDashboardAction.performed -= OnToggleDashboard;
+                toggleDashboardAction = null;
+                toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
+                closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
             CloseDashboard();
@@ -109,6 +123,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            tableBinding.Enable();
         }
 
         private void CloseDashboard()
@@ -118,6 +133,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            tableBinding.Disable();
         }
     }
 }
