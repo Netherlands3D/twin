@@ -24,6 +24,7 @@ namespace Netherlands3D.Twin.Projects
         [Header("Serialized data")] public int Version = 2;
         public string SavedTimestamp = "";
         public string UUID = "";
+        public bool ReadOnly = false;
         private double[] cameraPosition = new double[3]; //X, Y, Z,- Assume RD for now
 
         public double[] CameraPosition
