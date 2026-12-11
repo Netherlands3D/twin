@@ -23,7 +23,6 @@ namespace Netherlands3D
         {
             timelineElement = App.UIRoot.Root.Q<UI.Components.Timeline>();
             var currentTime = ServiceLocator.GetService<TimeService>().Time;
-            timelineElement.SetUnpaddedRange(currentTime, currentTime, currentTime);
 
             OnProjectDataChanged(ProjectData.Current);
 
