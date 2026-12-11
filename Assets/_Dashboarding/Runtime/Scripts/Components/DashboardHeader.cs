@@ -15,6 +15,7 @@ namespace Netherlands3D.Dashboarding.UI
     {
         private readonly ScrollView buildingBlocks;
         private readonly VisualElement blockNavigation;
+        private readonly Label blockLabel;
         private readonly Button scrollLeft;
         private readonly Button scrollRight;
         private readonly Button totalButton;
@@ -32,6 +33,7 @@ namespace Netherlands3D.Dashboarding.UI
 
             buildingBlocks = this.Q<ScrollView>("BuildingBlocks");
             blockNavigation = this.Q("BlockNavigation");
+            blockLabel = blockNavigation.parent.Q<Label>();
             scrollLeft = this.Q<Button>("ScrollBlocksLeft");
             scrollRight = this.Q<Button>("ScrollBlocksRight");
             scrollLeft.clicked += () => ScrollBlocks(-buildingBlocks.contentViewport.layout.width * 0.75f);
@@ -99,7 +101,20 @@ namespace Netherlands3D.Dashboarding.UI
 
         private void UpdateBlockNavigation()
         {
-            var hasOverflow = buildingBlocks.contentContainer.layout.width > blockNavigation.layout.width + 0.5f;
+            if (blockNavigation.layout.width <= 0f)
+                return;
+
+            var contentWidth = buildingBlocks.contentContainer.Children().Sum(button => button.layout.width + button.resolvedStyle.marginLeft + button.resolvedStyle.marginRight);
+            var buttonWidth = buildingBlocks.contentContainer.Children().Max(button => button.layout.width);
+            var arrowWidth = scrollLeft.resolvedStyle.width + scrollLeft.resolvedStyle.marginLeft + scrollLeft.resolvedStyle.marginRight
+                + scrollRight.resolvedStyle.width + scrollRight.resolvedStyle.marginLeft + scrollRight.resolvedStyle.marginRight;
+            var minimumWidth = Mathf.Min(contentWidth, buttonWidth + arrowWidth);
+            // Keep the preferred width independent of the chevrons and preserve room for one complete button.
+            blockNavigation.style.width = contentWidth;
+            blockNavigation.style.minWidth = minimumWidth;
+            blockNavigation.parent.style.minWidth = minimumWidth + blockLabel.resolvedStyle.marginRight;
+            buildingBlocks.style.minWidth = buttonWidth;
+            var hasOverflow = contentWidth > blockNavigation.layout.width + 0.5f;
             scrollLeft.EnableInClassList(UtilityClassConstants.HIDDEN, !hasOverflow);
             scrollRight.EnableInClassList(UtilityClassConstants.HIDDEN, !hasOverflow);
             scrollLeft.SetEnabled(buildingBlocks.scrollOffset.x > 0.5f);
