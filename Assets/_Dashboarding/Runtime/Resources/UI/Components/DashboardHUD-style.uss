@@ -167,13 +167,9 @@
     margin: 0;
 }
 
-.dashboard-map-layers__label {
-    margin-top: var(--spacing-3);
-    margin-bottom: var(--spacing-1);
-}
-
 .dashboard-map-layers__legend {
     flex-direction: column;
+    margin-top: var(--spacing-2);
 }
 
 .dashboard-map-layers .dashboard-map-layers__legend-entry {

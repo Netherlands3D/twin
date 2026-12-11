@@ -40,7 +40,7 @@ namespace Netherlands3D.Dashboarding
         private readonly Dictionary<string, Color> additionalColors = new(StringComparer.OrdinalIgnoreCase);
         private readonly TextCallOut sidebarDataExplanation;
         private readonly ToggleSwitch phaseView;
-        private readonly ProjectDataHandler projectLoader;
+        private ProjectData project;
         private LayerService layers;
         private DashboardCsvPropertyData source;
         private DashboardData displayedData;
@@ -53,11 +53,10 @@ namespace Netherlands3D.Dashboarding
         private (string Block, string Phase, DashboardSummary.NumericResult Value)[] nonHousingBlockPhases = Array.Empty<(string Block, string Phase, DashboardSummary.NumericResult Value)>();
         private DashboardSummary.NumericResult[] roomPhaseTotals = Array.Empty<DashboardSummary.NumericResult>();
 
-        internal DashboardTableBinding(DashboardHUD hud, ProjectDataHandler projectLoader)
+        internal DashboardTableBinding(DashboardHUD hud)
         {
             blockOverview = hud.Q<DashboardBlockOverview>();
             phaseComparison = hud.Q<DashboardPhaseComparisonPanel>();
-            this.projectLoader = projectLoader;
             phaseView = hud.Q<ToggleSwitch>("DashboardViewSwitch");
             sidebarDataExplanation = hud.Q<TextCallOut>("SidebarDataExplanation");
             housingChart = hud.Q<BarChart>("HousingBlockChart");
@@ -76,7 +75,6 @@ namespace Netherlands3D.Dashboarding
                 chart.NumberCulture = NumberCulture;
             housingChart.ValueFormat = "#,0";
             housingChart.RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
-            phaseComparison.ViewChanged += UpdateSidebarExplanation;
             phaseView.RegisterValueChangedCallback(_ => UpdateSidebarExplanation());
         }
 
@@ -86,12 +84,12 @@ namespace Netherlands3D.Dashboarding
                 return;
 
             layers = App.Layers;
+            project = ProjectData.Current;
+            phaseComparison.ViewChanged.AddListener(UpdateSidebarExplanation);
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.AddListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.AddListener(RefreshData);
-            projectLoader.OnLoadFailed.AddListener(OnLoadFailed);
-            RefreshData(ProjectData.Current);
+            project.OnDataChanged.AddListener(RefreshData);
+            RefreshData(project);
         }
 
         internal void Disable()
@@ -99,18 +97,14 @@ namespace Netherlands3D.Dashboarding
             if (layers == null)
                 return;
 
+            phaseComparison.ViewChanged.RemoveListener(UpdateSidebarExplanation);
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            projectLoader.OnLoadStarted.RemoveListener(OnLoadStarted);
-            projectLoader.OnLoadCompleted.RemoveListener(RefreshData);
-            projectLoader.OnLoadFailed.RemoveListener(OnLoadFailed);
+            project.OnDataChanged.RemoveListener(RefreshData);
+            project = null;
             layers = null;
             SetSource(null);
         }
-
-        private void OnLoadStarted() => SetSource(null);
-
-        private void OnLoadFailed() => RefreshData(ProjectData.Current);
 
         private void OnLayerAdded(LayerData layer)
         {
@@ -134,10 +128,10 @@ namespace Netherlands3D.Dashboarding
             if (!ReferenceEquals(source, property))
             {
                 if (source != null)
-                    source.DataChanged -= OnDataChanged;
+                    source.DataChanged.RemoveListener(OnDataChanged);
                 source = property;
                 if (source != null)
-                    source.DataChanged += OnDataChanged;
+                    source.DataChanged.AddListener(OnDataChanged);
             }
 
             ShowData(source?.Data);
