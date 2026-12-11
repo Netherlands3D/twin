@@ -73,12 +73,9 @@ namespace Netherlands3D.Services
         private void OnEnable()
         {
             OpenProjectAction.Enable();
-            if(!ProjectData.Current.ReadOnly)
-                SaveProjectAction.Enable();//only enable save action when project is not readOnly
+            SaveProjectAction.Enable();
             ExitAction.Enable();
             ToggleDashboardAction.Enable();
-
-            ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
         }
 
         private void OnDisable()
@@ -87,16 +84,6 @@ namespace Netherlands3D.Services
             SaveProjectAction.Disable();
             ExitAction.Disable();
             ToggleDashboardAction.Disable();
-            
-            ProjectData.Current.OnDataChanged.RemoveListener(OnProjectDataChanged);
-        }
-
-        private void OnProjectDataChanged(ProjectData newProject)
-        {
-            if(newProject.ReadOnly)
-                SaveProjectAction.Disable();
-            else
-                SaveProjectAction.Enable();
         }
 
         public void SetCameraActionsEnabled(bool enable)
