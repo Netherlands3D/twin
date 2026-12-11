@@ -1,8 +1,8 @@
 using System;
 using Netherlands3D.Dashboarding.Layers.Properties;
-using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Projects;
+using UnityEngine.Events;
 using LayerService = Netherlands3D.Twin.Services.Layers;
 
 namespace Netherlands3D.Dashboarding.DataSets
@@ -10,21 +10,17 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardDataBinding : IDisposable
     {
         private readonly LayerService layers;
-        private readonly Functionality functionality;
 
         public DashboardCsvPropertyData Source { get; private set; }
         public DashboardData Data => Source?.Data;
-        public event Action Changed;
+        public UnityEvent Changed { get; } = new();
 
-        public DashboardDataBinding(LayerService layers, Functionality functionality)
+        public DashboardDataBinding(LayerService layers)
         {
             this.layers = layers;
-            this.functionality = functionality;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             ProjectData.Current.OnDataChanged.AddListener(OnProjectLoaded);
-            functionality.OnEnableFunctionality.AddListener(Refresh);
-            functionality.OnDisableFunctionality.AddListener(Refresh);
             Refresh();
         }
 
@@ -33,8 +29,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             ProjectData.Current.OnDataChanged.RemoveListener(OnProjectLoaded);
-            functionality.OnEnableFunctionality.RemoveListener(Refresh);
-            functionality.OnDisableFunctionality.RemoveListener(Refresh);
             Source?.DataChanged.RemoveListener(Refresh);
             Source = null;
         }
@@ -52,21 +46,18 @@ namespace Netherlands3D.Dashboarding.DataSets
         private void Refresh()
         {
             DashboardCsvPropertyData nextSource = null;
-            if (functionality.IsEnabled)
+            foreach (var layer in ProjectData.Current.RootLayer.GetFlatHierarchy())
             {
-                foreach (var layer in ProjectData.Current.RootLayer.GetFlatHierarchy())
-                {
-                    if (layer.IsDisposed || layer.GetProperty<DashboardCsvPropertyData>() is not { } candidate)
-                        continue;
+                if (layer.IsDisposed || layer.GetProperty<DashboardCsvPropertyData>() is not { } candidate)
+                    continue;
 
-                    // Prefer loaded data, but also observe a source whose project asset is still loading.
-                    nextSource ??= candidate;
-                    if (candidate.Data == null)
-                        continue;
+                // Prefer loaded data, but also observe a source whose project asset is still loading.
+                nextSource ??= candidate;
+                if (candidate.Data == null)
+                    continue;
 
-                    nextSource = candidate;
-                    break;
-                }
+                nextSource = candidate;
+                break;
             }
 
             if (!ReferenceEquals(Source, nextSource))
@@ -76,7 +67,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                 Source?.DataChanged.AddListener(Refresh);
             }
 
-            Changed?.Invoke();
+            Changed.Invoke();
         }
     }
 }

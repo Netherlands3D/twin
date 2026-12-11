@@ -85,11 +85,10 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
-            UpdateWorkbookExtension(dashboardingFunctionality);
-            dataBinding = new DashboardDataBinding(App.Layers, dashboardingFunctionality);
-            dataBinding.Changed += RefreshProjectTitle;
-            RefreshProjectTitle();
+            dashboardingFunctionality.OnEnableFunctionality.AddListener(EnableWorkbookExtension);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(DisableWorkbookExtension);
+            if (dashboardingFunctionality.IsEnabled)
+                EnableWorkbookExtension();
         }
 
         private void OnDisable()
@@ -105,25 +104,17 @@ namespace Netherlands3D.Dashboarding
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
-                dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
-                dataBinding.Changed -= RefreshProjectTitle;
-                dataBinding.Dispose();
-                dataBinding = null;
-                SetLogoSource(null);
-                if (fileOpenService != null)
-                    fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
+                dashboardingFunctionality.OnEnableFunctionality.RemoveListener(EnableWorkbookExtension);
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(DisableWorkbookExtension);
+                DisableWorkbookExtension();
             }
             CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
 
-        private void UpdateWorkbookExtension(Functionality functionality)
-        {
-            if (functionality.IsEnabled)
-                fileOpenService.AddSupportedDragAndDropExtention("xlsx");
-            else
-                fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
-        }
+        private void EnableWorkbookExtension() => fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+
+        private void DisableWorkbookExtension() => fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
 
         private void RefreshProjectTitle()
         {
@@ -177,6 +168,9 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            dataBinding = new DashboardDataBinding(App.Layers);
+            dataBinding.Changed.AddListener(RefreshProjectTitle);
+            RefreshProjectTitle();
         }
 
         private void CloseDashboard()
@@ -186,6 +180,10 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            dataBinding.Changed.RemoveListener(RefreshProjectTitle);
+            dataBinding.Dispose();
+            dataBinding = null;
+            SetLogoSource(null);
         }
     }
 }
