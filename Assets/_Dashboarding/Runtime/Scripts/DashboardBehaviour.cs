@@ -118,11 +118,6 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            selectionService.SelectCityJsonMapping.AddListener(OnCityJsonSelected);
-            selectionService.OnDeselect.AddListener(OnObjectDeselected);
-            selectionService.AddSelectionPredicate(AllowNormalSelection);
-            transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
-            dashboardHeader.BlockClicked += OnBlockClicked;
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
@@ -137,15 +132,21 @@ namespace Netherlands3D.Dashboarding
 
         private void LateUpdate()
         {
-            var mesh = pendingMeshSelection;
-            pendingMeshSelection = null;
-            var block = GetObjectBlock(mesh);
-            if (block != null)
+            if (isOpen)
             {
-                selectionService.Deselect();
-                SelectObjectBlock(block.Block, meshPrimary: mesh);
+                var mesh = pendingMeshSelection;
+                pendingMeshSelection = null;
+                var block = GetObjectBlock(mesh);
+                if (block != null)
+                {
+                    selectionService.Deselect();
+                    SelectObjectBlock(block.Block, meshPrimary: mesh);
+                }
             }
             mapStyling?.ApplyPendingColors();
+            if (!isOpen)
+                return;
+
             // SelectionService deselects before selecting the next object; apply only the final toolbar state.
             if (objectSelectionChanged)
             {
@@ -437,11 +438,6 @@ namespace Netherlands3D.Dashboarding
             if (initialized)
             {
                 CloseDashboard();
-                transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
-                dashboardHeader.BlockClicked -= OnBlockClicked;
-                selectionService.SelectCityJsonMapping.RemoveListener(OnCityJsonSelected);
-                selectionService.OnDeselect.RemoveListener(OnObjectDeselected);
-                selectionService.RemoveSelectionPredicate(AllowNormalSelection);
                 ClearObjectSelection();
                 objectSelectionChanged = false;
             }
@@ -480,6 +476,11 @@ namespace Netherlands3D.Dashboarding
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
+            selectionService.SelectCityJsonMapping.AddListener(OnCityJsonSelected);
+            selectionService.OnDeselect.AddListener(OnObjectDeselected);
+            selectionService.AddSelectionPredicate(AllowNormalSelection);
+            transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
+            dashboardHeader.BlockClicked += OnBlockClicked;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             tableBinding.Enable();
@@ -510,6 +511,11 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            selectionService.SelectCityJsonMapping.RemoveListener(OnCityJsonSelected);
+            selectionService.OnDeselect.RemoveListener(OnObjectDeselected);
+            selectionService.RemoveSelectionPredicate(AllowNormalSelection);
+            transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
+            dashboardHeader.BlockClicked -= OnBlockClicked;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
