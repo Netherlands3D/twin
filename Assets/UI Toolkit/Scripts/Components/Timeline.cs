@@ -299,7 +299,7 @@ namespace Netherlands3D.UI.Components
             var currentTime = CurrentValue;
             var newMin = Min(Min(unpaddedStartValue, addedMin), currentTime);
             var newMax = Max(Max(unpaddedEndValue, addedMax), currentTime);
-
+            
             unpaddedStartValue = newMin;
             unpaddedEndValue = newMax;
             
@@ -315,9 +315,9 @@ namespace Netherlands3D.UI.Components
             double fullTicks = selectedTicks / (thumbScrollMaxPosition - thumbScrollMinPosition);
 
             // Extend the new values by the fraction where the scrolling starts
-            var realStart= newMin.AddTicks(-(long)Math.Round(fullTicks * thumbScrollMinPosition));
-            var realEnd= newMax.AddTicks((long)Math.Round(fullTicks * (1d - thumbScrollMaxPosition)));
-
+            var realStart= newMin.AddTicksClamped(-(long)Math.Round(fullTicks * thumbScrollMinPosition));
+            var realEnd= newMax.AddTicksClamped((long)Math.Round(fullTicks * (1d - thumbScrollMaxPosition)));
+            
             StartValue = realStart;
             EndValue = realEnd;
         }
