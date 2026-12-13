@@ -88,7 +88,6 @@ namespace Netherlands3D.Dashboarding
             foreach (var chart in hud.Query<RingChart>().ToList())
                 chart.NumberCulture = NumberCulture;
             housingChart.ValueFormat = "#,0";
-            hud.Q("DashboardMapColors").RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
 
             RefreshSelection();
         }
@@ -103,12 +102,16 @@ namespace Netherlands3D.Dashboarding
         {
             phaseComparison.ViewChanged.AddListener(UpdateSidebarExplanation);
             hud.SelectionChanged.AddListener(OnSelectionChanged);
+            var paletteSource = hud.Q("DashboardMapColors");
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
+            RefreshChartColors(paletteSource.customStyle);
         }
 
         internal void Disable()
         {
             phaseComparison.ViewChanged.RemoveListener(UpdateSidebarExplanation);
             hud.SelectionChanged.RemoveListener(OnSelectionChanged);
+            hud.Q("DashboardMapColors").UnregisterCallback<CustomStyleResolvedEvent>(OnChartStylesResolved);
         }
 
         internal void ShowData(DashboardData data)
@@ -290,9 +293,11 @@ namespace Netherlands3D.Dashboarding
             sidebarDataExplanation.EnableInClassList(UtilityClassConstants.HIDDEN, string.IsNullOrEmpty(sidebarDataExplanation.Text));
         }
 
-        private void OnChartStylesResolved(CustomStyleResolvedEvent evt)
+        private void OnChartStylesResolved(CustomStyleResolvedEvent evt) => RefreshChartColors(evt.customStyle);
+
+        private void RefreshChartColors(ICustomStyle customStyle)
         {
-            if (DashboardColors.Read(evt.customStyle, additionalColors))
+            if (DashboardColors.Read(customStyle, additionalColors))
             {
                 RefreshCategoryColors();
                 ShowHousingChart();
