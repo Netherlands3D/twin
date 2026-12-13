@@ -18,16 +18,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             "Aantal woningen", "Categorie", "BVO", "Programma", "Afwijking"
         };
 
-        internal static bool HasDashboardColumns(TextReader reader)
-        {
-            using var csv = Open(reader);
-            if (!ReadNextRecord(csv, out _) || !csv.ReadHeader())
-                return false;
-
-            var headers = csv.Context.HeaderRecord;
-            return RequiredHeaders.All(header => headers.Contains(header));
-        }
-
         public static DashboardData Read(TextReader reader)
         {
             DashboardData data = null;
