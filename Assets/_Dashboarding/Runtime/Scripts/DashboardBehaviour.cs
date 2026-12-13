@@ -120,13 +120,16 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
+            CloseDashboard();
             paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             mapStyling?.Dispose();
             mapStyling = null;
             if (ObjectBinding != null)
+            {
                 ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -139,7 +142,6 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
 
@@ -156,6 +158,7 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            ObjectBinding.Enable();
             tableBinding.Enable();
             RefreshMapColors();
         }
@@ -168,6 +171,7 @@ namespace Netherlands3D.Dashboarding
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
+            ObjectBinding.Disable();
             RefreshMapColors();
         }
     }
