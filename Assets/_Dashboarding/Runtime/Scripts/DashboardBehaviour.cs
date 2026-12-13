@@ -28,12 +28,14 @@ namespace Netherlands3D.Dashboarding
     /// </summary>
     public class DashboardBehaviour : MonoBehaviour
     {
-        private static readonly CustomStyleProperty<float> MinimapMinWidth = new("--dashboard-minimap-min-width");
-        private static readonly CustomStyleProperty<float> MinimapMinHeight = new("--dashboard-minimap-min-height");
+        private static readonly CustomStyleProperty<float> CompactWidth = new("--dashboard-compact-width");
+        private static readonly CustomStyleProperty<float> CompactHeight = new("--dashboard-compact-height");
         private static readonly CustomStyleProperty<float> MinimapExpandedMinWidth = new("--dashboard-minimap-expanded-min-width");
         private static readonly CustomStyleProperty<float> MinimapExpandedMinHeight = new("--dashboard-minimap-expanded-min-height");
+        private static readonly CustomStyleProperty<float> NavigationMinWidth = new("--dashboard-navigation-min-width");
 
         private const string DashboardOpenClass = "app--dashboard-open";
+        private const string LegendMeasurementClass = "dashboard-map-layers--measuring";
 
         private InputService input;
         private InputAction toggleDashboardAction;
@@ -59,6 +61,8 @@ namespace Netherlands3D.Dashboarding
         private Label mapColorEmpty;
         private DropDown mapColorSelection;
         private VisualElement mapLegend;
+        private ContentContainer legendContainer;
+        private float expandedLegendHeight;
         private VisualElement dashboardVignette;
         private VisualElement dashboardMapArea;
         private MapViewport dashboardMinimap;
@@ -99,6 +103,7 @@ namespace Netherlands3D.Dashboarding
             mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
             mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
             mapLegend = mapColorPanel.Q("ColorLegend");
+            legendContainer = mapColorPanel.Q<ContentContainer>();
             dashboardVignette = dashboardHud.Q("DashboardVignette");
             dashboardMapArea = dashboardHud.Q("DashboardMapArea");
             dashboardMinimap = dashboardHud.Q<MapViewport>("DashboardMinimap");
@@ -210,6 +215,7 @@ namespace Netherlands3D.Dashboarding
 
         private void RefreshMapLegend()
         {
+            MeasureCollapsedLegend();
             mapLegend.Clear();
             var hasData = ObjectBinding?.HasData == true;
             var hasLinkedObjects = hasData && (ObjectBinding.Objects.Count > 0 || ObjectBinding.ObjObjects.Count > 0 || ObjectBinding.GlbObjects.Count > 0);
@@ -326,13 +332,43 @@ namespace Netherlands3D.Dashboarding
             perspective.Image = orthographic ? IconImage.ORTHOGONAL_VIEW : IconImage.PERSPECTIVE_VIEW;
         }
 
-        private void OnMapGeometryChanged(GeometryChangedEvent evt) => UpdateMapControlsVisibility();
+        private void OnMapGeometryChanged(GeometryChangedEvent evt)
+        {
+            if (evt.target == mapColorPanel)
+            {
+                if (legendContainer.Expanded)
+                {
+                    expandedLegendHeight = evt.newRect.height;
+                    if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+                        legendContainer.Expanded = false;
+                }
+                else if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+                {
+                    mapColorPanel.RemoveFromClassList(LegendMeasurementClass);
+                }
+                else if (evt.oldRect.width != evt.newRect.width)
+                {
+                    MeasureCollapsedLegend();
+                }
+            }
+
+            UpdateMapControlsVisibility();
+        }
+
+        private void MeasureCollapsedLegend()
+        {
+            if (legendContainer.Expanded) return;
+
+            // Measure changed content using the existing foldout without showing it expanded.
+            mapColorPanel.AddToClassList(LegendMeasurementClass);
+            legendContainer.Expanded = true;
+        }
 
         private void OnMapLayoutStylesResolved(CustomStyleResolvedEvent evt) => UpdateMapControlsVisibility();
 
         private void UpdateMapControlsVisibility()
         {
-            if (!dashboardMapArea.customStyle.TryGetValue(MinimapMinWidth, out var minWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapMinHeight, out var minHeight)
+            if (!dashboardMapArea.customStyle.TryGetValue(CompactWidth, out var compactWidth) || !dashboardMapArea.customStyle.TryGetValue(CompactHeight, out var compactHeight)
                 || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinWidth, out var expandedMinWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinHeight, out var expandedMinHeight))
                 return;
 
@@ -341,16 +377,25 @@ namespace Netherlands3D.Dashboarding
             if (width <= 0 || height <= 0)
                 return;
 
-            var minimapFits = width >= minWidth && height >= minHeight;
+            var minimapFits = dashboardHud.layout.width >= compactWidth && dashboardHud.layout.height >= compactHeight;
+            if (!minimapFits && !dashboardMapArea.ClassListContains("dashboard-hud__map-area--hide-minimap") && legendContainer.Expanded && !mapColorPanel.ClassListContains(LegendMeasurementClass))
+            {
+                expandedLegendHeight = mapColorPanel.layout.height;
+                legendContainer.Expanded = false;
+            }
             dashboardMinimap.ResizeOnHover = minimapFits && width >= expandedMinWidth && height >= expandedMinHeight;
             if (!dashboardMinimap.ResizeOnHover)
                 dashboardMinimap.RemoveFromClassList("expanded");
             dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-minimap", !minimapFits);
+            if (dashboardMapArea.customStyle.TryGetValue(NavigationMinWidth, out var navigationMinWidth))
+                dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-navigation", width < navigationMinWidth);
 
-            // Keep measuring the legend while hidden so it can return without a visibility loop.
+            // Visibility depends on the full legend, even when the foldout is collapsed.
+            if (legendContainer.Expanded && !mapColorPanel.ClassListContains(LegendMeasurementClass))
+                expandedLegendHeight = mapColorPanel.layout.height;
             var bottomHeight = Mathf.Max(dashboardBottomInfo.layout.height, dashboardBottomTools.layout.height);
             var legendWidth = mapColorPanel.layout.width + 2 * mapColorPanel.resolvedStyle.left;
-            var legendHeight = mapColorPanel.layout.height + 2 * mapColorPanel.resolvedStyle.top + bottomHeight + dashboardBottomSection.resolvedStyle.bottom;
+            var legendHeight = expandedLegendHeight + 2 * mapColorPanel.resolvedStyle.top + bottomHeight + dashboardBottomSection.resolvedStyle.bottom;
             dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-legend", width < legendWidth || height < legendHeight);
         }
 
@@ -427,6 +472,11 @@ namespace Netherlands3D.Dashboarding
 
             isOpen = false;
             UnsubscribeViewport();
+            if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+            {
+                legendContainer.Expanded = false;
+                mapColorPanel.RemoveFromClassList(LegendMeasurementClass);
+            }
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
