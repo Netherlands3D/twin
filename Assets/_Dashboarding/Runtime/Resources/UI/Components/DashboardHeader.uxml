@@ -6,7 +6,7 @@
             <ui:VisualElement name="BlockNavigation" class="dashboard-hud__block-navigation">
                 <nl3d:Button name="ScrollBlocksLeft" button-style="IconOnly" icon="ChevronLeft" tooltip="Bouwblokken naar links schuiven" class="dashboard-hud__block-chevron hidden"/>
                 <nl3d:ScrollView name="BuildingBlocks" mode="Horizontal" item-gap="0" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="dashboard-hud__button-group dashboard-hud__block-scroll">
-                    <nl3d:Button button-style="Normal" LabelText="Totaal"/>
+                    <nl3d:Button button-style="Normal" LabelText="Totaal" class="dashboard-hud__block-total"/>
                 </nl3d:ScrollView>
                 <nl3d:Button name="ScrollBlocksRight" button-style="IconOnly" icon="ChevronRight" tooltip="Bouwblokken naar rechts schuiven" class="dashboard-hud__block-chevron hidden"/>
             </ui:VisualElement>

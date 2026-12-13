@@ -119,26 +119,17 @@ namespace Netherlands3D.Dashboarding
 
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
-            selectionService.SelectCityJsonMapping.AddListener(OnCityJsonSelected);
-            selectionService.OnDeselect.AddListener(OnObjectDeselected);
-            selectionService.AddSelectionPredicate(AllowNormalSelection);
-            transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
-            dashboardHeader.BlockClicked.AddListener(OnBlockClicked);
-            tableBinding.ProgramSelectionChanged.AddListener(RequestMapRefresh);
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed.AddListener(OnMapDataChanged);
-            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
-            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            DashboardColors.Read(paletteSource.customStyle, mapColors);
-            OnMapDataChanged();
         }
 
         private void LateUpdate()
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             var mesh = pendingMeshSelection;
             pendingMeshSelection = null;
             var block = GetObjectBlock(mesh);
@@ -167,31 +158,34 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             if (DashboardColors.Read(evt.customStyle, mapColors))
                 OnMapDataChanged();
         }
 
         private void OnMapDataChanged()
         {
-            ObjectBinding?.SetObjPickingEnabled(isOpen);
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
+            ObjectBinding?.SetObjPickingEnabled(true);
             dashboardHeader.SetBlocks(ObjectBinding?.HasData == true ? ObjectBinding.BlockIdentifiers : Array.Empty<string>());
-            tableBinding.SetData(isOpen ? ObjectBinding?.Data : null, dashboardHeader.SelectedBlock);
+            tableBinding.SetData(ObjectBinding?.Data, dashboardHeader.SelectedBlock);
             var linkedBlocks = ObjectBinding?.HasData == true
                 ? ObjectBinding.Objects.Values.Concat(ObjectBinding.ObjObjects.Values).Concat(ObjectBinding.GlbObjects.Values)
                     .Select(block => block.Block).ToHashSet(StringComparer.OrdinalIgnoreCase)
                 : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             dashboardHeader.SetLinkedBlocks(linkedBlocks);
-            if (isOpen)
+            if (dashboardHeader.SelectedBlock != null)
             {
-                if (dashboardHeader.SelectedBlock != null)
-                {
-                    SelectObjectBlock(dashboardHeader.SelectedBlock, reopenAnnotation: false);
-                    if (SelectedObjectBlock == null)
-                        objectSelectionChanged = false;
-                }
-                else if (selectedObjects.Count > 0 || selectedMeshObjects.Count > 0)
-                    selectionService.Deselect();
+                SelectObjectBlock(dashboardHeader.SelectedBlock, reopenAnnotation: false);
+                if (SelectedObjectBlock == null)
+                    objectSelectionChanged = false;
             }
+            else if (selectedObjects.Count > 0 || selectedMeshObjects.Count > 0)
+                selectionService.Deselect();
             dashboardAnnotation.SetData(SelectedObjectBlock);
 
             DashboardColors.SetSegmentColors(ObjectBinding?.HasData == true ? ObjectBinding.HousingSegments : Array.Empty<string>(), mapColors);
@@ -397,6 +391,9 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapLayerChanged(int index)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             selectedMapLayer = (DashboardMapLayer)Math.Max(0, index);
             RequestMapRefresh();
         }
@@ -480,27 +477,12 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
-            if (initialized)
-            {
-                CloseDashboard();
-                transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
-                dashboardHeader.BlockClicked.RemoveListener(OnBlockClicked);
-                tableBinding.ProgramSelectionChanged.RemoveListener(RequestMapRefresh);
-                selectionService.SelectCityJsonMapping.RemoveListener(OnCityJsonSelected);
-                selectionService.OnDeselect.RemoveListener(OnObjectDeselected);
-                selectionService.RemoveSelectionPredicate(AllowNormalSelection);
-                ClearObjectSelection();
-                objectSelectionChanged = false;
-            }
-            mapRefreshPending = false;
-            mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
-            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            mapStyling?.Dispose();
-            mapStyling = null;
+            CloseDashboard();
             if (ObjectBinding != null)
-                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
+            {
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -513,7 +495,6 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
 
@@ -528,18 +509,26 @@ namespace Netherlands3D.Dashboarding
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
+            selectionService.SelectCityJsonMapping.AddListener(OnCityJsonSelected);
+            selectionService.OnDeselect.AddListener(OnObjectDeselected);
+            selectionService.AddSelectionPredicate(AllowNormalSelection);
+            transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
+            dashboardHeader.BlockClicked.AddListener(OnBlockClicked);
+            tableBinding.ProgramSelectionChanged.AddListener(RequestMapRefresh);
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
             tableBinding.Enable();
-            tableBinding.SetData(ObjectBinding.Data, dashboardHeader.SelectedBlock);
-            ObjectBinding.SetObjPickingEnabled(true);
+            ObjectBinding.Enable();
             if (transformHandles != null)
             {
                 restoreTransformHandles = transformHandles.gameObject.activeSelf;
                 transformHandles.gameObject.SetActive(false);
             }
-            RefreshMapColors();
-            RequestMapRefresh();
             foreach (var mapping in selectionService.SelectedMappings.Values)
             {
                 if (mapping is not CityJSONMapping cityJson)
@@ -559,19 +548,33 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            selectionService.SelectCityJsonMapping.RemoveListener(OnCityJsonSelected);
+            selectionService.OnDeselect.RemoveListener(OnObjectDeselected);
+            selectionService.RemoveSelectionPredicate(AllowNormalSelection);
+            transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
+            dashboardHeader.BlockClicked.RemoveListener(OnBlockClicked);
+            tableBinding.ProgramSelectionChanged.RemoveListener(RequestMapRefresh);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapColorSelection.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
+            ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
             tableBinding.Disable();
             tableBinding.ShowData(null);
-            ObjectBinding?.SetObjPickingEnabled(false);
             selectionService.Deselect();
             ClearObjectSelection();
+            dashboardAnnotation.SetData(null);
+            dashboardAnnotation.SetPosition(default, false);
+            mapStyling.Dispose();
+            mapStyling = null;
             dashboardHeader.SelectBlock(null);
             if (transformHandles != null)
                 transformHandles.gameObject.SetActive(restoreTransformHandles && transformHandles.Target != null);
             restoreTransformHandles = false;
             objectSelectionChanged = false;
-            RefreshMapColors();
+            pendingMeshSelection = null;
+            mapRefreshPending = false;
+            ObjectBinding.Disable();
         }
     }
 }
