@@ -14,6 +14,8 @@ namespace Netherlands3D.Dashboarding.UI
     [UxmlElement]
     public partial class DashboardHeader : VisualElement
     {
+        private readonly Label title;
+        private readonly VisualElement logo;
         private readonly ScrollView buildingBlocks;
         private readonly VisualElement blockNavigation;
         private readonly Label blockLabel;
@@ -31,6 +33,10 @@ namespace Netherlands3D.Dashboarding.UI
         {
             this.CloneComponentTree("Components");
             this.AddComponentStylesheet("Components");
+
+            title = this.Q<Label>(className: "dashboard-hud__title");
+            logo = this.Q("DashboardLogo");
+            logo.RegisterCallback<GeometryChangedEvent>(_ => UpdateLogoWidth());
 
             buildingBlocks = this.Q<ScrollView>("BuildingBlocks");
             blockNavigation = this.Q("BlockNavigation");
@@ -150,6 +156,33 @@ namespace Netherlands3D.Dashboarding.UI
             selectedButton = button;
             selectedButton.SetCheckedPseudoState(true);
             SelectedBlock = identifier;
+        }
+
+        internal void SetProjectTitle(string projectTitle)
+        {
+            title.text = string.IsNullOrWhiteSpace(projectTitle) ? "Dashboard" : $"Dashboard | {projectTitle}";
+            title.tooltip = title.text;
+        }
+
+        internal void SetLogo(Texture2D texture)
+        {
+            logo.style.backgroundImage = texture != null ? new StyleBackground(texture) : new StyleBackground(StyleKeyword.None);
+            logo.EnableInClassList(UtilityClassConstants.HIDDEN, texture == null);
+            UpdateLogoWidth();
+        }
+
+        private void UpdateLogoWidth()
+        {
+            var texture = logo.style.backgroundImage.value.texture;
+            if (texture == null)
+            {
+                logo.style.flexBasis = StyleKeyword.Auto;
+                return;
+            }
+
+            var height = logo.resolvedStyle.height;
+            if (!float.IsNaN(height) && height > 0)
+                logo.style.flexBasis = height * texture.width / texture.height;
         }
     }
 }

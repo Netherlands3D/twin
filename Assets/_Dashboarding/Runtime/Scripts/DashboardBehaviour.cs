@@ -4,6 +4,7 @@ using System.Linq;
 using Netherlands3D.Functionalities.ObjectInformation;
 using Netherlands3D.Services;
 using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
@@ -47,6 +48,9 @@ namespace Netherlands3D.Dashboarding
         private DashboardHUD dashboardHud;
         private DashboardAnnotation dashboardAnnotation;
         private DashboardHeader dashboardHeader;
+        private DashboardDataBinding dataBinding;
+        private DashboardCsvPropertyData logoSource;
+        private Texture2D logoTexture;
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
@@ -125,8 +129,10 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
-            UpdateWorkbookExtension(dashboardingFunctionality);
+            dashboardingFunctionality.OnEnableFunctionality.AddListener(EnableWorkbookExtension);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(DisableWorkbookExtension);
+            if (dashboardingFunctionality.IsEnabled)
+                EnableWorkbookExtension();
         }
 
         private void LateUpdate()
@@ -498,19 +504,54 @@ namespace Netherlands3D.Dashboarding
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
-                dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
-                if (fileOpenService != null)
-                    fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
+                dashboardingFunctionality.OnEnableFunctionality.RemoveListener(EnableWorkbookExtension);
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(DisableWorkbookExtension);
+                DisableWorkbookExtension();
             }
             appRoot.UnregisterHUD(dashboardHud);
         }
 
-        private void UpdateWorkbookExtension(Functionality functionality)
+        private void EnableWorkbookExtension() => fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+
+        private void DisableWorkbookExtension() => fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
+
+        private void RefreshProjectTitle()
         {
-            if (functionality.IsEnabled)
-                fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+            dashboardHeader.SetProjectTitle(dataBinding.Data?.ProjectTitle);
+            SetLogoSource(dataBinding.Data != null ? dataBinding.Source : null);
+        }
+
+        private void SetLogoSource(DashboardCsvPropertyData source)
+        {
+            if (ReferenceEquals(logoSource, source))
+                return;
+
+            if (logoSource != null)
+                logoSource.OnLogoFileChanged.RemoveListener(RefreshLogo);
+
+            logoSource = source;
+            if (logoSource != null)
+                logoSource.OnLogoFileChanged.AddListener(RefreshLogo);
+
+            RefreshLogo(logoSource?.LogoFile);
+        }
+
+        private void RefreshLogo(Uri logoFile)
+        {
+            dashboardHeader.SetLogo(null);
+            if (logoTexture != null)
+            {
+                Destroy(logoTexture);
+                logoTexture = null;
+            }
+
+            if (logoFile == null)
+                return;
+
+            if (DashboardLogoLoader.TryLoad(logoFile, out logoTexture))
+                dashboardHeader.SetLogo(logoTexture);
             else
-                fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
+                Debug.LogWarning("Het dashboardlogo kan niet worden geladen. Kies een geldig PNG- of JPG-bestand.");
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -556,6 +597,9 @@ namespace Netherlands3D.Dashboarding
                 SelectObjectBlock(block.Block, cityJson);
                 break;
             }
+            dataBinding = new DashboardDataBinding(App.Layers);
+            dataBinding.Changed.AddListener(RefreshProjectTitle);
+            RefreshProjectTitle();
         }
 
         private void CloseDashboard()
@@ -590,6 +634,10 @@ namespace Netherlands3D.Dashboarding
             pendingMeshSelection = null;
             mapRefreshPending = false;
             ObjectBinding.Disable();
+            dataBinding.Changed.RemoveListener(RefreshProjectTitle);
+            dataBinding.Dispose();
+            dataBinding = null;
+            SetLogoSource(null);
         }
     }
 }

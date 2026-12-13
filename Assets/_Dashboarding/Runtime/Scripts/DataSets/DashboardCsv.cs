@@ -87,6 +87,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             var nonHousing = new List<DashboardData.NonHousingRow>();
             var programChanges = new List<DashboardData.ProgramChangeRow>();
             var skippedRows = new List<(int, string)>();
+            string projectTitle = null;
             var parsedRows = 0;
 
             foreach (var (lineNumber, values) in rows)
@@ -107,6 +108,18 @@ namespace Netherlands3D.Dashboarding.DataSets
                         : $"Te veel velden. Er staan {values.Length} velden in plaats van {headers.Length}.";
                     skippedRows.Add((lineNumber, reason));
                     continue;
+                }
+
+                if (columnIndices.TryGetValue("Projecttitel", out var titleColumn))
+                {
+                    var title = values[titleColumn]?.Trim();
+                    if (!string.IsNullOrEmpty(title))
+                    {
+                        if (projectTitle != null && !string.Equals(projectTitle, title, StringComparison.Ordinal))
+                            throw new DashboardImportFormatException($"Rij {lineNumber}: vul in de kolom 'Projecttitel' overal dezelfde titel in.");
+
+                        projectTitle = title;
+                    }
                 }
 
                 var issues = new List<string>();
@@ -171,7 +184,7 @@ namespace Netherlands3D.Dashboarding.DataSets
                     skippedRows.Add((lineNumber, string.Join(", ", issues) + "."));
             }
 
-            onComplete(new DashboardData(housing, nonHousing, programChanges, skippedRows));
+            onComplete(new DashboardData(housing, nonHousing, programChanges, skippedRows, projectTitle));
         }
 
         private static bool TryAddRow<T>(List<T> rows, T row, Func<T, bool> isValid)

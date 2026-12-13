@@ -8,6 +8,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     {
         internal static IReadOnlyList<string> Phases { get; } = Array.AsReadOnly(new[] { "BBP", "SO", "VO", "DO" });
         internal IReadOnlyList<string> AvailablePhases { get; }
+        public string ProjectTitle { get; }
         public int SourceRowCount { get; }
         public int SkippedRowCount => SkippedLineNumbers.Count;
         public IReadOnlyList<int> SkippedLineNumbers { get; }
@@ -21,8 +22,9 @@ namespace Netherlands3D.Dashboarding.DataSets
         {
         }
 
-        internal DashboardData(IReadOnlyList<HousingRow> housing, IReadOnlyList<NonHousingRow> nonHousing, IReadOnlyList<ProgramChangeRow> programChanges, IReadOnlyList<(int LineNumber, string Reason)> skippedRows)
+        internal DashboardData(IReadOnlyList<HousingRow> housing, IReadOnlyList<NonHousingRow> nonHousing, IReadOnlyList<ProgramChangeRow> programChanges, IReadOnlyList<(int LineNumber, string Reason)> skippedRows, string projectTitle = null)
         {
+            ProjectTitle = projectTitle;
             SkippedRows = skippedRows.ToArray();
             SkippedLineNumbers = SkippedRows.Select(row => row.LineNumber).ToArray();
             SourceRowCount = housing.Count + nonHousing.Count + programChanges.Count + SkippedRowCount;
