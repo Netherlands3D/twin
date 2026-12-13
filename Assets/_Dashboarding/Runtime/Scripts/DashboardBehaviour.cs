@@ -468,7 +468,7 @@ namespace Netherlands3D.Dashboarding
             selectionService.OnDeselect.AddListener(OnObjectDeselected);
             selectionService.AddSelectionPredicate(AllowNormalSelection);
             transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
-            dashboardHeader.BlockClicked += OnBlockClicked;
+            dashboardHeader.BlockClicked.AddListener(OnBlockClicked);
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             mapStyling = new DashboardMapStyling(ObjectBinding);
@@ -506,7 +506,7 @@ namespace Netherlands3D.Dashboarding
             selectionService.OnDeselect.RemoveListener(OnObjectDeselected);
             selectionService.RemoveSelectionPredicate(AllowNormalSelection);
             transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
-            dashboardHeader.BlockClicked -= OnBlockClicked;
+            dashboardHeader.BlockClicked.RemoveListener(OnBlockClicked);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
