@@ -136,6 +136,11 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+        }
+
+        private void SubscribeViewport()
+        {
             dashboardMapArea.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea.RegisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
             mapColorPanel.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
@@ -145,25 +150,44 @@ namespace Netherlands3D.Dashboarding
             dashboardMinimap.CoordinateMoveRequested.AddListener(MoveCameraToMinimapCoordinate);
             cameraService.OnPositionChanged.AddListener(OnMinimapCameraPositionChanged);
             cameraService.OnSwitchCamera.AddListener(OnMinimapCameraChanged);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed.AddListener(OnMapDataChanged);
-            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
-            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            DashboardColors.Read(paletteSource.customStyle, mapColors);
-            OnMapDataChanged();
         }
 
-        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+        private void UnsubscribeViewport()
+        {
+            dashboardMapArea.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMapArea.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
+            mapColorPanel.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomInfo.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomTools.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
+            if (cameraService != null)
+            {
+                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
+                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (isOpen && dashboardingFunctionality.IsEnabled)
+                mapStyling?.ApplyPendingColors();
+        }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             if (DashboardColors.Read(evt.customStyle, mapColors))
                 OnMapDataChanged();
         }
 
         private void OnMapDataChanged()
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             DashboardColors.SetSegmentColors(ObjectBinding?.HasData == true ? ObjectBinding.HousingSegments : Array.Empty<string>(), mapColors);
             DashboardColors.SetPhaseColors(ObjectBinding?.HasData == true ? ObjectBinding.AvailablePhases : Array.Empty<string>(), mapColors);
 
@@ -173,6 +197,9 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapLayerChanged(int index)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             selectedMapLayer = (DashboardMapLayer)Math.Max(0, index);
             RefreshMapColors();
             RefreshMapLegend();
@@ -222,26 +249,12 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
-            dashboardMapArea?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardMapArea?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
-            mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardBottomInfo?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardBottomTools?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardMinimap?.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
-            dashboardMinimap?.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
-            if (cameraService != null)
-            {
-                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
-                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
-            }
-            mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
-            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            mapStyling?.Dispose();
-            mapStyling = null;
+            CloseDashboard(synchronizePerspective: false);
             if (ObjectBinding != null)
-                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
+            {
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -254,7 +267,6 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard(synchronizePerspective: false);
         }
 
         private void OnDestroy()
@@ -294,9 +306,16 @@ namespace Netherlands3D.Dashboarding
             MoveViewportEdges();
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            RefreshDashboardMinimap();
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
+            ObjectBinding.Enable();
+            SubscribeViewport();
             tableBinding.Enable();
-            RefreshMapColors();
+            UpdateMapControlsVisibility();
+            RefreshDashboardMinimap();
         }
 
         private static void SynchronizePerspective(ToolbarNavigation toolbar)
@@ -407,13 +426,19 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            UnsubscribeViewport();
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapColorSelection.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
+            ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            mapStyling.Dispose();
+            mapStyling = null;
             tableBinding.Disable();
-            RefreshMapColors();
+            ObjectBinding.Disable();
         }
     }
 }
