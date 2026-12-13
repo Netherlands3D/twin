@@ -28,14 +28,18 @@
 
 .dashboard-hud__title {
     flex-grow: 1;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-width: 0;
     margin: 0;
     margin-right: var(--spacing-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dashboard-hud__toolbar {
     flex-direction: row;
     flex-wrap: nowrap;
+    flex-shrink: 1;
     align-items: center;
     min-width: 0;
     max-width: 100%;
@@ -51,6 +55,7 @@
 }
 
 .dashboard-hud__button-group {
+    flex-shrink: 0;
     margin: 0;
     max-width: 100%;
 }
@@ -86,13 +91,33 @@
     padding: 0;
 }
 
-.dashboard-hud__block-chevron {
+.dashboard-hud__header .dashboard-hud__block-chevron {
+    flex-shrink: 0;
+    width: var(--spacing-10);
     min-height: var(--spacing-10);
-    margin: 0 var(--spacing-1);
+    padding: var(--spacing-1);
+    margin: 0;
+}
+
+.dashboard-hud__block-chevron#ScrollBlocksLeft {
+    margin-right: var(--spacing-2);
+}
+
+.dashboard-hud__block-chevron#ScrollBlocksRight {
+    margin-left: var(--spacing-2);
 }
 
 .dashboard-hud__button-group .button {
     margin-right: var(--spacing-2);
     min-height: var(--spacing-10);
     padding: var(--spacing-1) var(--spacing-2);
+}
+
+.dashboard-hud__header .dashboard-hud__block-scroll .button {
+    margin-left: var(--spacing-2);
+    margin-right: 0;
+}
+
+.dashboard-hud__header .dashboard-hud__block-scroll .dashboard-hud__block-total {
+    margin-left: 0;
 }
