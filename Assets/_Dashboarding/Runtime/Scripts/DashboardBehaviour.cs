@@ -10,9 +10,9 @@ using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
-using Netherlands3D.UI.Panels;
 using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin.Services;
+using Netherlands3D.UI.Panels;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts;
 using UnityEngine;
@@ -30,12 +30,14 @@ namespace Netherlands3D.Dashboarding
     /// </summary>
     public class DashboardBehaviour : MonoBehaviour
     {
-        private static readonly CustomStyleProperty<float> MinimapMinWidth = new("--dashboard-minimap-min-width");
-        private static readonly CustomStyleProperty<float> MinimapMinHeight = new("--dashboard-minimap-min-height");
+        private static readonly CustomStyleProperty<float> CompactWidth = new("--dashboard-compact-width");
+        private static readonly CustomStyleProperty<float> CompactHeight = new("--dashboard-compact-height");
         private static readonly CustomStyleProperty<float> MinimapExpandedMinWidth = new("--dashboard-minimap-expanded-min-width");
         private static readonly CustomStyleProperty<float> MinimapExpandedMinHeight = new("--dashboard-minimap-expanded-min-height");
+        private static readonly CustomStyleProperty<float> NavigationMinWidth = new("--dashboard-navigation-min-width");
 
         private const string DashboardOpenClass = "app--dashboard-open";
+        private const string LegendMeasurementClass = "dashboard-map-layers--measuring";
 
         private InputService input;
         private InputAction toggleDashboardAction;
@@ -64,6 +66,8 @@ namespace Netherlands3D.Dashboarding
         private Label mapColorEmpty;
         private DropDown mapColorSelection;
         private VisualElement mapLegend;
+        private ContentContainer legendContainer;
+        private float expandedLegendHeight;
         private VisualElement dashboardVignette;
         private VisualElement dashboardMapArea;
         private MapViewport dashboardMinimap;
@@ -104,6 +108,7 @@ namespace Netherlands3D.Dashboarding
             mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
             mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
             mapLegend = mapColorPanel.Q("ColorLegend");
+            legendContainer = mapColorPanel.Q<ContentContainer>();
             dashboardVignette = dashboardHud.Q("DashboardVignette");
             dashboardMapArea = dashboardHud.Q("DashboardMapArea");
             dashboardMinimap = dashboardHud.Q<MapViewport>("DashboardMinimap");
@@ -142,9 +147,10 @@ namespace Netherlands3D.Dashboarding
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
         }
 
-        private void SubscribeDashboard()
+        private void SubscribeViewport()
         {
             dashboardMapArea.RegisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
             dashboardMapArea.RegisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
@@ -155,26 +161,44 @@ namespace Netherlands3D.Dashboarding
             dashboardMinimap.CoordinateMoveRequested.AddListener(MoveCameraToMinimapCoordinate);
             cameraService.OnPositionChanged.AddListener(OnMinimapCameraPositionChanged);
             cameraService.OnSwitchCamera.AddListener(OnMinimapCameraChanged);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding, timeService);
-            timelineBinding = new DashboardTimelineBinding(dashboardTimeline, App.Layers, timeService);
-            ObjectBinding.Changed.AddListener(OnMapDataChanged);
-            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
-            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            DashboardColors.Read(paletteSource.customStyle, mapColors);
-            OnMapDataChanged();
         }
 
-        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+        private void UnsubscribeViewport()
+        {
+            dashboardMapArea.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMapArea.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
+            mapColorPanel.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomInfo.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardBottomTools.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
+            dashboardMinimap.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
+            dashboardMinimap.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
+            if (cameraService != null)
+            {
+                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
+                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (isOpen && dashboardingFunctionality.IsEnabled)
+                mapStyling?.ApplyPendingColors();
+        }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             if (DashboardColors.Read(evt.customStyle, mapColors))
                 OnMapDataChanged();
         }
 
         private void OnMapDataChanged()
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             DashboardColors.SetSegmentColors(ObjectBinding?.HasData == true ? ObjectBinding.HousingSegments : Array.Empty<string>(), mapColors);
             DashboardColors.SetPhaseColors(ObjectBinding?.HasData == true ? ObjectBinding.AvailablePhases : Array.Empty<string>(), mapColors);
 
@@ -184,6 +208,9 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapLayerChanged(int index)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             selectedMapLayer = (DashboardMapLayer)Math.Max(0, index);
             RefreshMapColors();
             RefreshMapLegend();
@@ -194,6 +221,7 @@ namespace Netherlands3D.Dashboarding
 
         private void RefreshMapLegend()
         {
+            MeasureCollapsedLegend();
             mapLegend.Clear();
             var hasData = ObjectBinding?.HasData == true;
             var hasLinkedObjects = hasData && (ObjectBinding.Objects.Count > 0 || ObjectBinding.ObjObjects.Count > 0 || ObjectBinding.GlbObjects.Count > 0);
@@ -231,35 +259,14 @@ namespace Netherlands3D.Dashboarding
 
         private void AddMapLegendEntry(string key, string text) => ChartUtility.AddLegendEntry(mapLegend, "dashboard-map-layers", text, mapColors[key]);
 
-        private void UnsubscribeDashboard()
-        {
-            timelineBinding?.Dispose();
-            timelineBinding = null;
-            dashboardMapArea?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardMapArea?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapLayoutStylesResolved);
-            mapColorPanel?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardBottomInfo?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardBottomTools?.UnregisterCallback<GeometryChangedEvent>(OnMapGeometryChanged);
-            dashboardMinimap?.UnregisterCallback<GeometryChangedEvent>(OnMinimapGeometryChanged);
-            dashboardMinimap?.CoordinateMoveRequested.RemoveListener(MoveCameraToMinimapCoordinate);
-            if (cameraService != null)
-            {
-                cameraService.OnPositionChanged.RemoveListener(OnMinimapCameraPositionChanged);
-                cameraService.OnSwitchCamera.RemoveListener(OnMinimapCameraChanged);
-            }
-            mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
-            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            mapStyling?.Dispose();
-            mapStyling = null;
-            if (ObjectBinding != null)
-                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
-        }
-
         private void OnDisable()
         {
             CloseDashboard(synchronizePerspective: false);
+            if (ObjectBinding != null)
+            {
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -307,15 +314,22 @@ namespace Netherlands3D.Dashboarding
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
             isOpen = true;
-            SubscribeDashboard();
             SynchronizePerspective(dashboardHud.Q<ToolbarNavigation>());
             MoveViewportEdges();
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            RefreshDashboardMinimap();
+            mapStyling = new DashboardMapStyling(ObjectBinding, timeService);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
+            ObjectBinding.Enable();
+            timelineBinding = new DashboardTimelineBinding(dashboardTimeline, App.Layers, timeService);
+            SubscribeViewport();
             tableBinding ??= new DashboardTableBinding(dashboardHud);
             tableBinding.Enable();
-            RefreshMapColors();
+            UpdateMapControlsVisibility();
+            RefreshDashboardMinimap();
         }
 
         private static void SynchronizePerspective(ToolbarNavigation toolbar)
@@ -326,13 +340,43 @@ namespace Netherlands3D.Dashboarding
             perspective.Image = orthographic ? IconImage.ORTHOGONAL_VIEW : IconImage.PERSPECTIVE_VIEW;
         }
 
-        private void OnMapGeometryChanged(GeometryChangedEvent evt) => UpdateMapControlsVisibility();
+        private void OnMapGeometryChanged(GeometryChangedEvent evt)
+        {
+            if (evt.target == mapColorPanel)
+            {
+                if (legendContainer.Expanded)
+                {
+                    expandedLegendHeight = evt.newRect.height;
+                    if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+                        legendContainer.Expanded = false;
+                }
+                else if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+                {
+                    mapColorPanel.RemoveFromClassList(LegendMeasurementClass);
+                }
+                else if (evt.oldRect.width != evt.newRect.width)
+                {
+                    MeasureCollapsedLegend();
+                }
+            }
+
+            UpdateMapControlsVisibility();
+        }
+
+        private void MeasureCollapsedLegend()
+        {
+            if (legendContainer.Expanded) return;
+
+            // Measure changed content using the existing foldout without showing it expanded.
+            mapColorPanel.AddToClassList(LegendMeasurementClass);
+            legendContainer.Expanded = true;
+        }
 
         private void OnMapLayoutStylesResolved(CustomStyleResolvedEvent evt) => UpdateMapControlsVisibility();
 
         private void UpdateMapControlsVisibility()
         {
-            if (!dashboardMapArea.customStyle.TryGetValue(MinimapMinWidth, out var minWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapMinHeight, out var minHeight)
+            if (!dashboardMapArea.customStyle.TryGetValue(CompactWidth, out var compactWidth) || !dashboardMapArea.customStyle.TryGetValue(CompactHeight, out var compactHeight)
                 || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinWidth, out var expandedMinWidth) || !dashboardMapArea.customStyle.TryGetValue(MinimapExpandedMinHeight, out var expandedMinHeight))
                 return;
 
@@ -341,16 +385,25 @@ namespace Netherlands3D.Dashboarding
             if (width <= 0 || height <= 0)
                 return;
 
-            var minimapFits = width >= minWidth && height >= minHeight;
+            var minimapFits = dashboardHud.layout.width >= compactWidth && dashboardHud.layout.height >= compactHeight;
+            if (!minimapFits && !dashboardMapArea.ClassListContains("dashboard-hud__map-area--hide-minimap") && legendContainer.Expanded && !mapColorPanel.ClassListContains(LegendMeasurementClass))
+            {
+                expandedLegendHeight = mapColorPanel.layout.height;
+                legendContainer.Expanded = false;
+            }
             dashboardMinimap.ResizeOnHover = minimapFits && width >= expandedMinWidth && height >= expandedMinHeight;
             if (!dashboardMinimap.ResizeOnHover)
                 dashboardMinimap.RemoveFromClassList("expanded");
             dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-minimap", !minimapFits);
+            if (dashboardMapArea.customStyle.TryGetValue(NavigationMinWidth, out var navigationMinWidth))
+                dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-navigation", width < navigationMinWidth);
 
-            // Keep measuring the legend while hidden so it can return without a visibility loop.
+            // Visibility depends on the full legend, even when the foldout is collapsed.
+            if (legendContainer.Expanded && !mapColorPanel.ClassListContains(LegendMeasurementClass))
+                expandedLegendHeight = mapColorPanel.layout.height;
             var bottomHeight = Mathf.Max(dashboardBottomInfo.layout.height, dashboardBottomTools.layout.height);
             var legendWidth = mapColorPanel.layout.width + 2 * mapColorPanel.resolvedStyle.left;
-            var legendHeight = mapColorPanel.layout.height + 2 * mapColorPanel.resolvedStyle.top + bottomHeight + dashboardBottomSection.resolvedStyle.bottom;
+            var legendHeight = expandedLegendHeight + 2 * mapColorPanel.resolvedStyle.top + bottomHeight + dashboardBottomSection.resolvedStyle.bottom;
             dashboardMapArea.EnableInClassList("dashboard-hud__map-area--hide-legend", width < legendWidth || height < legendHeight);
         }
 
@@ -426,13 +479,26 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
-            UnsubscribeDashboard();
+            timelineBinding?.Dispose();
+            timelineBinding = null;
+            UnsubscribeViewport();
+            if (mapColorPanel.ClassListContains(LegendMeasurementClass))
+            {
+                legendContainer.Expanded = false;
+                mapColorPanel.RemoveFromClassList(LegendMeasurementClass);
+            }
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapColorSelection.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
+            ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            mapStyling.Dispose();
+            mapStyling = null;
             tableBinding.Disable();
+            ObjectBinding.Disable();
         }
     }
 }

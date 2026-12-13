@@ -83,12 +83,14 @@
 }
 
 .dashboard-hud__map-area {
-    /* Reserve the normal minimap (420 x 260), navigation, footer and edge spacing. */
-    --dashboard-minimap-min-width: 868;
-    --dashboard-minimap-min-height: 284;
+    /* Hide the minimap and collapse the legend based on the full dashboard size. */
+    --dashboard-compact-width: 1400;
+    --dashboard-compact-height: 600;
     /* Only enable the shared 512 x 512 hover size when it also fits. */
     --dashboard-minimap-expanded-min-width: 960;
     --dashboard-minimap-expanded-min-height: 536;
+    /* Reserve the footer, navigation buttons and edge spacing on one row. */
+    --dashboard-navigation-min-width: 448;
 }
 
 .dashboard-hud__map-area--hide-minimap > .dashboard-hud__bottom-section > #DashboardMinimap {
@@ -97,6 +99,18 @@
 
 .dashboard-hud__map-area--hide-legend > .dashboard-map-layers {
     visibility: hidden;
+}
+
+.dashboard-map-layers--measuring {
+    visibility: hidden;
+}
+
+.dashboard-hud__map-area--hide-navigation .dashboard-hud__bottom-tools {
+    display: none;
+}
+
+.dashboard-hud__map-area--hide-navigation .footer__app-name {
+    white-space: nowrap;
 }
 
 .dashboard-hud__vignette {
@@ -123,6 +137,7 @@
     flex-direction: column;
     justify-content: flex-end;
     min-width: 0;
+    overflow: hidden;
 }
 
 .dashboard-hud__timeline-container {
