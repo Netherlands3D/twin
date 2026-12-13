@@ -103,24 +103,28 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed.AddListener(OnMapDataChanged);
-            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
-            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            DashboardColors.Read(paletteSource.customStyle, mapColors);
-            OnMapDataChanged();
         }
 
-        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+        private void LateUpdate()
+        {
+            if (isOpen && dashboardingFunctionality.IsEnabled)
+                mapStyling?.ApplyPendingColors();
+        }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             if (DashboardColors.Read(evt.customStyle, mapColors))
                 OnMapDataChanged();
         }
 
         private void OnMapDataChanged()
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             DashboardColors.SetSegmentColors(ObjectBinding?.HasData == true ? ObjectBinding.HousingSegments : Array.Empty<string>(), mapColors);
             DashboardColors.SetPhaseColors(ObjectBinding?.HasData == true ? ObjectBinding.AvailablePhases : Array.Empty<string>(), mapColors);
 
@@ -130,6 +134,9 @@ namespace Netherlands3D.Dashboarding
 
         private void OnMapLayerChanged(int index)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             selectedMapLayer = (DashboardMapLayer)Math.Max(0, index);
             RefreshMapColors();
             RefreshMapLegend();
@@ -179,14 +186,12 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
-            mapColorSelection?.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
-            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            mapStyling?.Dispose();
-            mapStyling = null;
+            CloseDashboard();
             if (ObjectBinding != null)
-                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
-            ObjectBinding?.Dispose();
-            ObjectBinding = null;
+            {
+                ObjectBinding.Dispose();
+                ObjectBinding = null;
+            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -199,7 +204,6 @@ namespace Netherlands3D.Dashboarding
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
         }
 
@@ -216,8 +220,13 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
+            ObjectBinding.Enable();
             tableBinding.Enable();
-            RefreshMapColors();
         }
 
         private void CloseDashboard()
@@ -227,8 +236,13 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            mapColorSelection.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
+            ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            mapStyling.Dispose();
+            mapStyling = null;
             tableBinding.Disable();
-            RefreshMapColors();
+            ObjectBinding.Disable();
         }
     }
 }
