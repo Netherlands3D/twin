@@ -35,6 +35,7 @@ namespace Netherlands3D.Dashboarding
         private (MeshRenderer Renderer, int MaterialIndex)? pendingMeshSelection;
         private bool objectSelectionChanged;
         private bool mapRefreshPending;
+        private FileOpenService fileOpenService;
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private VisualElement appContainer;
@@ -95,6 +96,7 @@ namespace Netherlands3D.Dashboarding
             input = ServiceLocator.GetService<InputService>();
             selectionService = ServiceLocator.GetService<SelectionService>();
             transformHandles = ServiceLocator.GetService<TransformHandleInterfaceToggle>();
+            fileOpenService = App.FileOpen;
             initialized = true;
             dashboardingProjectDataHandler.Enable();
             Subscribe();
@@ -123,6 +125,8 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
+            UpdateWorkbookExtension(dashboardingFunctionality);
         }
 
         private void LateUpdate()
@@ -494,8 +498,19 @@ namespace Netherlands3D.Dashboarding
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+                dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
+                if (fileOpenService != null)
+                    fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
             }
             appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void UpdateWorkbookExtension(Functionality functionality)
+        {
+            if (functionality.IsEnabled)
+                fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+            else
+                fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
