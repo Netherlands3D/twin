@@ -87,23 +87,28 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
-            ObjectBinding.Changed.AddListener(OnMapDataChanged);
-            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            DashboardColors.Read(paletteSource.customStyle, mapColors);
-            OnMapDataChanged();
         }
 
-        private void LateUpdate() => mapStyling?.ApplyPendingColors();
+        private void LateUpdate()
+        {
+            if (isOpen && dashboardingFunctionality.IsEnabled)
+                mapStyling?.ApplyPendingColors();
+        }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             if (DashboardColors.Read(evt.customStyle, mapColors))
                 OnMapDataChanged();
         }
 
         private void OnMapDataChanged()
         {
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
             foreach (var key in mapColors.Keys.Where(key => key.StartsWith("segment:", StringComparison.Ordinal)).ToArray())
                 mapColors.Remove(key);
 
@@ -121,12 +126,8 @@ namespace Netherlands3D.Dashboarding
         private void OnDisable()
         {
             CloseDashboard();
-            paletteSource?.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
-            mapStyling?.Dispose();
-            mapStyling = null;
             if (ObjectBinding != null)
             {
-                ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
                 ObjectBinding.Dispose();
                 ObjectBinding = null;
             }
@@ -158,9 +159,12 @@ namespace Netherlands3D.Dashboarding
             isOpen = true;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
+            mapStyling = new DashboardMapStyling(ObjectBinding);
+            ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            DashboardColors.Read(paletteSource.customStyle, mapColors);
             ObjectBinding.Enable();
             tableBinding.Enable();
-            RefreshMapColors();
         }
 
         private void CloseDashboard()
@@ -170,9 +174,12 @@ namespace Netherlands3D.Dashboarding
             isOpen = false;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
+            paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
+            ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            mapStyling.Dispose();
+            mapStyling = null;
             tableBinding.Disable();
             ObjectBinding.Disable();
-            RefreshMapColors();
         }
     }
 }
