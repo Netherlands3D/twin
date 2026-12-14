@@ -40,18 +40,15 @@ namespace Netherlands3D.Dashboarding
         {
             DashboardingConfigurator.Initialize(dashboardingFunctionality);
 
-            dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
-            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
         {
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = dashboardHud.Q<Button>("CloseDashboard");
             input = ServiceLocator.GetService<InputService>();
             initialized = true;
             dashboardingProjectDataHandler.Enable();
@@ -60,7 +57,6 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
-            appRoot.RegisterHUD(dashboardHud);
             csvLayerLoader.Enable();
 
             if (initialized)
@@ -77,9 +73,7 @@ namespace Netherlands3D.Dashboarding
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
-            closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
         }
 
         private void OnDisable()
@@ -99,10 +93,10 @@ namespace Netherlands3D.Dashboarding
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
-                closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
             }
-            appRoot.UnregisterHUD(dashboardHud);
+            if (dashboardHud != null)
+                appRoot.UnregisterHUD(dashboardHud);
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -111,11 +105,23 @@ namespace Netherlands3D.Dashboarding
             dashboardingFunctionality.IsEnabled = enable;
         }
 
+        private void InitializeDashboard()
+        {
+            dashboardHud = new DashboardHUD();
+            tableBinding = new DashboardTableBinding(dashboardHud);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            closeButton = dashboardHud.Q<Button>("CloseDashboard");
+            appRoot.RegisterHUD(dashboardHud);
+        }
+
         private void OpenDashboard()
         {
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
+            if (dashboardHud == null)
+                InitializeDashboard();
             isOpen = true;
+            closeButton.clicked += CloseDashboard;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             ObjectBinding.Enable();
@@ -127,6 +133,7 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             tableBinding.Disable();
