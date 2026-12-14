@@ -4,6 +4,7 @@ using System.Linq;
 using Netherlands3D.CityJson.Visualisation;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.LayerStyles;
+using Netherlands3D.ProjectTime;
 using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Tiles3D;
 using Netherlands3D.Twin.Layers;
@@ -29,6 +30,7 @@ namespace Netherlands3D.Dashboarding
         private static readonly int HighlightColorProperty = Shader.PropertyToID("_HighlightColor");
         private const string ColorKeyAttribute = "nl3d_dashboard_color";
         private readonly DashboardObjectBinding binding;
+        private readonly TimeService timeService;
         private StylingPropertyData dashboardStyle;
         private DashboardMapLayer selectedLayer;
         private string selectedBlock;
@@ -40,9 +42,11 @@ namespace Netherlands3D.Dashboarding
 
         internal IEnumerable<string> VisiblePhases => DashboardData.Phases.Where(phase => colorKeys.Values.Contains(DashboardColors.PhaseKey(phase)));
 
-        public DashboardMapStyling(DashboardObjectBinding binding)
+        public DashboardMapStyling(DashboardObjectBinding binding, TimeService timeService)
         {
             this.binding = binding;
+            this.timeService = timeService;
+            timeService.timeOfDayChanged.AddListener(OnTimeChanged);
         }
 
         public void Update(DashboardMapLayer layer, IReadOnlyDictionary<string, Color> palette)
@@ -140,6 +144,7 @@ namespace Netherlands3D.Dashboarding
 
         public void Dispose()
         {
+            timeService.timeOfDayChanged.RemoveListener(OnTimeChanged);
             RestoreColors();
             colorKeys.Clear();
             dashboardStyle = null;
@@ -316,7 +321,7 @@ namespace Netherlands3D.Dashboarding
                 var styles = visualization.LayerData.GetProperties<StylingPropertyData>().Append(dashboardStyle).ToArray();
                 foreach (var feature in visualization.StylingFeatures.Values)
                 {
-                    if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !binding.IsDashboardObject(visualizer.CityObject))
+                    if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !visualizer.gameObject.activeInHierarchy || !binding.IsDashboardObject(visualizer.CityObject))
                         continue;
 
                     binding.Objects.TryGetValue(visualizer.CityObject, out var block);
@@ -330,6 +335,12 @@ namespace Netherlands3D.Dashboarding
         private void OnFeatureAdded(CityObjectVisualizer visualizer) => colorsPending = true;
 
         private void OnStylingChanged() => colorsPending = true;
+
+        private void OnTimeChanged(DateTime time)
+        {
+            if (dashboardStyle != null && cityLayers.Count > 0)
+                colorsPending = true;
+        }
 
         private void Restore(CityJSONLayerGameObject visualization)
         {

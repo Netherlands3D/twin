@@ -6,6 +6,7 @@ using Netherlands3D.Functionalities.ObjectInformation;
 using Netherlands3D.Services;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Minimap;
+using Netherlands3D.ProjectTime;
 using Netherlands3D.Twin.Cameras;
 using Netherlands3D.Twin.FloatingOrigin;
 using Netherlands3D.Dashboarding.DataSets;
@@ -24,6 +25,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using Button = UnityEngine.UIElements.Button;
 using Compass = Netherlands3D.Twin.Cameras.Compass;
+using TimelineControl = Netherlands3D.UI.Components.Timeline;
 using Toggle = Netherlands3D.UI.Components.Toggle;
 
 namespace Netherlands3D.Dashboarding
@@ -55,6 +57,9 @@ namespace Netherlands3D.Dashboarding
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private VisualElement appContainer;
+        private TimelineControl dashboardTimeline;
+        private DashboardTimelineBinding timelineBinding;
+        private TimeService timeService;
         private ToolbarNavigation toolbarNavigation;
         private Button closeButton;
         private bool initialized;
@@ -115,6 +120,7 @@ namespace Netherlands3D.Dashboarding
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             input = ServiceLocator.GetService<InputService>();
+            timeService = ServiceLocator.GetService<TimeService>();
             fileOpenService = App.FileOpen;
             cameraService = ServiceLocator.GetService<CameraService>();
             compass = ServiceLocator.GetService<Compass>();
@@ -631,6 +637,7 @@ namespace Netherlands3D.Dashboarding
         private void InitializeDashboard()
         {
             dashboardHud = new DashboardHUD();
+            dashboardTimeline = dashboardHud.Q<TimelineControl>("DashboardTimeline");
             dashboardHeader = dashboardHud.Q<DashboardHeader>();
             dashboardAnnotation = dashboardHud.Q<DashboardAnnotation>("DashboardAnnotation");
             selectionService = ServiceLocator.GetService<SelectionService>();
@@ -675,7 +682,7 @@ namespace Netherlands3D.Dashboarding
             closeButton.clicked += CloseDashboard;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
-            mapStyling = new DashboardMapStyling(ObjectBinding);
+            mapStyling = new DashboardMapStyling(ObjectBinding, timeService);
             ObjectBinding.Changed.AddListener(OnMapDataChanged);
             ObjectBinding.Changed.AddListener(RefreshProjectTitle);
             mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
@@ -683,6 +690,7 @@ namespace Netherlands3D.Dashboarding
             DashboardColors.Read(paletteSource.customStyle, mapColors);
             tableBinding.Enable();
             ObjectBinding.Enable();
+            timelineBinding = new DashboardTimelineBinding(dashboardTimeline, App.Layers, timeService);
             if (transformHandles != null)
             {
                 restoreTransformHandles = transformHandles.gameObject.activeSelf;
@@ -859,6 +867,13 @@ namespace Netherlands3D.Dashboarding
             transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
             dashboardHeader.BlockClicked.RemoveListener(OnBlockClicked);
             tableBinding.ProgramSelectionChanged.RemoveListener(RequestMapRefresh);
+            if (mapColorCoroutine != null)
+            {
+                StopCoroutine(mapColorCoroutine);
+                mapColorCoroutine = null;
+            }
+            timelineBinding?.Dispose();
+            timelineBinding = null;
             UnsubscribeViewport();
             if (mapColorPanel.ClassListContains(LegendMeasurementClass))
             {
@@ -868,11 +883,6 @@ namespace Netherlands3D.Dashboarding
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
-            if (mapColorCoroutine != null)
-            {
-                StopCoroutine(mapColorCoroutine);
-                mapColorCoroutine = null;
-            }
             closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
