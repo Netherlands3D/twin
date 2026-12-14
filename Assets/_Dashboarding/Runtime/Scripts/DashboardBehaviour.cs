@@ -1,14 +1,15 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Functionalities.ObjectInformation;
 using Netherlands3D.Services;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.Properties;
+using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
-using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin.UI;
 using Netherlands3D.UI.Panels;
 using Netherlands3D.UI_Toolkit;
@@ -60,6 +61,7 @@ namespace Netherlands3D.Dashboarding
         internal (MeshRenderer Renderer, int MaterialIndex)? SelectedMeshObject { get; private set; }
         internal DashboardObjectData.BlockData SelectedObjectBlock => GetObjectBlock(SelectedObjectMapping) ?? GetObjectBlock(SelectedMeshObject);
         private DashboardMapStyling mapStyling;
+        private Coroutine mapColorCoroutine;
         private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
         private VisualElement paletteSource;
         private DashboardMapLayer selectedMapLayer;
@@ -75,31 +77,16 @@ namespace Netherlands3D.Dashboarding
         {
             DashboardingConfigurator.Initialize(dashboardingFunctionality);
 
-            dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
-            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
         {
             appContainer = appRoot.Root;
-            dashboardAnnotation = dashboardHud.Q<DashboardAnnotation>("DashboardAnnotation");
-            dashboardHeader = dashboardHud.Q<DashboardHeader>("DashboardHeader");
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = dashboardHud.Q<Button>("CloseDashboard");
-            mapColorPanel = dashboardHud.Q("DashboardMapColors");
-            paletteSource = mapColorPanel;
-            mapColorContent = mapColorPanel.Q("MapColorContent");
-            mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
-            mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
-            mapLegend = mapColorPanel.Q("ColorLegend");
-            // The NL3D dropdown's text style is available after its UXML has been deserialized.
-            mapColorSelection.SetValue(0);
             input = ServiceLocator.GetService<InputService>();
-            selectionService = ServiceLocator.GetService<SelectionService>();
-            transformHandles = ServiceLocator.GetService<TransformHandleInterfaceToggle>();
             fileOpenService = App.FileOpen;
             initialized = true;
             dashboardingProjectDataHandler.Enable();
@@ -108,8 +95,11 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
-            appRoot.RegisterHUD(dashboardHud);
-            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
+            if (dashboardHud != null)
+            {
+                appRoot.RegisterHUD(dashboardHud);
+                dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
+            }
             csvLayerLoader.Enable();
 
             if (initialized)
@@ -126,44 +116,46 @@ namespace Netherlands3D.Dashboarding
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
-            closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
             dashboardingFunctionality.OnEnableFunctionality.AddListener(EnableWorkbookExtension);
             dashboardingFunctionality.OnDisableFunctionality.AddListener(DisableWorkbookExtension);
             if (dashboardingFunctionality.IsEnabled)
                 EnableWorkbookExtension();
         }
 
-        private void LateUpdate()
+        private IEnumerator ApplyMapColors()
         {
-            if (!isOpen || !dashboardingFunctionality.IsEnabled)
-                return;
+            while (isOpen && dashboardingFunctionality.IsEnabled)
+            {
+                yield return null;
+                if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                    yield break;
 
-            var mesh = pendingMeshSelection;
-            pendingMeshSelection = null;
-            var block = GetObjectBlock(mesh);
-            if (block != null)
-            {
-                selectionService.Deselect();
-                SelectObjectBlock(block.Block, meshPrimary: mesh);
+                var mesh = pendingMeshSelection;
+                pendingMeshSelection = null;
+                var block = GetObjectBlock(mesh);
+                if (block != null)
+                {
+                    selectionService.Deselect();
+                    SelectObjectBlock(block.Block, meshPrimary: mesh);
+                }
+                // SelectionService deselects before selecting the next object; apply only the final toolbar state.
+                if (objectSelectionChanged)
+                {
+                    objectSelectionChanged = false;
+                    dashboardHeader.SelectBlock(SelectedObjectBlock?.Block);
+                    tableBinding.SetBlock(dashboardHeader.SelectedBlock);
+                    dashboardAnnotation.SetData(SelectedObjectBlock);
+                }
+                if (mapRefreshPending)
+                {
+                    mapRefreshPending = false;
+                    RefreshMapColors();
+                    RefreshMapLegend();
+                }
+                mapStyling.ApplyPendingColors();
+                UpdateAnnotationPosition();
             }
-            // SelectionService deselects before selecting the next object; apply only the final toolbar state.
-            if (objectSelectionChanged)
-            {
-                objectSelectionChanged = false;
-                dashboardHeader.SelectBlock(SelectedObjectBlock?.Block);
-                tableBinding.SetBlock(dashboardHeader.SelectedBlock);
-                dashboardAnnotation.SetData(SelectedObjectBlock);
-            }
-            if (mapRefreshPending)
-            {
-                mapRefreshPending = false;
-                RefreshMapColors();
-                RefreshMapLegend();
-            }
-            mapStyling?.ApplyPendingColors();
-            UpdateAnnotationPosition();
         }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
@@ -488,11 +480,6 @@ namespace Netherlands3D.Dashboarding
         private void OnDisable()
         {
             CloseDashboard();
-            if (ObjectBinding != null)
-            {
-                ObjectBinding.Dispose();
-                ObjectBinding = null;
-            }
             if (initialized)
                 dashboardingProjectDataHandler.Disable();
             csvLayerLoader.Disable();
@@ -502,13 +489,18 @@ namespace Netherlands3D.Dashboarding
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
-                closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
                 dashboardingFunctionality.OnEnableFunctionality.RemoveListener(EnableWorkbookExtension);
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(DisableWorkbookExtension);
                 DisableWorkbookExtension();
             }
-            appRoot.UnregisterHUD(dashboardHud);
+            if (dashboardHud != null)
+                appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void OnDestroy()
+        {
+            ObjectBinding?.Dispose();
         }
 
         private void EnableWorkbookExtension() => fileOpenService.AddSupportedDragAndDropExtention("xlsx");
@@ -560,10 +552,34 @@ namespace Netherlands3D.Dashboarding
             dashboardingFunctionality.IsEnabled = enable;
         }
 
+        private void InitializeDashboard()
+        {
+            dashboardHud = new DashboardHUD();
+            dashboardHeader = dashboardHud.Q<DashboardHeader>();
+            dashboardAnnotation = dashboardHud.Q<DashboardAnnotation>("DashboardAnnotation");
+            selectionService = ServiceLocator.GetService<SelectionService>();
+            transformHandles = ServiceLocator.GetService<TransformHandleInterfaceToggle>();
+            tableBinding = new DashboardTableBinding(dashboardHud);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            closeButton = dashboardHud.Q<Button>("CloseDashboard");
+            mapColorPanel = dashboardHud.Q("DashboardMapColors");
+            paletteSource = mapColorPanel;
+            mapColorContent = mapColorPanel.Q("MapColorContent");
+            mapColorEmpty = mapColorPanel.Q<Label>("MapColorEmpty");
+            mapColorSelection = mapColorPanel.Q<DropDown>("ColorMode");
+            mapLegend = mapColorPanel.Q("ColorLegend");
+            // The NL3D dropdown's text style is available after its UXML has been deserialized.
+            mapColorSelection.SetValue(0);
+            appRoot.RegisterHUD(dashboardHud);
+            dashboardHud.PlaceBehind(appRoot.Root.Q<SnackbarPanel>());
+        }
+
         private void OpenDashboard()
         {
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
+            if (dashboardHud == null)
+                InitializeDashboard();
             isOpen = true;
             selectionService.SelectCityJsonMapping.AddListener(OnCityJsonSelected);
             selectionService.OnDeselect.AddListener(OnObjectDeselected);
@@ -571,6 +587,7 @@ namespace Netherlands3D.Dashboarding
             transformHandles?.SetTarget.AddListener(OnTransformTargetChanged);
             dashboardHeader.BlockClicked.AddListener(OnBlockClicked);
             tableBinding.ProgramSelectionChanged.AddListener(RequestMapRefresh);
+            closeButton.clicked += CloseDashboard;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             mapStyling = new DashboardMapStyling(ObjectBinding);
@@ -600,6 +617,7 @@ namespace Netherlands3D.Dashboarding
             dataBinding = new DashboardDataBinding(App.Layers);
             dataBinding.Changed.AddListener(RefreshProjectTitle);
             RefreshProjectTitle();
+            mapColorCoroutine = StartCoroutine(ApplyMapColors());
         }
 
         private void CloseDashboard()
@@ -613,6 +631,12 @@ namespace Netherlands3D.Dashboarding
             transformHandles?.SetTarget.RemoveListener(OnTransformTargetChanged);
             dashboardHeader.BlockClicked.RemoveListener(OnBlockClicked);
             tableBinding.ProgramSelectionChanged.RemoveListener(RequestMapRefresh);
+            if (mapColorCoroutine != null)
+            {
+                StopCoroutine(mapColorCoroutine);
+                mapColorCoroutine = null;
+            }
+            closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
