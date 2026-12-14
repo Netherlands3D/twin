@@ -23,6 +23,8 @@ namespace Netherlands3D.Dashboarding.UI
         private readonly List<Button> blockButtons = new();
         private string[] blockIdentifiers = Array.Empty<string>();
         private Button selectedButton;
+        private readonly Label title;
+        private readonly VisualElement logo;
 
         internal string SelectedBlock { get; private set; }
         internal UnityEvent BlockClicked { get; } = new();
@@ -31,6 +33,9 @@ namespace Netherlands3D.Dashboarding.UI
         {
             this.CloneComponentTree("Components");
             this.AddComponentStylesheet("Components");
+            title = this.Q<Label>(className: "dashboard-hud__title");
+            logo = this.Q("DashboardLogo");
+            logo.RegisterCallback<GeometryChangedEvent>(_ => UpdateLogoWidth());
 
             buildingBlocks = this.Q<ScrollView>("BuildingBlocks");
             blockNavigation = this.Q("BlockNavigation");
@@ -52,6 +57,33 @@ namespace Netherlands3D.Dashboarding.UI
             totalButton = buildingBlocks.Q<Button>();
             totalButton.clicked += () => OnBlockClicked(totalButton, null);
             SelectBlock(totalButton, null);
+        }
+
+        internal void SetProjectTitle(string projectTitle)
+        {
+            title.text = string.IsNullOrWhiteSpace(projectTitle) ? "Dashboard" : $"Dashboard | {projectTitle}";
+            title.tooltip = title.text;
+        }
+
+        internal void SetLogo(Texture2D texture)
+        {
+            logo.style.backgroundImage = texture != null ? new StyleBackground(texture) : new StyleBackground(StyleKeyword.None);
+            logo.EnableInClassList(UtilityClassConstants.HIDDEN, texture == null);
+            UpdateLogoWidth();
+        }
+
+        private void UpdateLogoWidth()
+        {
+            var texture = logo.style.backgroundImage.value.texture;
+            if (texture == null)
+            {
+                logo.style.flexBasis = StyleKeyword.Auto;
+                return;
+            }
+
+            var height = logo.resolvedStyle.height;
+            if (!float.IsNaN(height) && height > 0)
+                logo.style.flexBasis = height * texture.width / texture.height;
         }
 
         internal void SetBlocks(IReadOnlyList<string> identifiers)
