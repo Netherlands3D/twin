@@ -88,7 +88,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject
             UpdatePosition(transformProperty.Position);
             UpdateRotation(transformProperty.EulerRotation);
             UpdateScale(transformProperty.LocalScale);
-            meshIsScatterable = MeshIsWithinMaxScatterVertexCount();
+            UpdateMeshIsScatterable();
             
             ToggleScatterPropertyData scatterProperty = LayerData.GetProperty<ToggleScatterPropertyData>();
             if(scatterProperty != null)
@@ -108,6 +108,11 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject
             }
 
             objectCreated.Invoke(gameObject);       
+        }
+
+        protected void UpdateMeshIsScatterable()
+        {
+            meshIsScatterable = MeshIsWithinMaxScatterVertexCount();
         }
 
         private void CreateStylingFeaturesFromMeshRenderers()
@@ -435,7 +440,10 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject
             int vertexCount = 0;
             for (int i = 0; i < meshFilters.Length; i++)
             {
-                vertexCount += meshFilters[i].sharedMesh.vertexCount;
+                var mesh = meshFilters[i].sharedMesh;
+                if(mesh)
+                    vertexCount += mesh.vertexCount;
+                
                 if (vertexCount > 65535)
                 {
                     return false;
