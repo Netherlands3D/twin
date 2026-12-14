@@ -16,7 +16,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
 
         [JsonIgnore] public readonly UnityEvent<Uri> OnLogoFileChanged = new();
         [JsonIgnore] public DashboardData Data { get; private set; }
-        [JsonIgnore] public readonly UnityEvent DataChanged = new();
+        [JsonIgnore] internal UnityEvent DataChanged { get; } = new();
 
         [JsonIgnore]
         public Uri LogoFile
@@ -51,6 +51,9 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
 
         internal void SetData(DashboardData data)
         {
+            if (ReferenceEquals(Data, data))
+                return;
+
             Data = data;
             DataChanged.Invoke();
 #if UNITY_EDITOR
