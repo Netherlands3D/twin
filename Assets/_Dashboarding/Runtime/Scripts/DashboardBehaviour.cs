@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Minimap;
@@ -65,7 +64,6 @@ namespace Netherlands3D.Dashboarding
         private DashboardTableBinding tableBinding;
         internal DashboardObjectBinding ObjectBinding { get; private set; }
         private DashboardMapStyling mapStyling;
-        private Coroutine mapColorCoroutine;
         private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
         private VisualElement paletteSource;
         private DashboardMapLayer selectedMapLayer;
@@ -170,13 +168,12 @@ namespace Netherlands3D.Dashboarding
             }
         }
 
-        private IEnumerator ApplyMapColors()
+        private void LateUpdate()
         {
-            while (isOpen && dashboardingFunctionality.IsEnabled)
-            {
-                yield return null;
-                mapStyling.ApplyPendingColors();
-            }
+            if (!isOpen || !dashboardingFunctionality.IsEnabled)
+                return;
+
+            mapStyling.ApplyPendingColors();
         }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
@@ -401,7 +398,6 @@ namespace Netherlands3D.Dashboarding
             dataBinding = new DashboardDataBinding(App.Layers);
             dataBinding.Changed.AddListener(RefreshProjectTitle);
             RefreshProjectTitle();
-            mapColorCoroutine = StartCoroutine(ApplyMapColors());
         }
 
         private static void SynchronizePerspective(ToolbarNavigation toolbar)
@@ -562,11 +558,6 @@ namespace Netherlands3D.Dashboarding
             RestoreViewportEdges();
             if (synchronizePerspective)
                 SynchronizePerspective(toolbarNavigation);
-            if (mapColorCoroutine != null)
-            {
-                StopCoroutine(mapColorCoroutine);
-                mapColorCoroutine = null;
-            }
             closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);

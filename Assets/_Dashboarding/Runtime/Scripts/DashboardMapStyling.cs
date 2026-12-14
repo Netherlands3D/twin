@@ -252,7 +252,7 @@ namespace Netherlands3D.Dashboarding
                 var styles = visualization.LayerData.GetProperties<StylingPropertyData>().Append(dashboardStyle).ToArray();
                 foreach (var feature in visualization.StylingFeatures.Values)
                 {
-                    if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !binding.IsDashboardObject(visualizer.CityObject))
+                    if (feature.Geometry is not CityObjectVisualizer visualizer || visualizer == null || !visualizer.HasData || !visualizer.gameObject.activeInHierarchy || !binding.IsDashboardObject(visualizer.CityObject))
                         continue;
 
                     binding.Objects.TryGetValue(visualizer.CityObject, out var block);

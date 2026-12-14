@@ -105,7 +105,7 @@ namespace Netherlands3D.Dashboarding
         private void OnTimestampAdded(object feature, TimestampCollection collection)
         {
             if (collection.Timestamps.Count > 0)
-                timeline.SetRange(collection.LowestTimestamp.timestamp, collection.HighestTimestamp.timestamp);
+                timeline.IncludeTimeRange(collection.LowestTimestamp.timestamp, collection.HighestTimestamp.timestamp);
         }
 
         private void OnTimestampRemoved(object feature) => UpdateRange();
@@ -125,7 +125,8 @@ namespace Netherlands3D.Dashboarding
                 if (collection.HighestTimestamp.timestamp > max)
                     max = collection.HighestTimestamp.timestamp;
             }
-            timeline.SetUnpaddedRange(min, max, current);
+            timeline.CurrentValue = current;
+            timeline.IncludeTimeRange(min, max);
             timeline.UpdateTimelineVisibility(trackedProperties.Count > 0);
         }
 
