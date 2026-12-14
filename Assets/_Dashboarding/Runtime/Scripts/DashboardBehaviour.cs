@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Dashboarding.DataSets;
@@ -43,6 +44,7 @@ namespace Netherlands3D.Dashboarding
         private DashboardTableBinding tableBinding;
         internal DashboardObjectBinding ObjectBinding { get; private set; }
         private DashboardMapStyling mapStyling;
+        private Coroutine mapColorCoroutine;
         private readonly Dictionary<string, Color> mapColors = new(StringComparer.OrdinalIgnoreCase);
         private VisualElement paletteSource;
 
@@ -93,10 +95,13 @@ namespace Netherlands3D.Dashboarding
                 EnableWorkbookExtension();
         }
 
-        private void LateUpdate()
+        private IEnumerator ApplyMapColors()
         {
-            if (isOpen && dashboardingFunctionality.IsEnabled)
-                mapStyling?.ApplyPendingColors();
+            while (isOpen && dashboardingFunctionality.IsEnabled)
+            {
+                yield return null;
+                mapStyling.ApplyPendingColors();
+            }
         }
 
         private void OnMapStylesResolved(CustomStyleResolvedEvent evt)
@@ -232,6 +237,7 @@ namespace Netherlands3D.Dashboarding
             dataBinding = new DashboardDataBinding(App.Layers);
             dataBinding.Changed.AddListener(RefreshProjectTitle);
             RefreshProjectTitle();
+            mapColorCoroutine = StartCoroutine(ApplyMapColors());
         }
 
         private void CloseDashboard()
@@ -239,6 +245,11 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            if (mapColorCoroutine != null)
+            {
+                StopCoroutine(mapColorCoroutine);
+                mapColorCoroutine = null;
+            }
             closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
