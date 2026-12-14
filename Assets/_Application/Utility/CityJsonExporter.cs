@@ -1,7 +1,8 @@
 using System.IO;
 using Netherlands3D.Coordinates;
 using System.Runtime.InteropServices;
-using Netherlands3D.Twin.Projects; //also used in the preprocessor block
+using System.Text; //used in the preprocessor block
+using Netherlands3D.Twin.Projects;
 using RuntimeHandle;
 using UnityEngine;
 using UnityEngine.InputSystem;
