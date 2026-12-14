@@ -19,6 +19,7 @@ namespace Netherlands3D.Dashboarding
         private const string DashboardOpenClass = "app--dashboard-open";
 
         private InputService input;
+        private FileOpenService fileOpenService;
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private VisualElement appContainer;
@@ -50,6 +51,7 @@ namespace Netherlands3D.Dashboarding
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
             input = ServiceLocator.GetService<InputService>();
+            fileOpenService = App.FileOpen;
             initialized = true;
             dashboardingProjectDataHandler.Enable();
             Subscribe();
@@ -74,6 +76,8 @@ namespace Netherlands3D.Dashboarding
             toggleDashboardAction.performed += OnToggleDashboard;
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
+            dashboardingFunctionality.OnFunctionalityChanged.AddListener(UpdateWorkbookExtension);
+            UpdateWorkbookExtension(dashboardingFunctionality);
         }
 
         private void OnDisable()
@@ -94,9 +98,20 @@ namespace Netherlands3D.Dashboarding
                 toggleDashboardAction = null;
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+                dashboardingFunctionality.OnFunctionalityChanged.RemoveListener(UpdateWorkbookExtension);
+                if (fileOpenService != null)
+                    fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
             }
             if (dashboardHud != null)
                 appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void UpdateWorkbookExtension(Functionality functionality)
+        {
+            if (functionality.IsEnabled)
+                fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+            else
+                fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)

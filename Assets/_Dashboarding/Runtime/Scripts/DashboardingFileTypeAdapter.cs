@@ -6,12 +6,12 @@ namespace Netherlands3D.Dashboarding
     public class DashboardingFileTypeAdapter
     {
 
-        internal static bool CanImportCsv()
+        internal static bool CanImportCsv(string format = "CSV")
         {
             if (DashboardingConfigurator.IsDashboardingEnabled)
                 return true;
 
-            App.Snackbar.DisplayError("CSV-import is niet beschikbaar.");
+            App.Snackbar.DisplayError($"{format}-import is niet beschikbaar.");
             return false;
         }
 
