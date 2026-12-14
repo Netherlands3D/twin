@@ -49,7 +49,6 @@ namespace Netherlands3D.Dashboarding
         private DashboardHUD dashboardHud;
         private DashboardAnnotation dashboardAnnotation;
         private DashboardHeader dashboardHeader;
-        private DashboardDataBinding dataBinding;
         private DashboardCsvPropertyData logoSource;
         private Texture2D logoTexture;
 
@@ -509,8 +508,8 @@ namespace Netherlands3D.Dashboarding
 
         private void RefreshProjectTitle()
         {
-            dashboardHeader.SetProjectTitle(dataBinding.Data?.ProjectTitle);
-            SetLogoSource(dataBinding.Data != null ? dataBinding.Source : null);
+            dashboardHeader.SetProjectTitle(ObjectBinding.Data?.ProjectTitle);
+            SetLogoSource(ObjectBinding.Source);
         }
 
         private void SetLogoSource(DashboardCsvPropertyData source)
@@ -592,6 +591,7 @@ namespace Netherlands3D.Dashboarding
             appRoot.SetHudVisible(dashboardHud, true);
             mapStyling = new DashboardMapStyling(ObjectBinding);
             ObjectBinding.Changed.AddListener(OnMapDataChanged);
+            ObjectBinding.Changed.AddListener(RefreshProjectTitle);
             mapColorSelection.DropDownValueChanged.AddListener(OnMapLayerChanged);
             paletteSource.RegisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             DashboardColors.Read(paletteSource.customStyle, mapColors);
@@ -614,9 +614,6 @@ namespace Netherlands3D.Dashboarding
                 SelectObjectBlock(block.Block, cityJson);
                 break;
             }
-            dataBinding = new DashboardDataBinding(App.Layers);
-            dataBinding.Changed.AddListener(RefreshProjectTitle);
-            RefreshProjectTitle();
             mapColorCoroutine = StartCoroutine(ApplyMapColors());
         }
 
@@ -642,6 +639,7 @@ namespace Netherlands3D.Dashboarding
             paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
             mapColorSelection.DropDownValueChanged.RemoveListener(OnMapLayerChanged);
             ObjectBinding.Changed.RemoveListener(OnMapDataChanged);
+            ObjectBinding.Changed.RemoveListener(RefreshProjectTitle);
             tableBinding.Disable();
             tableBinding.ShowData(null);
             selectionService.Deselect();
@@ -658,9 +656,6 @@ namespace Netherlands3D.Dashboarding
             pendingMeshSelection = null;
             mapRefreshPending = false;
             ObjectBinding.Disable();
-            dataBinding.Changed.RemoveListener(RefreshProjectTitle);
-            dataBinding.Dispose();
-            dataBinding = null;
             SetLogoSource(null);
         }
     }

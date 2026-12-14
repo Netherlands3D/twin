@@ -141,8 +141,14 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     /// </summary>
     public void OpenFile(string fileExtentions)
     {
+        OpenFile(fileExtentions, SendResults);
+    }
+
+    public void OpenFile(string fileExtentions, Action<string> onComplete)
+    {
+        onComplete ??= SendResults;
 #if !UNITY_EDITOR && UNITY_WEBGL
-        SetCallbackAddress(SendResults);
+        SetCallbackAddress(onComplete);
         SetJavaScriptFileExtensions(fileExtentions);
         BrowseForFile(fileInputName);
 #else
@@ -181,12 +187,22 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
             resultingFiles += System.IO.Path.GetFileName(destinationPath) + ",";
         }
 
-        SendResults(resultingFiles);
+        onComplete(resultingFiles);
 #endif
+    }
+
+    public void FileSelectionCancelled() //called in the jslib
+    {
+        var callback = callbackAddress;
+        callbackAddress = null;
+        callback?.Invoke(string.Empty);
     }
 
     public void SendResults(string filePaths)
     {
+        if (string.IsNullOrEmpty(filePaths))
+            return;
+
         Debug.Log("button received: " + filePaths);
         onFilesSelected.Invoke(filePaths);
     }
@@ -279,8 +295,9 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
         }
         else
         {
-            callbackAddress(files);
+            var callback = callbackAddress;
             callbackAddress = null;
+            callback(files);
         }
     }
 

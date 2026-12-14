@@ -37,10 +37,16 @@ mergeInto(LibraryManager.library, {
                 SendMessage(inputFieldName, 'ClickNativeButton');
             };
             newInput.onchange = function () {
-                if (this.value === null) return;
+                if (this.files.length === 0) {
+                    SendMessage(window.fileImporterCallbackObject, 'FileSelectionCancelled');
+                    return;
+                }
 
                 window.ReadFiles(this.files);
             };
+            newInput.addEventListener('cancel', function () {
+                SendMessage(window.fileImporterCallbackObject, 'FileSelectionCancelled');
+            });
             newInput.style.cssText = 'display:none; cursor:pointer; opacity: 0; position: fixed; bottom: 0; left: 0; z-index: 2; width: 0px; height: 0px;';
 
             document.body.appendChild(newInput);

@@ -30,6 +30,7 @@ namespace Netherlands3D.UI.Panels
         private VisualElement defaultImportPanel;
 
         private Button importButton;
+        private int importRequestId;
 
         public MTLImportPropertySection()
         {
@@ -39,7 +40,6 @@ namespace Netherlands3D.UI.Panels
             importButton = this.Q<Button>();
             importButton.RegisterCallback<ClickEvent>(StartImport);
             _openService = ServiceLocator.GetService<FileOpenService>();
-            _openService.onFilesSelected.AddListener(ImportMtl);
 
             defaultImportPanel = this.Q<VisualElement>("ImportMTLSection");
             errorPanel = this.Q<ErrorPanelContent>();
@@ -53,17 +53,24 @@ namespace Netherlands3D.UI.Panels
 
         private void OnDetachFromPanel(DetachFromPanelEvent evt)
         {
-            _openService.onFilesSelected.RemoveListener(ImportMtl);
+            importRequestId++;
             objPropertyData.MtlImportSuccess.RemoveListener(OnMTLImportCompleted);
         }
 
         private void StartImport(ClickEvent evt)
         {
-            _openService.OpenFile("mtl");
+            var requestId = ++importRequestId;
+            var source = objPropertyData;
+            _openService.OpenFile("mtl", path =>
+            {
+                if (requestId == importRequestId && ReferenceEquals(objPropertyData, source))
+                    ImportMtl(path);
+            });
         }
 
         public void LoadProperties(List<LayerPropertyData> properties)
         {
+            importRequestId++;
             objPropertyData = properties.Get<OBJPropertyData>();
             stylingPropertyData = properties.GetDefaultStylingPropertyData<ColorPropertyData>();
             objPropertyData.MtlImportSuccess.AddListener(OnMTLImportCompleted);
@@ -71,6 +78,9 @@ namespace Netherlands3D.UI.Panels
 
         public void ImportMtl(string path)
         {
+            if (string.IsNullOrEmpty(path))
+                return;
+
             path = path.TrimEnd(',');
 
             if (!path.EndsWith(".mtl"))

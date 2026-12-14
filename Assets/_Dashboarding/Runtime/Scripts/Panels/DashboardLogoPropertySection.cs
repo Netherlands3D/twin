@@ -21,7 +21,7 @@ namespace Netherlands3D.Dashboarding.UI.Panels
         private readonly ErrorPanelContent errorPanel;
         private FileOpenService fileOpen;
         private DashboardCsvPropertyData propertyData;
-        private bool awaitingFile;
+        private int importRequestId;
 
         public DashboardLogoPropertySection()
         {
@@ -39,6 +39,7 @@ namespace Netherlands3D.Dashboarding.UI.Panels
 
         public void LoadProperties(List<LayerPropertyData> properties)
         {
+            importRequestId++;
             propertyData = properties.Get<DashboardCsvPropertyData>();
             RefreshFileName();
         }
@@ -49,14 +50,11 @@ namespace Netherlands3D.Dashboarding.UI.Panels
                 return;
 
             fileOpen = App.FileOpen;
-            fileOpen.onFilesSelected.AddListener(ImportLogo);
         }
 
         private void OnDetachFromPanel(DetachFromPanelEvent evt)
         {
-            awaitingFile = false;
-            if (fileOpen != null)
-                fileOpen.onFilesSelected.RemoveListener(ImportLogo);
+            importRequestId++;
         }
 
         private void RefreshFileName()
@@ -72,16 +70,17 @@ namespace Netherlands3D.Dashboarding.UI.Panels
                 return;
 
             errorPanel.Hide();
-            awaitingFile = true;
-            fileOpen.OpenFile("png,jpg");
+            var requestId = ++importRequestId;
+            var source = propertyData;
+            fileOpen.OpenFile("png,jpg", path =>
+            {
+                if (requestId == importRequestId && ReferenceEquals(propertyData, source))
+                    ImportLogo(path);
+            });
         }
 
         private void ImportLogo(string path)
         {
-            if (!awaitingFile)
-                return;
-
-            awaitingFile = false;
             if (propertyData == null || !DashboardingConfigurator.IsDashboardingEnabled || string.IsNullOrEmpty(path))
                 return;
 

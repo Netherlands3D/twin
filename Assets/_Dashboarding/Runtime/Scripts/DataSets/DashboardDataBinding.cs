@@ -10,6 +10,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     internal sealed class DashboardDataBinding : IDisposable
     {
         private readonly LayerService layers;
+        private readonly ProjectData project;
 
         public DashboardCsvPropertyData Source { get; private set; }
         public DashboardData Data => Source?.Data;
@@ -18,9 +19,10 @@ namespace Netherlands3D.Dashboarding.DataSets
         public DashboardDataBinding(LayerService layers)
         {
             this.layers = layers;
+            project = ProjectData.Current;
             layers.LayerAdded.AddListener(OnLayerAdded);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
-            ProjectData.Current.OnDataChanged.AddListener(OnProjectLoaded);
+            project.OnDataChanged.AddListener(OnProjectLoaded);
             Refresh();
         }
 
@@ -28,7 +30,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         {
             layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            ProjectData.Current.OnDataChanged.RemoveListener(OnProjectLoaded);
+            project.OnDataChanged.RemoveListener(OnProjectLoaded);
             Source?.DataChanged.RemoveListener(Refresh);
             Source = null;
         }
@@ -46,7 +48,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         private void Refresh()
         {
             DashboardCsvPropertyData nextSource = null;
-            foreach (var layer in ProjectData.Current.RootLayer.GetFlatHierarchy())
+            foreach (var layer in project.RootLayer.GetFlatHierarchy())
             {
                 if (layer.IsDisposed || layer.GetProperty<DashboardCsvPropertyData>() is not { } candidate)
                     continue;

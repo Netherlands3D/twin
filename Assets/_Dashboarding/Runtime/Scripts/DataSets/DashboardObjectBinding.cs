@@ -33,7 +33,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         private readonly Dictionary<MeshRenderer, DashboardObjectData.BlockData> glbObjects = new();
         private readonly Dictionary<MeshRenderer, MeshCollider> objPickingColliders = new();
         private readonly Dictionary<HierarchicalObjectLayerGameObject, GameObject> objRoots = new();
-        private DashboardCsvPropertyData source;
+        private DashboardDataBinding dataBinding;
         private DashboardData data;
         private DashboardObjectData index = new(null);
         private int reportedInvalidBlockCount;
@@ -47,6 +47,7 @@ namespace Netherlands3D.Dashboarding.DataSets
         public IReadOnlyDictionary<MeshRenderer, DashboardObjectData.BlockData> GlbObjects => glbObjects;
         public bool HasData => functionality.IsEnabled && data != null;
         internal DashboardData Data => HasData ? data : null;
+        internal DashboardCsvPropertyData Source => HasData ? dataBinding?.Source : null;
         public IReadOnlyList<string> BlockIdentifiers => index.BlockIdentifiers;
         public IReadOnlyList<string> HousingSegments => index.HousingSegments;
         public IReadOnlyList<string> AvailablePhases => data?.AvailablePhases ?? Array.Empty<string>();
@@ -211,7 +212,8 @@ namespace Netherlands3D.Dashboarding.DataSets
                 return;
 
             project = ProjectData.Current;
-            layers.LayerAdded.AddListener(OnLayerAdded);
+            dataBinding = new DashboardDataBinding(layers);
+            dataBinding.Changed.AddListener(Refresh);
             layers.LayerRemoved.AddListener(OnLayerRemoved);
             layers.VisualizationCreated.AddListener(OnVisualizationCreated);
             project.OnDataChanged.AddListener(OnProjectLoaded);
@@ -224,14 +226,13 @@ namespace Netherlands3D.Dashboarding.DataSets
                 return;
 
             SetObjPickingEnabled(false);
-            layers.LayerAdded.RemoveListener(OnLayerAdded);
             layers.LayerRemoved.RemoveListener(OnLayerRemoved);
             layers.VisualizationCreated.RemoveListener(OnVisualizationCreated);
             project.OnDataChanged.RemoveListener(OnProjectLoaded);
             project = null;
-            if (source != null)
-                source.DataChanged.RemoveListener(Refresh);
-            source = null;
+            dataBinding.Changed.RemoveListener(Refresh);
+            dataBinding.Dispose();
+            dataBinding = null;
             data = null;
             index = new DashboardObjectData(null);
             reportedInvalidBlockCount = 0;
@@ -258,15 +259,9 @@ namespace Netherlands3D.Dashboarding.DataSets
 
         public void Dispose() => Disable();
 
-        private void OnLayerAdded(LayerData layer)
-        {
-            if (layer.HasProperty<DashboardCsvPropertyData>())
-                Refresh();
-        }
-
         private void OnLayerRemoved(LayerData layer, bool isRemovalRoot)
         {
-            if (layer.HasProperty<DashboardCsvPropertyData>() || visualizations.Any(visualization => visualization != null && visualization.LayerData == layer))
+            if (visualizations.Any(visualization => visualization != null && visualization.LayerData == layer))
                 Refresh();
         }
 
@@ -358,34 +353,19 @@ namespace Netherlands3D.Dashboarding.DataSets
             if (project == null || !functionality.IsEnabled)
                 return;
 
-            var hierarchy = CaptureCurrentLayers();
+            CaptureCurrentLayers();
             if (discoverVisualizations)
                 DiscoverVisualizations();
 
-            var nextSource = hierarchy
-                .Select(layer => layer.GetProperty<DashboardCsvPropertyData>())
-                .Where(candidate => candidate != null)
-                // Prefer loaded data, but also observe a source whose project asset is still loading.
-                .OrderByDescending(candidate => candidate.Data != null)
-                .FirstOrDefault();
-            SetSource(nextSource);
+            SetSource(dataBinding.Source);
             RefreshObjectsCore();
         }
 
         private void SetSource(DashboardCsvPropertyData nextSource)
         {
-            if (!ReferenceEquals(source, nextSource))
+            if (!ReferenceEquals(data, nextSource?.Data))
             {
-                if (source != null)
-                    source.DataChanged.RemoveListener(Refresh);
-                source = nextSource;
-                if (source != null)
-                    source.DataChanged.AddListener(Refresh);
-            }
-
-            if (!ReferenceEquals(data, source?.Data))
-            {
-                data = source?.Data;
+                data = nextSource?.Data;
                 index = new DashboardObjectData(data);
 #if UNITY_EDITOR
                 bindingDiagnostics.Clear();
