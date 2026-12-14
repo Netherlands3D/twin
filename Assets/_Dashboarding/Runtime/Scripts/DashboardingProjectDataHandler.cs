@@ -18,20 +18,18 @@ namespace Netherlands3D.Dashboarding
             layerService = App.Layers;
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.AddListener(OnDashboardingEnabled);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.AddListener(OnDashboardingDisabled);
-            ProjectData.Current.OnDataChanged.AddListener(UpdateCsvAssets);
+            ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
             layerService.LayerAdded.AddListener(OnLayerAdded);
             layerService.LayerRemoved.AddListener(OnLayerRemoved);
             if (ProjectData.Current != null)
                 UpdateCsvAssets(ProjectData.Current);
-            
-            
         }
 
         public void Disable()
         {
             DashboardingConfigurator.Dashboarding.OnEnableFunctionality.RemoveListener(OnDashboardingEnabled);
             DashboardingConfigurator.Dashboarding.OnDisableFunctionality.RemoveListener(OnDashboardingDisabled);
-            ProjectData.Current.OnDataChanged.RemoveListener(UpdateCsvAssets);
+            ProjectData.Current.OnDataChanged.RemoveListener(OnProjectDataChanged);
             layerService.LayerAdded.RemoveListener(OnLayerAdded);
             layerService.LayerRemoved.RemoveListener(OnLayerRemoved);
             layerService = null;
@@ -45,9 +43,18 @@ namespace Netherlands3D.Dashboarding
 
         private void OnLayerRemoved(LayerData layer, bool isRemovalRoot) => CsvLayerLoader.Instance.Cancel(layer);
 
+        private void OnProjectDataChanged(ProjectData project)
+        {
+            CsvLayerLoader.Instance.CancelAll();
+            UpdateCsvAssets(project);
+        }
+
         private void OnDashboardingEnabled()
         {
+            if (!DashboardingConfigurator.IsDashboardingEnabled)
+                CsvLayerLoader.Instance.CancelAll();
             UpdateCsvAssets(ProjectData.Current);
+            
             ServiceLocator.GetService<SaveProjectToolBehaviour>().Dialog = saveDialog;
         }
 
@@ -68,21 +75,17 @@ namespace Netherlands3D.Dashboarding
                 if (layer.IsDisposed) continue;
                 
                 var dashboard = layer.GetProperty<DashboardCsvPropertyData>();
-                if (dashboard != null)
-                {
-                    layer.IsAvailable = enabled;
-                }
+                if (dashboard == null) continue;
+
+                layer.IsAvailable = enabled;
                 if (!enabled)
                 {
-                    
-                    dashboard?.ClearLoadedData();
+                    dashboard.ClearLoadedData();
                 }
                 else
                 {
                     CsvLayerLoader.Instance.Load(layer);
                 }
-                //dashboard?.NotifyAvailabilityChanged();
-                //TODO FIX
             }
         }
     }
