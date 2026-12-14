@@ -1,5 +1,6 @@
 using System;
 using Netherlands3D.Services;
+using Netherlands3D.Twin.Services;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -58,6 +59,13 @@ namespace Netherlands3D.Twin.Projects
 
         private void HandleSaveAction()
         {
+            if(ProjectData.Current.ReadOnly)
+            {
+                ServiceLocator.GetService<SnackbarService>().DisplayMessage("Dit project staat ingesteld op \"alleen lezen\"");
+                tools.GetTool(ToolType.SaveProject).Close();
+                return;
+            }
+            
             if (Dialog != null)
                 Dialog.Show();
             else
@@ -66,8 +74,7 @@ namespace Netherlands3D.Twin.Projects
 
         private void SaveProject(string password)
         {
-            Debug.LogError("Saving project with password: " + password);
-            projectDataHandler.SaveProject();
+            projectDataHandler.SaveAsFile(password);
             var tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
         }

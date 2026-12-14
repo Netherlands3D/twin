@@ -97,7 +97,6 @@ namespace Netherlands3D.Dashboarding.UI
             });
             confirmation.RegisterValueChangedCallback(_ => UpdateValidation());
             save.clicked += RequestSubmit;
-            save.clicked += RequestSubmit;
             cancel.clicked += Hide;
             Mode = DialogMode.Save;
 
