@@ -1,5 +1,7 @@
 using System;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Twin.Tools;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
 using UnityEngine.Events;
@@ -38,6 +40,7 @@ namespace Netherlands3D.Dashboarding.UI
         private bool hasValidationError;
         private bool isSaving;
         private DialogMode mode;
+        private Tool saveTool;
         
         [UxmlAttribute("dialog-mode")]
         public DialogMode Mode
@@ -96,11 +99,14 @@ namespace Netherlands3D.Dashboarding.UI
                     UpdateValidation();
             });
             confirmation.RegisterValueChangedCallback(_ => UpdateValidation());
-            save.clicked += RequestSubmit;
-            cancel.clicked += Hide;
+            save.clicked += RequestSubmitReadOnly;
+            save.clicked += RequestSubmitRegular;
             Mode = DialogMode.Save;
 
             SaveRequested = new();
+            saveTool = ServiceLocator.GetService<ToolService>().GetTool(ToolType.SaveProject);
+            saveTool.onClose.AddListener(Hide);
+            cancel.clicked += saveTool.Close;
         }
 
         public void ShowOverwriteConfirmation(bool show)
@@ -114,16 +120,7 @@ namespace Netherlands3D.Dashboarding.UI
             error.AddToClassList(UtilityClassConstants.HIDDEN);
             save.LabelText = show ? "Vervangen" : "Opslaan";
         }
-
-        public void SetSaving(bool saving)
-        {
-            isSaving = saving;
-            save.SetEnabled(!saving);
-            cancel.SetEnabled(!saving);
-            protectProject.SetEnabled(!saving);
-            passwordFields.SetEnabled(!saving);
-        }
-
+        
         public void ClearPassword()
         {
             password.SetValueWithoutNotify(string.Empty);
@@ -163,11 +160,11 @@ namespace Netherlands3D.Dashboarding.UI
                 hasValidationError = !ValidatePassword();
         }
 
-        private void RequestSubmit()
+        private void RequestSubmitReadOnly()
         {
-            if (isSaving)
+            if(!protectProject.value)
                 return;
-
+            
             hasValidationError = !ValidatePassword();
             if (hasValidationError)
                 return;
@@ -175,7 +172,25 @@ namespace Netherlands3D.Dashboarding.UI
             if (mode == DialogMode.Open)
                 OpenRequested?.Invoke(password.value);
             else
-                SaveRequested?.Invoke(protectProject.value ? password.value : null);
+            {
+                var oldReadOnly = ProjectData.Current.ReadOnly;
+                
+                ProjectData.Current.ReadOnly = true;
+                SaveRequested?.Invoke(password.value);
+                ProjectData.Current.ReadOnly = oldReadOnly;
+            }
+        }
+        
+        private void RequestSubmitRegular()
+        {
+            hasValidationError = !ValidatePassword();
+            if (hasValidationError)
+                return;
+
+            if (mode == DialogMode.Open)
+                OpenRequested?.Invoke(password.value);
+            else
+                SaveRequested?.Invoke(null);
         }
 
         public void Show()
