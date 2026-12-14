@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
 using Netherlands3D.Dashboarding.DataSets;
@@ -9,10 +10,24 @@ using UnityEngine.Events;
 namespace Netherlands3D.Dashboarding.Layers.Properties
 {
     [DataContract(Namespace = "https://netherlands3d.eu/schemas/projects/layers/properties", Name = "DashboardCsv")]
-    public sealed class DashboardCsvPropertyData : LayerURLPropertyData
+    public sealed class DashboardCsvPropertyData : LayerURLPropertyData, ILayerPropertyDataWithAssets
     {
+        [DataMember] private Uri logoFile;
+
+        [JsonIgnore] public readonly UnityEvent<Uri> OnLogoFileChanged = new();
         [JsonIgnore] public DashboardData Data { get; private set; }
         [JsonIgnore] internal UnityEvent DataChanged { get; } = new();
+
+        [JsonIgnore]
+        public Uri LogoFile
+        {
+            get => logoFile;
+            set
+            {
+                logoFile = value;
+                OnLogoFileChanged.Invoke(value);
+            }
+        }
 
         public DashboardCsvPropertyData()
         {
@@ -24,6 +39,15 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
         }
 
         internal void ClearLoadedData() => SetData(null);
+
+        IEnumerable<LayerAsset> ILayerPropertyDataWithAssets.GetAssets()
+        {
+            foreach (var asset in base.GetAssets())
+                yield return asset;
+
+            if (logoFile != null)
+                yield return new LayerAsset(this, logoFile);
+        }
 
         internal void SetData(DashboardData data)
         {
