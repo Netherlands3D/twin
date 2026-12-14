@@ -2,13 +2,8 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Netherlands3D.Dashboarding.DataSets;
-using Netherlands3D.Dashboarding.Layers.Properties;
 using Netherlands3D.Dashboarding.UI;
-using Netherlands3D.Twin;
-using Netherlands3D.Twin.Layers;
-using Netherlands3D.Twin.Projects;
 using UnityEngine.UIElements;
-using LayerService = Netherlands3D.Twin.Services.Layers;
 
 namespace Netherlands3D.Dashboarding
 {
@@ -19,9 +14,6 @@ namespace Netherlands3D.Dashboarding
 
         private readonly DashboardBlockOverview blockOverview;
         private readonly DashboardPhaseComparisonPanel phaseComparison;
-        private ProjectData project;
-        private LayerService layers;
-        private DashboardCsvPropertyData source;
         private DashboardData displayedData;
 
         internal DashboardTableBinding(DashboardHUD hud)
@@ -30,66 +22,7 @@ namespace Netherlands3D.Dashboarding
             phaseComparison = hud.Q<DashboardPhaseComparisonPanel>();
         }
 
-        internal void Enable()
-        {
-            if (layers != null)
-                return;
-
-            layers = App.Layers;
-            project = ProjectData.Current;
-            layers.LayerAdded.AddListener(OnLayerAdded);
-            layers.LayerRemoved.AddListener(OnLayerRemoved);
-            project.OnDataChanged.AddListener(RefreshData);
-            RefreshData(project);
-        }
-
-        internal void Disable()
-        {
-            if (layers == null)
-                return;
-
-            layers.LayerAdded.RemoveListener(OnLayerAdded);
-            layers.LayerRemoved.RemoveListener(OnLayerRemoved);
-            project.OnDataChanged.RemoveListener(RefreshData);
-            project = null;
-            layers = null;
-            SetSource(null);
-        }
-
-        private void OnLayerAdded(LayerData layer)
-        {
-            if (layer.HasProperty<DashboardCsvPropertyData>())
-                RefreshData(ProjectData.Current);
-        }
-
-        private void OnLayerRemoved(LayerData layer, bool isRemovalRoot) => OnLayerAdded(layer);
-
-        private void RefreshData(ProjectData project)
-        {
-            var property = project?.RootLayer?.GetFlatHierarchy()
-                .Where(layer => !layer.IsDisposed)
-                .Select(layer => layer.GetProperty<DashboardCsvPropertyData>())
-                .FirstOrDefault(candidate => candidate != null);
-            SetSource(property);
-        }
-
-        private void SetSource(DashboardCsvPropertyData property)
-        {
-            if (!ReferenceEquals(source, property))
-            {
-                if (source != null)
-                    source.DataChanged.RemoveListener(OnDataChanged);
-                source = property;
-                if (source != null)
-                    source.DataChanged.AddListener(OnDataChanged);
-            }
-
-            ShowData(source?.Data);
-        }
-
-        private void OnDataChanged() => ShowData(source?.Data);
-
-        private void ShowData(DashboardData data)
+        internal void ShowData(DashboardData data)
         {
             if (ReferenceEquals(displayedData, data))
                 return;
