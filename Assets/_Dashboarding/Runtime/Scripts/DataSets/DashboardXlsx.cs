@@ -56,10 +56,9 @@ namespace Netherlands3D.Dashboarding.DataSets
                 }
             }
 
-            var dateSystem = (string)workbook.Element(ns + "workbookPr")?.Attribute("date1904");
             using var worksheetStream = OpenPart(archive, worksheetPath);
             using var worksheet = CreateXmlReader(worksheetStream);
-            var read = ReadWorksheetAsync(worksheet, sharedStrings, dateSystem is "1" or "true", onComplete, maxParsesPerFrame);
+            var read = ReadWorksheetAsync(worksheet, sharedStrings, onComplete, maxParsesPerFrame);
             try
             {
                 while (read.MoveNext())
@@ -80,7 +79,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             }
         }
 
-        private static IEnumerator ReadWorksheetAsync(XmlReader worksheet, IReadOnlyList<string> sharedStrings, bool uses1904Dates, Action<DashboardData> onComplete, int maxParsesPerFrame)
+        private static IEnumerator ReadWorksheetAsync(XmlReader worksheet, IReadOnlyList<string> sharedStrings, Action<DashboardData> onComplete, int maxParsesPerFrame)
         {
             worksheet.MoveToContent();
             if (!worksheet.ReadToDescendant("sheetData", worksheet.NamespaceURI))
@@ -98,11 +97,10 @@ namespace Netherlands3D.Dashboarding.DataSets
                 }
 
                 rowNumber = GetRowNumber(rows.Current, rowNumber);
-                var headers = ReadCells(rows.Current, sharedStrings, -1, uses1904Dates);
+                var headers = ReadCells(rows.Current, sharedStrings);
                 if (headers.Length == 0)
                     continue;
-                var dateColumn = Array.IndexOf(headers, "Datum indiening");
-                var read = DashboardCsv.ReadRowsAsync(headers, ReadRows(rows, rowNumber, headers.Length, dateColumn, sharedStrings, uses1904Dates), onComplete, maxParsesPerFrame);
+                var read = DashboardCsv.ReadRowsAsync(headers, ReadRows(rows, rowNumber, headers.Length, sharedStrings), onComplete, maxParsesPerFrame);
                 try
                 {
                     while (read.MoveNext())
@@ -118,12 +116,12 @@ namespace Netherlands3D.Dashboarding.DataSets
             throw new DashboardImportFormatException("De rij met kolomnamen ontbreekt op het werkblad 'Dashboard'.");
         }
 
-        private static IEnumerable<(int LineNumber, string[] Values)> ReadRows(IEnumerator<XElement> rows, int rowNumber, int width, int dateColumn, IReadOnlyList<string> sharedStrings, bool uses1904Dates)
+        private static IEnumerable<(int LineNumber, string[] Values)> ReadRows(IEnumerator<XElement> rows, int rowNumber, int width, IReadOnlyList<string> sharedStrings)
         {
             while (rows.MoveNext())
             {
                 rowNumber = GetRowNumber(rows.Current, rowNumber);
-                var values = ReadCells(rows.Current, sharedStrings, dateColumn, uses1904Dates);
+                var values = ReadCells(rows.Current, sharedStrings);
 
                 // Excel omits empty cells and may omit trailing columns entirely.
                 if (values.Length > 0 && values.Length < width)
@@ -132,7 +130,7 @@ namespace Netherlands3D.Dashboarding.DataSets
             }
         }
 
-        private static string[] ReadCells(XElement row, IReadOnlyList<string> sharedStrings, int dateColumn, bool uses1904Dates)
+        private static string[] ReadCells(XElement row, IReadOnlyList<string> sharedStrings)
         {
             var ns = row.Name.Namespace;
             var values = new List<string>();
@@ -150,8 +148,6 @@ namespace Netherlands3D.Dashboarding.DataSets
                     value = DecodeString(value);
                 else if (type == "b")
                     value = value == "1" ? "TRUE" : "FALSE";
-                else if (column == dateColumn && value != null)
-                    value = NormalizeDate(value, type, uses1904Dates);
 
                 if (string.IsNullOrEmpty(value))
                     continue;
@@ -162,27 +158,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             }
 
             return values.ToArray();
-        }
-
-        private static string NormalizeDate(string value, string type, bool uses1904Dates)
-        {
-            if (type == "d" && DateTime.TryParseExact(value, new[] { "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK" },
-                CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
-                return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-            if ((type == null || type == "n") &&
-                double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) &&
-                serial >= 0 && serial < (uses1904Dates ? 2957004 : 2958466))
-            {
-                // Excel's 1900 calendar includes a fictitious 29 February.
-                if (!uses1904Dates && Math.Floor(serial) == 60)
-                    return value;
-
-                var epoch = uses1904Dates ? new DateTime(1904, 1, 1) : new DateTime(1899, 12, serial < 60 ? 31 : 30);
-                return epoch.AddDays(Math.Floor(serial)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            }
-
-            return value;
         }
 
         private static int GetRowNumber(XElement row, int previous)
