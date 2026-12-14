@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Netherlands3D.Services;
 using Netherlands3D.Dashboarding.DataSets;
+using Netherlands3D.Dashboarding.Layers.Properties;
+using Netherlands3D.Dashboarding.UI;
+using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.UI.Components;
-using Netherlands3D.Dashboarding.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -22,6 +23,7 @@ namespace Netherlands3D.Dashboarding
         private const string DashboardOpenClass = "app--dashboard-open";
 
         private InputService input;
+        private FileOpenService fileOpenService;
         private InputAction toggleDashboardAction;
         private AppRootBehaviour appRoot;
         private VisualElement appContainer;
@@ -31,6 +33,10 @@ namespace Netherlands3D.Dashboarding
         private bool isOpen;
 
         private DashboardHUD dashboardHud;
+        private DashboardHeader dashboardHeader;
+        private DashboardDataBinding dataBinding;
+        private DashboardCsvPropertyData logoSource;
+        private Texture2D logoTexture;
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
@@ -46,20 +52,17 @@ namespace Netherlands3D.Dashboarding
         {
             DashboardingConfigurator.Initialize(dashboardingFunctionality);
 
-            dashboardHud = new DashboardHUD();
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
-            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
         {
             appContainer = appRoot.Root;
             toolbarNavigation = appRoot.Root.Q<ToolbarNavigation>();
-            closeButton = dashboardHud.Q<Button>("CloseDashboard");
-            paletteSource = dashboardHud.Q("HousingBlockChart");
             input = ServiceLocator.GetService<InputService>();
+            fileOpenService = App.FileOpen;
             initialized = true;
             dashboardingProjectDataHandler.Enable();
             Subscribe();
@@ -67,7 +70,6 @@ namespace Netherlands3D.Dashboarding
 
         private void OnEnable()
         {
-            appRoot.RegisterHUD(dashboardHud);
             csvLayerLoader.Enable();
 
             if (initialized)
@@ -84,9 +86,11 @@ namespace Netherlands3D.Dashboarding
             toggleDashboardAction = input.ToggleDashboardAction;
             toggleDashboardAction.performed += OnToggleDashboard;
             toolbarNavigation.OnDashboardClicked.AddListener(OpenDashboard);
-            closeButton.clicked += CloseDashboard;
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
-            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            dashboardingFunctionality.OnEnableFunctionality.AddListener(EnableWorkbookExtension);
+            dashboardingFunctionality.OnDisableFunctionality.AddListener(DisableWorkbookExtension);
+            if (dashboardingFunctionality.IsEnabled)
+                EnableWorkbookExtension();
         }
 
         private void LateUpdate()
@@ -140,10 +144,56 @@ namespace Netherlands3D.Dashboarding
                 toggleDashboardAction.performed -= OnToggleDashboard;
                 toggleDashboardAction = null;
                 toolbarNavigation.OnDashboardClicked.RemoveListener(OpenDashboard);
-                closeButton.clicked -= CloseDashboard;
                 dashboardingFunctionality.OnDisableFunctionality.RemoveListener(CloseDashboard);
+                dashboardingFunctionality.OnEnableFunctionality.RemoveListener(EnableWorkbookExtension);
+                dashboardingFunctionality.OnDisableFunctionality.RemoveListener(DisableWorkbookExtension);
+                DisableWorkbookExtension();
             }
-            appRoot.UnregisterHUD(dashboardHud);
+            if (dashboardHud != null)
+                appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void EnableWorkbookExtension() => fileOpenService.AddSupportedDragAndDropExtention("xlsx");
+
+        private void DisableWorkbookExtension() => fileOpenService.RemoveSupportedDragAndDropExtention("xlsx");
+
+        private void RefreshProjectTitle()
+        {
+            dashboardHeader.SetProjectTitle(dataBinding.Data?.ProjectTitle);
+            SetLogoSource(dataBinding.Data != null ? dataBinding.Source : null);
+        }
+
+        private void SetLogoSource(DashboardCsvPropertyData source)
+        {
+            if (ReferenceEquals(logoSource, source))
+                return;
+
+            if (logoSource != null)
+                logoSource.OnLogoFileChanged.RemoveListener(RefreshLogo);
+
+            logoSource = source;
+            if (logoSource != null)
+                logoSource.OnLogoFileChanged.AddListener(RefreshLogo);
+
+            RefreshLogo(logoSource?.LogoFile);
+        }
+
+        private void RefreshLogo(Uri logoFile)
+        {
+            dashboardHeader.SetLogo(null);
+            if (logoTexture != null)
+            {
+                Destroy(logoTexture);
+                logoTexture = null;
+            }
+
+            if (logoFile == null)
+                return;
+
+            if (DashboardLogoLoader.TryLoad(logoFile, out logoTexture))
+                dashboardHeader.SetLogo(logoTexture);
+            else
+                Debug.LogWarning("Het dashboardlogo kan niet worden geladen. Kies een geldig PNG- of JPG-bestand.");
         }
 
         private void OnToggleDashboard(InputAction.CallbackContext _)
@@ -152,11 +202,25 @@ namespace Netherlands3D.Dashboarding
             dashboardingFunctionality.IsEnabled = enable;
         }
 
+        private void InitializeDashboard()
+        {
+            dashboardHud = new DashboardHUD();
+            dashboardHeader = dashboardHud.Q<DashboardHeader>();
+            tableBinding = new DashboardTableBinding(dashboardHud);
+            ObjectBinding = new DashboardObjectBinding(App.Layers, dashboardingFunctionality);
+            closeButton = dashboardHud.Q<Button>("CloseDashboard");
+            paletteSource = dashboardHud.Q("HousingBlockChart");
+            appRoot.RegisterHUD(dashboardHud);
+        }
+
         private void OpenDashboard()
         {
             if (!isActiveAndEnabled || !dashboardingFunctionality.IsEnabled || isOpen) return;
 
+            if (dashboardHud == null)
+                InitializeDashboard();
             isOpen = true;
+            closeButton.clicked += CloseDashboard;
             appContainer.AddToClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, true);
             mapStyling = new DashboardMapStyling(ObjectBinding);
@@ -165,6 +229,9 @@ namespace Netherlands3D.Dashboarding
             DashboardColors.Read(paletteSource.customStyle, mapColors);
             ObjectBinding.Enable();
             tableBinding.Enable();
+            dataBinding = new DashboardDataBinding(App.Layers);
+            dataBinding.Changed.AddListener(RefreshProjectTitle);
+            RefreshProjectTitle();
         }
 
         private void CloseDashboard()
@@ -172,6 +239,7 @@ namespace Netherlands3D.Dashboarding
             if (!isOpen) return;
 
             isOpen = false;
+            closeButton.clicked -= CloseDashboard;
             appContainer.RemoveFromClassList(DashboardOpenClass);
             appRoot.SetHudVisible(dashboardHud, false);
             paletteSource.UnregisterCallback<CustomStyleResolvedEvent>(OnMapStylesResolved);
@@ -180,6 +248,10 @@ namespace Netherlands3D.Dashboarding
             mapStyling = null;
             tableBinding.Disable();
             ObjectBinding.Disable();
+            dataBinding.Changed.RemoveListener(RefreshProjectTitle);
+            dataBinding.Dispose();
+            dataBinding = null;
+            SetLogoSource(null);
         }
     }
 }
