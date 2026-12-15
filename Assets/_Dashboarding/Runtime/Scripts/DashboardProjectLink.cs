@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -96,13 +97,34 @@ namespace Netherlands3D.Dashboarding
                    ?? throw new FormatException("Invalid dashboard project name.");
         }
 
-        internal static void ValidateArchive(string filePath)
+        internal static bool ValidateArchive(string filePath)
         {
-            using var stream = File.OpenRead(filePath);
-            if (stream.Length > MaxDownloadSize)
+            if (new FileInfo(filePath).Length > MaxDownloadSize)
                 throw new InvalidDataException("The linked project is larger than 50 MB.");
 
-            using var archive = new ZipFile(stream);
+            using var archive = new ZipFile(filePath);
+            var projectEntry = ValidateEntries(archive);
+            if (projectEntry.IsCrypted)
+                return true;
+
+            ValidateProject(archive, projectEntry);
+            return false;
+        }
+
+        private static void ValidateProject(ZipFile archive, ZipEntry projectEntry)
+        {
+            if (!archive.TestArchive(true))
+                throw new InvalidDataException("The linked dashboard is not a valid NL3D archive.");
+            using var reader = new StreamReader(archive.GetInputStream(projectEntry));
+            if (JObject.Parse(reader.ReadToEnd())["rootLayer"] is not JObject)
+                throw new InvalidDataException("The linked dashboard is missing its project layers.");
+        }
+
+        private static ZipEntry ValidateEntries(ZipFile archive)
+        {
+            var projectEntry = archive.GetEntry(ProjectEntryName);
+            if (projectEntry?.Name != ProjectEntryName || !projectEntry.IsFile)
+                throw new InvalidDataException("The linked dashboard is missing its project definition.");
 
             // Twin extracts each file by name directly into its project asset directory.
             var fileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -116,21 +138,68 @@ namespace Netherlands3D.Dashboarding
                     throw new InvalidDataException("A linked dashboard contains an invalid project entry.");
                 }
 
-                if (entry.IsCrypted)
-                    throw new InvalidDataException("This linked dashboard requires password-protected import.");
+                if (entry.IsCrypted != projectEntry.IsCrypted || (entry.IsCrypted && entry.AESKeySize != 256))
+                    throw new InvalidDataException("A protected dashboard must use AES-256 for every project entry.");
 
                 if (entry.Size < 0 || entry.Size > MaxExtractedSize - totalSize)
                     throw new InvalidDataException("The linked project expands beyond 500 MB.");
                 totalSize += entry.Size;
             }
 
-            var projectEntry = archive.GetEntry(ProjectEntryName);
-            if (projectEntry?.Name != ProjectEntryName || !archive.TestArchive(true))
-                throw new InvalidDataException("The linked dashboard is not a valid NL3D archive.");
+            if (projectEntry.Size > 10_000_000)
+                throw new InvalidDataException("The linked dashboard project definition is larger than 10 MB.");
+            return projectEntry;
+        }
 
-            using var reader = new StreamReader(archive.GetInputStream(projectEntry));
-            if (JObject.Parse(reader.ReadToEnd())["rootLayer"] is not JObject)
-                throw new InvalidDataException("The linked dashboard is missing its project layers.");
+        internal static void UnlockArchive(string filePath, string destination, string password)
+        {
+            using var archive = new ZipFile(filePath);
+            var project = ValidateEntries(archive);
+            if (!project.IsCrypted || string.IsNullOrEmpty(password))
+                throw new InvalidDataException("This linked dashboard requires a password.");
+
+            archive.Password = password;
+            var buffer = ArrayPool<byte>.Shared.Rent(81920);
+            try
+            {
+                // Authenticate the project definition first, before copying any project assets.
+                using var output = new ZipOutputStream(File.Open(destination, FileMode.CreateNew));
+                output.SetLevel(1);
+                CopyUnlockedEntry(archive, project, output, buffer);
+                foreach (ZipEntry entry in archive)
+                {
+                    if (entry.Name != ProjectEntryName)
+                        CopyUnlockedEntry(archive, entry, output, buffer);
+                }
+                output.Finish();
+            }
+            finally
+            {
+                archive.Password = null;
+                ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+            }
+
+            using var unlocked = new ZipFile(destination);
+            ValidateProject(unlocked, unlocked.GetEntry(ProjectEntryName));
+        }
+
+        private static void CopyUnlockedEntry(ZipFile archive, ZipEntry entry, ZipOutputStream output, byte[] buffer)
+        {
+            using var input = archive.GetInputStream(entry);
+            output.PutNextEntry(new ZipEntry(entry.Name) { Size = entry.Size });
+            var remaining = entry.Size;
+            while (remaining > 0)
+            {
+                var count = input.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                if (count == 0)
+                    throw new InvalidDataException("A linked dashboard entry ended unexpectedly.");
+                output.Write(buffer, 0, count);
+                remaining -= count;
+            }
+
+            if (input.ReadByte() != -1)
+                throw new InvalidDataException("A linked dashboard entry exceeded its declared size.");
+            output.CloseEntry();
         }
     }
 }
