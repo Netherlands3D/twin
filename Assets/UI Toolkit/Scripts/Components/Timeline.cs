@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Netherlands3D.ProjectTime;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Utility;
 using Netherlands3D.UI_Toolkit;
@@ -21,6 +23,9 @@ namespace Netherlands3D.UI.Components
 
         private double thumbScrollMinPosition = .1d;
         private double thumbScrollMaxPosition = .9d;
+        
+        private double paddingBoundaryMinPosition = .2d;
+        private double paddingBoundaryMaxPosition = .8d;
         
         private double thumbMinPosition = 0d;
         private double thumbMaxPosition = 1d;
@@ -91,9 +96,6 @@ namespace Netherlands3D.UI.Components
 
         private bool markElementsUpdateRequested = false;
         private bool unitGroupsUpdateRequested = false;
-
-        private DateTime unpaddedStartValue;
-        private DateTime unpaddedEndValue;
         
         private bool isSnapping;
         private TimeSpan snapStartedThumbElementTimeOffset;
@@ -103,6 +105,8 @@ namespace Netherlands3D.UI.Components
         private DateTime snapStartedTargetStartTime;
         private DateTime snapStartedInitialEndTime;
         private DateTime snapStartedTargetEndTime;
+
+        private TimeService timeService;
 
 
         private readonly DateTimeInterval[] unitGroups = new DateTimeInterval[]
@@ -278,24 +282,19 @@ namespace Netherlands3D.UI.Components
             thumbElement.AddManipulator(thumbDragManipulator);
             
             thumbDragUpdateItem = schedule.Execute(Update).Every(0);
+            
+            timeService = ServiceLocator.GetService<TimeService>();
         }
 
-        public void SetUnpaddedRange(DateTime min, DateTime max, DateTime current)
+        public void IncludeTimeRange(DateTime addedMin, DateTime addedMax)
         {
-            CurrentValue = current;
-            unpaddedStartValue = min;
-            unpaddedEndValue = max;
-            SetRange(min, max);
-        }
-        
-        public void SetRange(DateTime addedMin, DateTime addedMax)
-        {
+            double currentTicks = (endTime - startTime).Ticks;
+            var unpaddedStartValue = startTime.AddTicks((long)(currentTicks * paddingBoundaryMinPosition)); 
+            var unpaddedEndValue = endTime.AddTicks(-(long)(currentTicks * (1d - paddingBoundaryMaxPosition)));
+            
             var currentTime = CurrentValue;
             var newMin = Min(Min(unpaddedStartValue, addedMin), currentTime);
             var newMax = Max(Max(unpaddedEndValue, addedMax), currentTime);
-
-            unpaddedStartValue = newMin;
-            unpaddedEndValue = newMax;
             
             if (thumbScrollMaxPosition == thumbScrollMinPosition)
             {
@@ -306,12 +305,12 @@ namespace Netherlands3D.UI.Components
             
             // We will set min and max at the positions where the timeline starts scrolling.
             double selectedTicks = (newMax - newMin).Ticks;
-            double fullTicks = selectedTicks / (thumbScrollMaxPosition - thumbScrollMinPosition);
+            double fullTicks = selectedTicks / (paddingBoundaryMaxPosition - paddingBoundaryMinPosition);
 
             // Extend the new values by the fraction where the scrolling starts
-            var realStart= newMin.AddTicks(-(long)Math.Round(fullTicks * thumbScrollMinPosition));
-            var realEnd= newMax.AddTicks((long)Math.Round(fullTicks * (1d - thumbScrollMaxPosition)));
-
+            var realStart= newMin.AddTicksClamped(-(long)Math.Round(fullTicks * paddingBoundaryMinPosition));
+            var realEnd= newMax.AddTicksClamped((long)Math.Round(fullTicks * (1d - paddingBoundaryMaxPosition)));
+            
             StartValue = realStart;
             EndValue = realEnd;
         }
@@ -616,7 +615,7 @@ namespace Netherlands3D.UI.Components
         {
             if (Application.isPlaying)
             {
-                ProjectData.Current.OnCurrentDateTimeChanged.AddListener(HandleProjectTimeChanged);
+                timeService.timeOfDayChanged.AddListener(HandleProjectTimeChanged);
             }
             
             StartSnap();
@@ -639,7 +638,7 @@ namespace Netherlands3D.UI.Components
         {
             if (Application.isPlaying)
             {
-                ProjectData.Current.OnCurrentDateTimeChanged.RemoveListener(HandleProjectTimeChanged);
+                timeService.timeOfDayChanged.RemoveListener(HandleProjectTimeChanged);
             }
         }
         
@@ -777,10 +776,11 @@ namespace Netherlands3D.UI.Components
         private void UpdateTimeService()
         {
             if (currentTime == lastCurrentTime) return;
-            var projectData = ProjectData.Current;
-            if (projectData == null) return;
-            projectData.UseCurrentTime = false;
-            projectData.CurrentDateTime = currentTime;
+            
+            if(!Application.isPlaying) return;
+            
+            timeService.UseCurrentTime = false;
+            timeService.Time = currentTime;
             lastCurrentTime = currentTime;
         }
 

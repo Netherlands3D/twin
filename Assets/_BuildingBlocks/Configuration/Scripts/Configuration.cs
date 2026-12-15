@@ -1,10 +1,9 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using KindMen.Uxios;
 using Netherlands3D.Coordinates;
-using Netherlands3D.Services;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Web;
@@ -23,9 +22,8 @@ namespace Netherlands3D.Twin.Configuration
         [SerializeField] private Coordinate origin = new(CoordinateSystem.RDNAP, 155207, 462945, 0);
         [SerializeField] public List<Functionality> Functionalities = new();
         [SerializeField] private string corsProxyUrl = null;
-        [SerializeField] private List<string> supportedFileTypes = new List<string>() { "obj", "csv", "json", "geojson", "glb" };
+        [SerializeField] private List<string> supportedFileTypes = new List<string>() { "obj", "json", "geojson", "glb" };
         
-        private FileOpenService fileOpenService;
 
         public List<string> SupportedFileTypes => supportedFileTypes;
         
@@ -90,7 +88,7 @@ namespace Netherlands3D.Twin.Configuration
 
             foreach (var functionality in Functionalities)
             {
-                if (!functionality.IsExperimental)
+                if (functionality.settingsCategory != FunctionalitySettingsCategory.Experimental)
                     continue;
 
                 if (functionality.Data is FileExtensionFunctionalityData data)
@@ -314,51 +312,37 @@ namespace Netherlands3D.Twin.Configuration
 
         private void LoadFunctionalitiesFromProject(ProjectData changedData)
         {
+            // Hidden functionality availability belongs to the spoke or the test session, not the project.
             foreach (var functionality in Functionalities)
             {
+                if (functionality.statePersistence == FunctionalityStatePersistence.Project)
                 functionality.ResetDataToDefaults();
-                //remove any previous existing listener
-                functionality.OnFunctionalityChanged.RemoveListener(UpdateFunctionalityExtention);
-                functionality.OnFunctionalityChanged.AddListener(UpdateFunctionalityExtention);
-                UpdateFunctionalityExtention(functionality);
             }
             
             foreach (var savedData in changedData.functionalities)
             {
                 var savedId = savedData.Id;
-                var matchingFunctionality = Functionalities.FirstOrDefault(f => f.Data.Id == savedId);
+                var matchingFunctionality = Functionalities.FirstOrDefault(f => f.statePersistence == FunctionalityStatePersistence.Project && f.Data.Id == savedId);
                 if (matchingFunctionality != null)
                 {
                     matchingFunctionality.Data = savedData;
                     matchingFunctionality.IsEnabled = savedData.IsEnabled;
-                    UpdateFunctionalityExtention(matchingFunctionality);
                 }
             }
             AddFunctionalityDataToProject(); //re add missing functionalities to project, in case the project did not have a specific functionalityData
         }
 
-        
-        private void UpdateFunctionalityExtention(Functionality functionality)
-        {
-            if (fileOpenService == null)
-                fileOpenService = ServiceLocator.GetService<FileOpenService>();
-
-            if (functionality.Data is not FileExtensionFunctionalityData data)
-                return;
-
-            if (string.IsNullOrEmpty(data.FileExtention))
-                return;
-
-            if (functionality.IsEnabled)
-                fileOpenService.AddSupportedDragAndDropExtention(data.FileExtention);
-            else
-                fileOpenService.RemoveSupportedDragAndDropExtention(data.FileExtention);
-        }
-        
         public void AddFunctionalityDataToProject()
         {
             foreach (var functionality in Functionalities)
             {
+                if (functionality.statePersistence == FunctionalityStatePersistence.RuntimeOnly)
+                {
+                    // Older project files may still contain data for this functionality.
+                    ProjectData.Current.functionalities.RemoveAll(data => data.Id == functionality.Id);
+                    continue;
+                }
+
                 ProjectData.Current.AddFunctionality(functionality.Data);
             }
         }

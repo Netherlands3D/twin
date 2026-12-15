@@ -39,14 +39,16 @@ namespace Netherlands3D.Twin.Layers
                 bool include = true;
                 if(filter != null)
                     include = filter(layer);
-                
+
                 var includeBranch = true;
                 if(!keepEmptyBranches)
                     includeBranch = children.Count > 0;
-                
+
                 if (include || includeBranch)
-                    result.Add(new TreeViewItemData<LayerData>(layer.RootId, layer, children.Count > 0 ? children : null
-                    ));
+                    result.Add(new TreeViewItemData<LayerData>(layer.RootId, layer, children.Count > 0 ? children : null));
+
+                if (children.Count == 0)
+                    ListPool<TreeViewItemData<LayerData>>.Release(children);
             }
 
             return result;

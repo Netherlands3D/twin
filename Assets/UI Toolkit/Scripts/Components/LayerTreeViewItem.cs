@@ -255,6 +255,8 @@ namespace Netherlands3D.UI.Components
             
             layerData.LayerSelected.AddListener(SelectUI);
             layerData.LayerDeselected.AddListener(DeselectUI);
+            
+            layerData.IsAvailableChanged.AddListener(OnAvailableChanged);
         }
 
         public void RemoveLayerDataListeners(LayerData layerData)
@@ -270,6 +272,7 @@ namespace Netherlands3D.UI.Components
             layerData.PropertyRemoved.RemoveListener(OnPropertiesChanged);
             layerData.LayerSelected.RemoveListener(SelectUI); 
             layerData.LayerDeselected.RemoveListener(DeselectUI);
+            layerData.IsAvailableChanged.RemoveListener(OnAvailableChanged);
         }
 
         private void DeselectUI(LayerData layerData)
@@ -287,11 +290,20 @@ namespace Netherlands3D.UI.Components
             SetAppearance(LayerData);
         }
 
+        private void OnAvailableChanged(bool _)
+        {
+            RequestTreeRefresh.Invoke();
+        }
+        
+        
         private void SetAppearance(LayerData layerData)
         {
             var validCredentials = layerData.HasValidCredentials;
-            isActiveToggle.SetEnabled(validCredentials); // make the visibility toggle un-interactable
+            isActiveToggle.SetEnabled(validCredentials);
             ItemRoot.EnableInClassList("credentials-needed", !validCredentials);
+            ItemRoot.EnableInClassList("layer-tree-view-item--unavailable", !layerData.IsAvailable);
+            propertyToggle.SetEnabled(layerData.IsAvailable);
+            tooltip = layerData.IsAvailable ? null : "Deze laag is niet beschikbaar.";
 
             UpdateNameLabels(layerData.Name);
             UpdateEnabledToggle(layerData.ActiveInHierarchy);

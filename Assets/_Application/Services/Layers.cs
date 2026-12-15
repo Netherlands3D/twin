@@ -38,9 +38,16 @@ namespace Netherlands3D.Twin.Services
 
         private async void Awake()
         {
+            InitializeSpawner();
+            await assetLibrary.InitializeCatalogs();
+        }
+
+        private void InitializeSpawner()
+        {
+            if (spawner != null) return;
+
             assetLibrary.InitializePrefabs();
             spawner = new VisualizationSpawner(assetLibrary);
-            await assetLibrary.InitializeCatalogs();
         }
 
         /// <summary>
@@ -72,7 +79,7 @@ namespace Netherlands3D.Twin.Services
             ProjectData.Current.RootLayer.AddChild(layerData, 0);
             
             var layer = new Layer(layerData);
-            Visualize(layer, spawner, callback);
+            Visualize(layer, callback);
 
             LayerAdded.Invoke(layerData);
             return layer;
@@ -131,7 +138,7 @@ namespace Netherlands3D.Twin.Services
         {
             layerData.PrefabIdentifier = prefabIdentifier;
             var layer = new Layer(layerData);
-            Visualize(layer, spawner, callback);
+            Visualize(layer, callback);
             return layer;
         }
 
@@ -166,17 +173,18 @@ namespace Netherlands3D.Twin.Services
         public Layer VisualizeData(LayerData layerData, UnityAction<LayerGameObject> callback = null)
         {
             Layer layer = new Layer(layerData);
-            Visualize(layer, spawner, callback);
+            Visualize(layer, callback);
             return layer;
         }
         
-        private async void Visualize(Layer layer, ILayerSpawner spawner, UnityAction<LayerGameObject> callback = null) //todo: change callbacks for promises?
+        private async void Visualize(Layer layer, UnityAction<LayerGameObject> callback = null) //todo: change callbacks for promises?
         {
             try
             {
                 Task<LayerGameObject> visualizationTask = layer.LayerGameObjectTask;
                 if (layer.LayerGameObjectTask == null)
                 {
+                    if (spawner == null) spawner = new VisualizationSpawner(assetLibrary);
                     visualizationTask = spawner.Spawn(layer.LayerData);
                     layer.SetVisualizationTask(visualizationTask);
                 }

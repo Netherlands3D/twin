@@ -1,4 +1,5 @@
 using System;
+using Netherlands3D.ProjectTime;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.Properties;
@@ -13,6 +14,8 @@ namespace Netherlands3D.Timeline
         protected LayerGameObject visualization;
         protected TimelineStatusStylingLayerPropertyData timelineStatusStylingLayerPropertyData;
         protected TimelineLegendBehaviour timelineLegendBehaviour;
+        
+        protected TimeService timeService;
 
         protected virtual void Awake()
         {
@@ -22,12 +25,14 @@ namespace Netherlands3D.Timeline
         
         protected virtual void OnEnable()
         {
-            ProjectData.Current.OnCurrentDateTimeChanged.AddListener(OnTimeChanged);
+            timeService = ServiceLocator.GetService<TimeService>();
+            timeService.timeOfDayChanged.AddListener(OnTimeChanged);
         }
         
         protected virtual void OnDisable()
         {
-            ProjectData.Current.OnCurrentDateTimeChanged.RemoveListener(OnTimeChanged);
+            
+            timeService.timeOfDayChanged.RemoveListener(OnTimeChanged);
         
             visualization.LayerData.LayerSelected.RemoveListener(EnableLegend);
             visualization.LayerData.LayerDeselected.RemoveListener(DisableLegend);

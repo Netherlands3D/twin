@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using Netherlands3D.CityJson.Structure;
+using Netherlands3D.ProjectTime;
+using Netherlands3D.Services;
 using Netherlands3D.Timeline;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
@@ -20,8 +22,7 @@ namespace Netherlands3D
         private void OnEnable()
         {
             timelineElement = App.UIRoot.Root.Q<UI.Components.Timeline>();
-            var currentTime = ProjectData.Current.CurrentDateTime;
-            timelineElement.SetUnpaddedRange(currentTime, currentTime, currentTime);
+            var currentTime = ServiceLocator.GetService<TimeService>().Time;
 
             OnProjectDataChanged(ProjectData.Current);
 
@@ -115,7 +116,7 @@ namespace Netherlands3D
         {
             var addedMin = timestampCollection.LowestTimestamp;
             var addedMax = timestampCollection.HighestTimestamp;
-            timelineElement.SetRange(addedMin.timestamp, addedMax.timestamp);
+            timelineElement.IncludeTimeRange(addedMin.timestamp, addedMax.timestamp);
         }
 
         private void UpdateTimelineElementVisibility()

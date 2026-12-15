@@ -10,3 +10,8 @@
     top: 50%;
     left: 50%;
 }
+
+.app.app--dashboard-open { /* we should move all hud specific styling to the hud stylesheets.*/
+    margin: 0;
+    padding: 0;
+}
