@@ -2,7 +2,6 @@
     <ui:VisualElement class="dashboard-project-save-dialog text-base">
         <nl3d:Header icon="Save" text="Project opslaan" />
         <ui:VisualElement name="Divider" class="panel-divider" />
-        <nl3d:TextCallOut name="OpenMessage" text="Dit project is beveiligd. Vul het wachtwoord in om het te openen." class="dashboard-project-save-dialog__open-message hidden" />
         <nl3d:CheckboxToggle name="ProtectProject" LabelText="Beveiligen met een wachtwoord" value="false" class="dashboard-project-save-dialog__option" />
         <ui:VisualElement name="PasswordFields" class="dashboard-project-save-dialog__password-fields hidden">
             <ui:VisualElement class="dashboard-project-save-dialog__password-row">
