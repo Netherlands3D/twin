@@ -1,15 +1,14 @@
-using System;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Services;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 
 namespace Netherlands3D.Twin.Projects
 {
     [RequireComponent(typeof(ProjectDataHandler))]
     public class OpenProjectToolBehaviour : MonoBehaviour
     {
+        private FileOpenService fileOpenService;
         private InputService input;
         private ToolService tools;
         private ProjectDataHandler projectDataHandler;
@@ -22,19 +21,22 @@ namespace Netherlands3D.Twin.Projects
             {
                 if(dialog != null)
                 {
-                    dialog.LoadRequested.RemoveListener(LoadProjectWithPassword);
+                    dialog.PasswordSet.RemoveListener(projectDataHandler.SetPassword);
+                    projectDataHandler.PasswordAccepted.RemoveListener(dialog.OnPasswordAccepted);
                     App.UIRoot.Root.Remove(dialog.UIElement);
                 }
                 
                 dialog = value;
                 App.UIRoot.Root.Add(dialog.UIElement);
-                dialog.LoadRequested.AddListener(LoadProjectWithPassword);
+                dialog.PasswordSet.AddListener(projectDataHandler.SetPassword);
+                projectDataHandler.PasswordAccepted.AddListener(dialog.OnPasswordAccepted);
                 dialog.Hide();
             }
         }
 
         private void Awake()
         {
+            fileOpenService = ServiceLocator.GetService<FileOpenService>();
             projectDataHandler = GetComponent<ProjectDataHandler>();
             input = ServiceLocator.GetService<InputService>();
             tools = ServiceLocator.GetService<ToolService>();
@@ -42,8 +44,42 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnEnable()
         {
-            tools.GetTool(ToolType.OpenProject).onOpen.AddListener(HandleLoadAction);
+            fileOpenService.onFilesSelected.AddListener(OnFilesSelected);
+            projectDataHandler.PasswordRequested.AddListener(OnPasswordRequested);
+            projectDataHandler.OnLoadCompleted.AddListener(CloseTool);
+            projectDataHandler.OnLoadFailed.AddListener(CloseTool);
+            tools.GetTool(ToolType.OpenProject).onOpen.AddListener(LoadProject);
             input.OpenProjectAction.performed += OnLoadActionPerformed;
+        }
+
+        private void OnFilesSelected(string files)
+        {
+            if(string.IsNullOrEmpty(files)) //todo: this should maybe have a separate event
+                CloseTool();
+        }
+
+        private void CloseTool(ProjectData _)
+        {
+            CloseTool();
+        }
+
+        private void CloseTool()
+        {
+            projectDataHandler.CancelPasswordRequest();
+            tools.GetTool(ToolType.OpenProject).Close();
+        }
+
+        private void OnPasswordRequested()
+        {
+            if (Dialog != null)
+            {
+                Dialog.Show();
+            }
+            else
+            {
+                ServiceLocator.GetService<SnackbarService>().DisplayError("Beveiligde projecten worden niet ondersteund");
+                projectDataHandler.CancelPasswordRequest();
+            }
         }
 
         private void OnLoadActionPerformed(InputAction.CallbackContext obj)
@@ -53,28 +89,14 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnDisable()
         {
-            tools.GetTool(ToolType.OpenProject).onOpen.RemoveListener(HandleLoadAction);
+            projectDataHandler.PasswordRequested.RemoveListener(OnPasswordRequested);
+            tools.GetTool(ToolType.OpenProject).onOpen.RemoveListener(LoadProject);
             input.OpenProjectAction.performed -= OnLoadActionPerformed;
         }
-
-        private void HandleLoadAction()
-        {
-            if (Dialog != null)
-                Dialog.Show();
-            else
-                LoadProject();
-        }
-
+        
         private void LoadProject()
         {
-            FileOpenService fileOpenService = ServiceLocator.GetService<FileOpenService>();
             fileOpenService.OpenFile("nl3d");
-            tools.GetTool(ToolType.OpenProject).Close();
-        }
-
-        private void LoadProjectWithPassword(string password)
-        {
-            Debug.LogError("pw not implemented");
         }
     }
 }

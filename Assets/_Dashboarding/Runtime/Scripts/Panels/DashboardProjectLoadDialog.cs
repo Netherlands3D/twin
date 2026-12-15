@@ -15,7 +15,7 @@ namespace Netherlands3D.Dashboarding.UI
     public partial class DashboardProjectLoadDialog : VisualElement, ILoadDialog
     {
         public VisualElement UIElement => this;
-        public UnityEvent<string> LoadRequested { get; } = new();
+        public UnityEvent<string> PasswordSet { get; } = new();
 
         private readonly TextField password;
         private readonly Label error;
@@ -62,7 +62,7 @@ namespace Netherlands3D.Dashboarding.UI
             }
 
             error.AddToClassList(UtilityClassConstants.HIDDEN);
-            LoadRequested?.Invoke(password.value);
+            PasswordSet?.Invoke(password.value);
         }
 
         public void Show()
@@ -74,6 +74,11 @@ namespace Netherlands3D.Dashboarding.UI
         public void Hide()
         {
             EnableInClassList(UtilityClassConstants.HIDDEN, true);
+        }
+
+        public void OnPasswordAccepted(bool accepted)
+        {
+            error.EnableInClassList(UtilityClassConstants.HIDDEN, !accepted);
         }
     }
 }

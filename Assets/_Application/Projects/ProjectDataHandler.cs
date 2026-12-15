@@ -1,20 +1,17 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using ICSharpCode.SharpZipLib.Core;
 using ICSharpCode.SharpZipLib.Zip;
 using JetBrains.Annotations;
 using Netherlands3D.Credentials;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers.Properties;
-using Netherlands3D.Twin.Services;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using SFB;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -119,40 +116,36 @@ namespace Netherlands3D.Twin.Projects
 #else
             var filePath = Path.Combine(Application.persistentDataPath, Application.streamingAssetsPath, defaultProjectFileName);
             Debug.Log("loading default project file: " + filePath);
-            LoadFromFile(filePath);
+            LoadFromFile(filePath, null);
 #endif
         }
 
-        public ProjectData LoadFromFile(string filePath)
+        public ProjectData LoadFromFile(string filePath, string password)
         {
             OnLoadStarted.Invoke();
 
             if (filePath.ToLower().EndsWith(".nl3d"))
             {
                 Debug.Log("loading nl3d file: " + filePath);
-                App.Layers.Remove(ProjectData.Current.RootLayer);
-                ProjectData.Current.ClearFunctionalityData();
-                ProjectData.Current.ReadOnly = false; //reset to false since older project data did not have this field in the data
-
-                Resources.UnloadUnusedAssets();
-
-                // Open the zip file
+                // // Open the zip file
                 using FileStream fs = File.OpenRead(filePath);
 
                 //Extract specific project.json from zip using CsharpLib
                 using ZipFile zf = new(fs);
-
+                zf.Password = password;
+                
                 foreach (ZipEntry zipEntry in zf)
                 {
                     // TODO: this does not yet support directories
                     if (!zipEntry.IsFile) continue;
-
+                    
                     using Stream zipStream = zf.GetInputStream(zipEntry);
                     if (zipEntry.Name == ProjectJsonFileNameInZip)
                     {
                         using StreamReader sr = new(zipStream);
                         string json = sr.ReadToEnd();
 
+                        ClearCurrentProject();
                         LoadJSON(json);
                         continue;
                     }
@@ -171,6 +164,15 @@ namespace Netherlands3D.Twin.Projects
 
             OnLoadFailed.Invoke();
             return null;
+        }
+
+        private static void ClearCurrentProject()
+        {
+            App.Layers.Remove(ProjectData.Current.RootLayer);
+            ProjectData.Current.ClearFunctionalityData();
+            ProjectData.Current.ReadOnly = false; //reset to false since older project data did not have this field in the data
+
+            Resources.UnloadUnusedAssets();
         }
 
         private void SetReadOnlyTools(bool readOnly)
@@ -340,6 +342,71 @@ namespace Netherlands3D.Twin.Projects
         public void DownloadedProject()
         {
             Debug.Log("Downloading project file succeeded");
+        }
+
+        public bool IsPasswordRequired(string filePath)
+        {
+            using FileStream fs = File.OpenRead(filePath);
+
+            //Extract specific project.json from zip using CsharpLib
+            using ZipFile zf = new(fs);
+            
+            foreach (ZipEntry zipEntry in zf)
+            {
+                if(zipEntry.IsCrypted)
+                    return true;
+            }
+            
+            return false;
+        }
+
+        public UnityEvent PasswordRequested = new();
+        public UnityEvent<bool> PasswordAccepted = new();
+        private string password = null;
+        private bool passwordAccepted = false;
+        private bool cancelPasswordRequest = false;
+        private string fileWithPasswordPath;
+        
+        public async Task<string> RequestPassword(string filePath)
+        {
+            password = null;
+            cancelPasswordRequest = false;
+            fileWithPasswordPath = filePath;
+            PasswordRequested.Invoke(); //Signal the UI to show a dialog
+            await new WaitUntil(() => passwordAccepted || cancelPasswordRequest); //todo: this can now wait infinitely if the password is not set. We need to make a better system for this after the Dashboarding deadline
+            if(cancelPasswordRequest)
+                Debug.Log("cancelled request password");
+            else
+                Debug.Log("Password set: " +  password);
+            return password;
+        }
+
+        public void SetPassword(string password)
+        {
+            this.password = password;
+            passwordAccepted = IsPasswordCorrect(fileWithPasswordPath);
+            PasswordAccepted.Invoke(passwordAccepted);
+        }
+
+        private bool IsPasswordCorrect(string filePath)
+        {
+            using FileStream fs = File.OpenRead(filePath);
+
+            //Extract specific project.json from zip using CsharpLib
+            using ZipFile zf = new(fs);
+            
+            foreach (ZipEntry zipEntry in zf)
+            {
+                if(zipEntry.IsCrypted)
+                    return true;
+            }
+            
+            return false;
+        }
+
+        public void CancelPasswordRequest()
+        {
+            cancelPasswordRequest = true;
         }
     }
 }
