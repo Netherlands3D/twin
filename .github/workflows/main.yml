@@ -1,4 +1,4 @@
-∩╗┐name: Actions
+name: Actions
 on: [push]
 
 env:
@@ -12,7 +12,7 @@ env:
 jobs:
   ## See: https://game.ci/docs/github/test-runner
   test:
-    name: '≡ƒÉ₧∩╕Å Automated tests (${{ matrix.testMode }})'
+    name: '🐞️ Automated tests (${{ matrix.testMode }})'
     permissions: { contents: read, checks: write }
 
     strategy:
@@ -58,11 +58,11 @@ jobs:
           path: ${{ steps.tests.outputs.coveragePath }}
 
   build:
-    name: '≡ƒù║∩╕Å Build Netherlands3D Viewer'
+    name: '🗺️ Build Netherlands3D Viewer'
     needs: [ 'test' ]
     permissions: { contents: read }
 
-    # only run this when a commit was pushed to the main branch
+    # Build production WebGL for main and the Dashboarding preview.
     if: github.ref_name == 'main' || github.ref_name == 'feature/dashboarding-preview'
 
     outputs:
@@ -117,7 +117,7 @@ jobs:
 
   build-development:
     if: github.ref_name != 'feature/dashboarding-preview'
-    name: '≡ƒÉ₧ Build Development Netherlands3D Viewer'
+    name: '🐞 Build Development Netherlands3D Viewer'
     needs: [ 'test' ]
     permissions: { contents: read }
 
@@ -169,7 +169,7 @@ jobs:
         with: { name: '${{ env.DEVELOPMENT_BUILD_ARTEFACT_NAME }}', path: '${{ env.BUILD_OUTPUT_FOLDER }}' }
       
   build-docker-image:
-    name: '≡ƒÉ│ Build and Publish Docker Image'
+    name: '🐳 Build and Publish Docker Image'
 
     # only run this when a commit was pushed to the main branch
     if: github.ref_name == 'main'
@@ -217,7 +217,7 @@ jobs:
             ghcr.io/netherlands3d/twin:latest
 
   deploy:
-    name: '≡ƒîÉ Deploy the viewer to Github Pages'
+    name: '🌐 Deploy the viewer to Github Pages'
     
     # only run this when a commit was pushed to the main branch
     if: github.ref_name == 'main'
@@ -254,7 +254,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   build-windows:
-    name: '≡ƒù║∩╕Å Build Netherlands3D Windows Viewer'
+    name: '🗺️ Build Netherlands3D Windows Viewer'
     needs: [ 'test' ]
     permissions: { contents: read, statuses: write }
 
@@ -331,7 +331,7 @@ jobs:
 
 
   build-development-windows:
-    name: '≡ƒÉ₧ Build Development Netherlands3D Windows Viewer'
+    name: '🐞 Build Development Netherlands3D Windows Viewer'
     needs: [ 'test' ]
     permissions: { contents: read, statuses: write}
 
