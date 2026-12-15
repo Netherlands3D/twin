@@ -101,40 +101,13 @@ namespace Netherlands3D.Twin.Projects
             fileOpenService.AddSupportedDragAndDropExtention("nl3d");
 
             credentialHandler.OnAuthorizationHandled.AddListener(fileImporter.DetermineAdapter);
-
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).onOpen.AddListener(OpenProject);
-            // tools.GetTool(ToolType.SaveProject).onOpen.AddListener(SaveProject);
-
-            InputService input = ServiceLocator.GetService<InputService>();
-            input.OpenProjectAction.performed += OpenProject;
-            // input.SaveProjectAction.performed += SaveProject;
         }
 
         private void OnDisable()
         {
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
-
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).onOpen.RemoveListener(OpenProject);
-            // tools.GetTool(ToolType.SaveProject).onOpen.RemoveListener(SaveProject);
-
-            InputService input = ServiceLocator.GetService<InputService>();
-            input.OpenProjectAction.performed -= OpenProject;
-            // input.SaveProjectAction.performed -= SaveProject;
         }
 
-        private void OpenProject(InputAction.CallbackContext ctx) => OpenProject();
-        // private void SaveProject(InputAction.CallbackContext ctx) => SaveProject();
-
-        private void OpenProject()
-        {
-            FileOpenService fileOpenService = ServiceLocator.GetService<FileOpenService>();
-            fileOpenService.OpenFile("nl3d");
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).Close();
-        }
-        
         private void LoadDefaultProject()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR

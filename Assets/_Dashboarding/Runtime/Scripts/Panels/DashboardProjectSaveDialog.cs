@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Twin.Tools;
@@ -15,6 +16,7 @@ namespace Netherlands3D.Dashboarding.UI
     [UxmlElement]
     public partial class DashboardProjectSaveDialog : VisualElement, ISaveDialog
     {
+        public VisualElement UIElement => this;
         public UnityEvent<string> SaveRequested { get; } = new();
 
         private readonly CheckboxToggle protectProject;
@@ -46,7 +48,6 @@ namespace Netherlands3D.Dashboarding.UI
             {
                 passwordFields.EnableInClassList(UtilityClassConstants.HIDDEN, !evt.newValue);
                 ClearPassword();
-                hasValidationError = false;
                 error.AddToClassList(UtilityClassConstants.HIDDEN);
             });
             password.RegisterValueChangedCallback(_ => UpdateValidation());
@@ -72,6 +73,7 @@ namespace Netherlands3D.Dashboarding.UI
         {
             password.SetValueWithoutNotify(string.Empty);
             confirmation.SetValueWithoutNotify(string.Empty);
+            hasValidationError = false;
         }
 
         private void ShowError(string message)
@@ -134,6 +136,8 @@ namespace Netherlands3D.Dashboarding.UI
 
         public void Show()
         {
+            ClearPassword();
+            ShowOverwriteConfirmation(false);
             EnableInClassList(UtilityClassConstants.HIDDEN, false);
         }
 

@@ -12,6 +12,7 @@ namespace Netherlands3D.Dashboarding
     {
         private LayerService layerService;
         private ISaveDialog saveDialog = new DashboardProjectSaveDialog(); 
+        private ILoadDialog loadDialog = new DashboardProjectLoadDialog();
         
         public void Enable()
         {
@@ -56,6 +57,7 @@ namespace Netherlands3D.Dashboarding
             UpdateCsvAssets(ProjectData.Current);
             
             ServiceLocator.GetService<SaveProjectToolBehaviour>().Dialog = saveDialog;
+            ServiceLocator.GetService<OpenProjectToolBehaviour>().Dialog = loadDialog;
         }
 
         private void OnDashboardingDisabled()
@@ -65,6 +67,10 @@ namespace Netherlands3D.Dashboarding
 
             if(saveBehaviour.Dialog == saveDialog)
                 saveBehaviour.Dialog = null; //todo: this is a bit hacky to check if this is the current save dialog 
+            
+            var loadBehaviour =  ServiceLocator.GetService<OpenProjectToolBehaviour>();
+            if(loadBehaviour.Dialog == loadDialog)
+                loadBehaviour.Dialog = null; //todo: this is a bit hacky to check if this is the current save dialog 
         }
 
         private void UpdateCsvAssets(ProjectData project)

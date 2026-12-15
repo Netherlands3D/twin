@@ -23,11 +23,11 @@ namespace Netherlands3D.Twin.Projects
                 if(dialog != null)
                 {
                     dialog.SaveRequested.RemoveListener(SaveProject);
-                    App.UIRoot.Root.Remove(dialog as VisualElement);
+                    App.UIRoot.Root.Remove(dialog.UIElement);
                 }
                 
                 dialog = value;
-                App.UIRoot.Root.Add(dialog as VisualElement);
+                App.UIRoot.Root.Add(dialog.UIElement);
                 dialog.SaveRequested.AddListener(SaveProject);
                 dialog.Hide();
             }
@@ -75,7 +75,6 @@ namespace Netherlands3D.Twin.Projects
         private void SaveProject(string password)
         {
             projectDataHandler.SaveAsFile(password);
-            var tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
         }
     }
