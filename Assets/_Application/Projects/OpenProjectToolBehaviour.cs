@@ -44,18 +44,12 @@ namespace Netherlands3D.Twin.Projects
 
         private void OnEnable()
         {
-            fileOpenService.onFilesSelected.AddListener(OnFilesSelected);
+            fileOpenService.onNoFilesSelected.AddListener(CloseTool);
             projectDataHandler.PasswordRequested.AddListener(OnPasswordRequested);
             projectDataHandler.OnLoadCompleted.AddListener(CloseTool);
             projectDataHandler.OnLoadFailed.AddListener(CloseTool);
             tools.GetTool(ToolType.OpenProject).onOpen.AddListener(LoadProject);
             input.OpenProjectAction.performed += OnLoadActionPerformed;
-        }
-
-        private void OnFilesSelected(string files)
-        {
-            if(string.IsNullOrEmpty(files)) //todo: this should maybe have a separate event
-                CloseTool();
         }
 
         private void CloseTool(ProjectData _)
