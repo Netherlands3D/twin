@@ -14,6 +14,8 @@ GameObject:
   - component: {fileID: 2562595831614236368}
   - component: {fileID: 2858451392867820117}
   - component: {fileID: 161295898398469103}
+  - component: {fileID: 1143326474560072481}
+  - component: {fileID: 7179096706949820192}
   m_Layer: 0
   m_Name: ProjectDataHandler
   m_TagString: Untagged
@@ -49,7 +51,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   defaultProjectFileName: ProjectTemplate.nl3d
-  projectDataStore: {fileID: 11400000, guid: d44646dfa83fba241ac198123f4db956, type: 2}
   applicationActionMap: {fileID: -944628639613478452, guid: ada4cb215956c0845b3d6b4c9796c6f9,
     type: 3}
   OnSaveStarted:
@@ -193,3 +194,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d954fc23cd95b4337a420beaea5b93f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1143326474560072481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2174600510305605328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e286fe702302045f2a307e7cb692d9bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: eu.netherlands3d.twin::Netherlands3D.Twin.Projects.SaveProjectToolBehaviour
+--- !u!114 &7179096706949820192
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2174600510305605328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f102b09479cbb46cdb6ef99a371713d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: eu.netherlands3d.twin.services::Netherlands3D.Services.UniqueMonobehaviourService
+  service: {fileID: 1143326474560072481}
