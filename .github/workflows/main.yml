@@ -30,8 +30,9 @@ jobs:
       - uses: actions/cache@v3
         with:
           path: Library
-          key: ${{ github.ref_name == 'feature/dashboarding-preview' && 'DashboardingPreview-Library-' || 'Library-' }}${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: ${{ github.ref_name == 'feature/dashboarding-preview' && 'DashboardingPreview-Library-' || 'Library-' }}
+          key: Library-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-
       - uses: game-ci/unity-test-runner@v4
         id: tests
         env:
@@ -91,8 +92,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: 'Library'
-          key: ${{ github.ref_name == 'feature/dashboarding-preview' && 'DashboardingPreview-Library-' || 'Library-' }}${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: ${{ github.ref_name == 'feature/dashboarding-preview' && 'DashboardingPreview-Library-' || 'Library-' }}
+          key: Library-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-
 
       - name: 'Build Unity project to WebGL'
         id: buildUnity # used when building the docker container to get the version number from
