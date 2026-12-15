@@ -12,6 +12,7 @@ using Netherlands3D.Twin.FloatingOrigin;
 using System.IO;
 using Netherlands3D.Dashboarding.DataSets;
 using Netherlands3D.Dashboarding.Layers.Properties;
+using Netherlands3D.Dashboarding.Projects;
 using Netherlands3D.Dashboarding.UI;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Functionalities;
@@ -113,6 +114,8 @@ namespace Netherlands3D.Dashboarding
         private bool loadingLinkedProject;
         private DashboardProjectPasswordDialog linkedProjectPasswordDialog;
         private string protectedLinkedProjectPath;
+        private bool ownsProtectedProjectFile;
+        private DashboardProjectSaveController projectSaveController;
 
         [SerializeField] private Functionality dashboardingFunctionality;
         [SerializeField] private MinimapConfig minimapConfig;
@@ -227,7 +230,7 @@ namespace Netherlands3D.Dashboarding
             {
                 File.WriteAllBytes(filePath, request.downloadHandler.data);
                 if (DashboardProjectLink.ValidateArchive(filePath))
-                    ShowLinkedProjectPassword(filePath, fromCatalogue);
+                    ShowLinkedProjectPassword(filePath, fromCatalogue, ownsFile: true);
                 else
                     FinishLinkedProject(filePath, fromCatalogue);
             }
@@ -243,24 +246,49 @@ namespace Netherlands3D.Dashboarding
             }
         }
 
-        private void ShowLinkedProjectPassword(string filePath, bool fromCatalogue)
+        private bool OpenProtectedProjectFromDisk(string filePath)
+        {
+            if (loadingLinkedProject || linkedProjectPasswordDialog != null)
+                return true;
+
+            try
+            {
+                if (!DashboardProjectLink.ValidateArchive(filePath, fromGallery: false))
+                    return false;
+
+                ShowLinkedProjectPassword(filePath, fromCatalogue: false, ownsFile: false);
+            }
+            catch (Exception exception)
+            {
+                CloseLinkedProjectPassword();
+                Debug.LogWarning($"Protected dashboard validation failed ({exception.GetType().Name}).");
+                App.Snackbar.DisplayError("Dit beveiligde dashboardproject kan niet worden geopend.");
+                startupProjectHandler.OnLoadFailed.Invoke();
+            }
+            return true;
+        }
+
+        private void ShowLinkedProjectPassword(string filePath, bool fromCatalogue, bool ownsFile)
         {
             linkedProjectPasswordDialog = new DashboardProjectPasswordDialog(
-                password => UnlockLinkedProject(password, fromCatalogue), CloseLinkedProjectPassword);
+                password => UnlockLinkedProject(password, fromCatalogue), CancelLinkedProjectPassword);
+            protectedLinkedProjectPath = filePath;
+            ownsProtectedProjectFile = ownsFile;
             appRoot.Root.Add(linkedProjectPasswordDialog);
             linkedProjectPasswordDialog.FocusPassword();
             startupProjectHandler.OnLoadStarted.AddListener(CloseLinkedProjectPassword);
-            protectedLinkedProjectPath = filePath;
         }
 
         private void UnlockLinkedProject(string password, bool fromCatalogue)
         {
-            var unlockedPath = Path.Combine(Application.temporaryCachePath, $"dashboard-{Guid.NewGuid():N}.nl3d");
+            string ownedPath = null;
+            var linked = ownsProtectedProjectFile;
             try
             {
+                ICSharpCode.SharpZipLib.Zip.ZipFile archive;
                 try
                 {
-                    DashboardProjectLink.UnlockArchive(protectedLinkedProjectPath, unlockedPath, password);
+                    archive = DashboardProjectLink.OpenProtectedArchive(protectedLinkedProjectPath, password);
                 }
                 catch (Exception exception) when (exception is ICSharpCode.SharpZipLib.Zip.ZipException
                     or System.Security.Cryptography.CryptographicException or Newtonsoft.Json.JsonException or InvalidDataException)
@@ -269,33 +297,66 @@ namespace Netherlands3D.Dashboarding
                     return;
                 }
 
-                CloseLinkedProjectPassword();
-                FinishLinkedProject(unlockedPath, fromCatalogue);
+                using (archive)
+                {
+                    try
+                    {
+                        ownedPath = DetachLinkedProjectPassword();
+                        if (linked)
+                            startupProjectHandler.OnLoadStarted.Invoke();
+
+                        if (startupProjectHandler.LoadProjectArchive(archive) == null)
+                            return;
+
+                        ShowOpenedDashboard(fromCatalogue);
+                    }
+                    finally
+                    {
+                        archive.Password = null;
+                    }
+                }
             }
             catch (Exception exception)
             {
                 CloseLinkedProjectPassword();
                 Debug.LogWarning($"Linked dashboard import failed ({exception.GetType().Name}).");
                 App.Snackbar.DisplayError("Het dashboardproject kon niet worden geopend.");
+                startupProjectHandler.OnLoadFailed.Invoke();
             }
             finally
             {
-                File.Delete(unlockedPath);
+                if (ownedPath != null)
+                    File.Delete(ownedPath);
             }
+        }
+
+        private void CancelLinkedProjectPassword()
+        {
+            var notifyFailure = linkedProjectPasswordDialog != null && !ownsProtectedProjectFile;
+            CloseLinkedProjectPassword();
+            if (notifyFailure)
+                startupProjectHandler.OnLoadFailed.Invoke();
         }
 
         private void CloseLinkedProjectPassword()
         {
-            if (linkedProjectPasswordDialog == null)
-                return;
+            var ownedPath = DetachLinkedProjectPassword();
+            if (ownedPath != null)
+                File.Delete(ownedPath);
+        }
 
-            var filePath = protectedLinkedProjectPath;
+        private string DetachLinkedProjectPassword()
+        {
+            if (linkedProjectPasswordDialog == null)
+                return null;
+
+            var ownedPath = ownsProtectedProjectFile ? protectedLinkedProjectPath : null;
             protectedLinkedProjectPath = null;
+            ownsProtectedProjectFile = false;
             startupProjectHandler.OnLoadStarted.RemoveListener(CloseLinkedProjectPassword);
             linkedProjectPasswordDialog.RemoveFromHierarchy();
             linkedProjectPasswordDialog = null;
-            if (filePath != null)
-                File.Delete(filePath);
+            return ownedPath;
         }
 
         private void FinishLinkedProject(string filePath, bool fromCatalogue)
@@ -303,12 +364,34 @@ namespace Netherlands3D.Dashboarding
             if (startupProjectHandler.LoadFromFile(filePath) == null)
                 throw new InvalidDataException("The viewer did not load the dashboard project.");
 
+            ShowOpenedDashboard(fromCatalogue);
+        }
+
+        private void ShowOpenedDashboard(bool fromCatalogue)
+        {
             if (fromCatalogue)
                 App.Tools.GetTool(ToolType.AssetLibrary).Close();
 
             dashboardingFunctionality.IsEnabled = true;
             OpenDashboard();
         }
+
+        private bool SaveDashboardProject(string prefix, string extension)
+        {
+            if (!dashboardingFunctionality.IsEnabled)
+                return false;
+
+            if (linkedProjectPasswordDialog != null || loadingLinkedProject)
+                return true;
+
+            projectSaveController ??= new DashboardProjectSaveController(startupProjectHandler, prefix, extension, this);
+            projectSaveController.Show();
+            return true;
+        }
+
+        public void DashboardProjectDownloadCompleted(string requestId) => projectSaveController?.CompleteDownload(requestId, true);
+
+        public void DashboardProjectDownloadFailed(string requestId) => projectSaveController?.CompleteDownload(requestId, false);
 
         private void OnEnable()
         {
@@ -332,6 +415,11 @@ namespace Netherlands3D.Dashboarding
             dashboardingFunctionality.OnDisableFunctionality.AddListener(CloseDashboard);
             dashboardingFunctionality.OnEnableFunctionality.AddListener(EnableWorkbookExtension);
             dashboardingFunctionality.OnDisableFunctionality.AddListener(DisableWorkbookExtension);
+            if (startupProjectHandler != null)
+            {
+                startupProjectHandler.SaveProjectHandler = SaveDashboardProject;
+                startupProjectHandler.OpenProtectedProjectHandler = OpenProtectedProjectFromDisk;
+            }
             if (dashboardingFunctionality.IsEnabled)
                 EnableWorkbookExtension();
         }
@@ -723,6 +811,15 @@ namespace Netherlands3D.Dashboarding
         private void OnDisable()
         {
             CloseLinkedProjectPassword();
+            projectSaveController?.Dispose();
+            projectSaveController = null;
+            if (startupProjectHandler != null)
+            {
+                if (startupProjectHandler.SaveProjectHandler == SaveDashboardProject)
+                    startupProjectHandler.SaveProjectHandler = null;
+                if (startupProjectHandler.OpenProtectedProjectHandler == OpenProtectedProjectFromDisk)
+                    startupProjectHandler.OpenProtectedProjectHandler = null;
+            }
             CloseDashboard(synchronizePerspective: false);
             if (initialized)
             {
