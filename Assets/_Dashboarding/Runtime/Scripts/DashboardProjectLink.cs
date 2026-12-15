@@ -97,9 +97,9 @@ namespace Netherlands3D.Dashboarding
                    ?? throw new FormatException("Invalid dashboard project name.");
         }
 
-        internal static bool ValidateArchive(string filePath)
+        internal static bool ValidateArchive(string filePath, bool fromGallery = true)
         {
-            if (new FileInfo(filePath).Length > MaxDownloadSize)
+            if (fromGallery && new FileInfo(filePath).Length > MaxDownloadSize)
                 throw new InvalidDataException("The linked project is larger than 50 MB.");
 
             using var archive = new ZipFile(filePath);
@@ -151,55 +151,63 @@ namespace Netherlands3D.Dashboarding
             return projectEntry;
         }
 
-        internal static void UnlockArchive(string filePath, string destination, string password)
+        internal static ZipFile OpenProtectedArchive(string filePath, string password)
         {
-            using var archive = new ZipFile(filePath);
-            var project = ValidateEntries(archive);
-            if (!project.IsCrypted || string.IsNullOrEmpty(password))
+            if (string.IsNullOrEmpty(password))
                 throw new InvalidDataException("This linked dashboard requires a password.");
 
-            archive.Password = password;
+            var archive = new ZipFile(filePath);
             var buffer = ArrayPool<byte>.Shared.Rent(81920);
             try
             {
-                // Authenticate the project definition first, before copying any project assets.
-                using var output = new ZipOutputStream(File.Open(destination, FileMode.CreateNew));
-                output.SetLevel(1);
-                CopyUnlockedEntry(archive, project, output, buffer);
+                var project = ValidateEntries(archive);
+                if (!project.IsCrypted)
+                    throw new InvalidDataException("The selected dashboard is not protected.");
+
+                archive.Password = password;
+                using var definition = new MemoryStream((int)project.Size);
+                ReadProtectedEntry(archive, project, buffer, definition);
+                definition.Position = 0;
+                using var reader = new StreamReader(definition);
+                if (JObject.Parse(reader.ReadToEnd())["rootLayer"] is not JObject)
+                    throw new InvalidDataException("The linked dashboard is missing its project layers.");
+
+                // Authenticate all assets before Twin changes the current project.
                 foreach (ZipEntry entry in archive)
                 {
                     if (entry.Name != ProjectEntryName)
-                        CopyUnlockedEntry(archive, entry, output, buffer);
+                        ReadProtectedEntry(archive, entry, buffer);
                 }
-                output.Finish();
+
+                return archive;
+            }
+            catch
+            {
+                archive.Password = null;
+                archive.Close();
+                throw;
             }
             finally
             {
-                archive.Password = null;
                 ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
             }
-
-            using var unlocked = new ZipFile(destination);
-            ValidateProject(unlocked, unlocked.GetEntry(ProjectEntryName));
         }
 
-        private static void CopyUnlockedEntry(ZipFile archive, ZipEntry entry, ZipOutputStream output, byte[] buffer)
+        private static void ReadProtectedEntry(ZipFile archive, ZipEntry entry, byte[] buffer, Stream destination = null)
         {
             using var input = archive.GetInputStream(entry);
-            output.PutNextEntry(new ZipEntry(entry.Name) { Size = entry.Size });
             var remaining = entry.Size;
             while (remaining > 0)
             {
                 var count = input.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
                 if (count == 0)
                     throw new InvalidDataException("A linked dashboard entry ended unexpectedly.");
-                output.Write(buffer, 0, count);
+                destination?.Write(buffer, 0, count);
                 remaining -= count;
             }
 
             if (input.ReadByte() != -1)
                 throw new InvalidDataException("A linked dashboard entry exceeded its declared size.");
-            output.CloseEntry();
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.IO;
 using Netherlands3D.Coordinates;
+using Netherlands3D.Twin.Projects;
 using System.Runtime.InteropServices;
 using System.Text; //used in the preprocessor block
 using RuntimeHandle;
@@ -15,7 +16,10 @@ namespace Netherlands3D.Twin.Utility
 
         void Update()
         {
-            // Using new inputsystem to detect if shift+E is pressed
+            if (!ProjectExportAccess.IsAllowed)
+                return;
+
+            // Export the selected object with left Shift+C.
             if (Keyboard.current.leftShiftKey.isPressed && Keyboard.current.cKey.wasPressedThisFrame)
             {
                 Debug.Log("Exporting selected object to CityJSON");
@@ -50,6 +54,9 @@ namespace Netherlands3D.Twin.Utility
         /// <param name="targetGameObject">GameObject with Mesh to export</param>
         public void ExportToCityJSON(GameObject targetGameObject)
         {
+            if (!ProjectExportAccess.IsAllowed)
+                return;
+
             StringWriter stringWriter = new StringWriter();
             Mesh mesh = targetGameObject.GetComponentInChildren<MeshFilter>().sharedMesh;
             if(!mesh)

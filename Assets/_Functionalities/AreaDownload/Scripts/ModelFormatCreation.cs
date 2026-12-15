@@ -1,8 +1,10 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using Netherlands3D.MeshClipping;
+using Netherlands3D.Twin.Projects;
 
 public struct ObjectData
 {
@@ -25,7 +27,25 @@ public abstract class ModelFormatCreation : MonoBehaviour
 
     public void StartDownload(LayerMask includedLayers, Bounds selectedAreaBounds, float minClipBoundsHeight, bool destroyOnCompletion = true)
     {
-        StartCoroutine(CreateFile(includedLayers, selectedAreaBounds, minClipBoundsHeight, destroyOnCompletion));
+        if (!ProjectExportAccess.IsAllowed)
+            return;
+
+        StartCoroutine(CreateFileWhileAllowed(CreateFile(includedLayers, selectedAreaBounds, minClipBoundsHeight, destroyOnCompletion), destroyOnCompletion));
+    }
+
+    private IEnumerator CreateFileWhileAllowed(IEnumerator export, bool destroyOnCompletion)
+    {
+        try
+        {
+            while (ProjectExportAccess.IsAllowed && export.MoveNext())
+                yield return export.Current;
+        }
+        finally
+        {
+            (export as IDisposable)?.Dispose();
+            if (!ProjectExportAccess.IsAllowed && destroyOnCompletion)
+                Destroy(gameObject);
+        }
     }
 
     protected abstract IEnumerator CreateFile(LayerMask includedLayers, Bounds selectedAreaBounds, float minClipBoundsHeight, bool destroyOnCompletion = true);

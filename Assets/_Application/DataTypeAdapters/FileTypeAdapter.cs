@@ -67,7 +67,8 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 {
                     var preset = adapter.Execute(localFile);
 
-                    if (preset is ProjectData)
+                    // Project loading can complete later, after the password dialog.
+                    if (adapter is IDataTypeAdapter<ProjectData>)
                         return;
                     
                     if (preset is LayerPresetResult result)
