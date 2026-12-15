@@ -374,34 +374,30 @@ namespace Netherlands3D.Twin.Projects
             fileWithPasswordPath = filePath;
             PasswordRequested.Invoke(); //Signal the UI to show a dialog
             await new WaitUntil(() => passwordAccepted || cancelPasswordRequest); //todo: this can now wait infinitely if the password is not set. We need to make a better system for this after the Dashboarding deadline
-            if(cancelPasswordRequest)
-                Debug.Log("cancelled request password");
-            else
-                Debug.Log("Password set: " +  password);
             return password;
         }
 
         public void SetPassword(string password)
         {
             this.password = password;
-            passwordAccepted = IsPasswordCorrect(fileWithPasswordPath);
+            passwordAccepted = IsPasswordCorrect(fileWithPasswordPath, password);
             PasswordAccepted.Invoke(passwordAccepted);
         }
 
-        private bool IsPasswordCorrect(string filePath)
+        private bool IsPasswordCorrect(string filePath, string password)
         {
             using FileStream fs = File.OpenRead(filePath);
-
-            //Extract specific project.json from zip using CsharpLib
             using ZipFile zf = new(fs);
-            
-            foreach (ZipEntry zipEntry in zf)
+            zf.Password = password;
+
+            try
             {
-                if(zipEntry.IsCrypted)
-                    return true;
+                return zf.TestArchive(true);
             }
-            
-            return false;
+            catch
+            {
+                return false;
+            }
         }
 
         public void CancelPasswordRequest()

@@ -78,7 +78,10 @@ namespace Netherlands3D.Dashboarding.UI
 
         public void OnPasswordAccepted(bool accepted)
         {
-            error.EnableInClassList(UtilityClassConstants.HIDDEN, !accepted);
+            if (accepted)
+                Hide();
+            else
+                ShowError("Het wachtwoord is onjuist of het projectbestand is beschadigd.");
         }
     }
 }

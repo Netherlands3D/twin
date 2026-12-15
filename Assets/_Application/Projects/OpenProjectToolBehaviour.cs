@@ -77,8 +77,8 @@ namespace Netherlands3D.Twin.Projects
             }
             else
             {
-                ServiceLocator.GetService<SnackbarService>().DisplayError("Beveiligde projecten worden niet ondersteund");
-                projectDataHandler.CancelPasswordRequest();
+                ServiceLocator.GetService<SnackbarService>().DisplayError("Dit beveiligde project kun je alleen openen in een NL3D-viewer met dashboarding."); //todo: there should be no dashboarding references here
+                CloseTool();
             }
         }
 
