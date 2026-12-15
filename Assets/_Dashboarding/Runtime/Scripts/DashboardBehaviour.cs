@@ -42,10 +42,12 @@ namespace Netherlands3D.Dashboarding
 
         private DashboardingProjectDataHandler dashboardingProjectDataHandler;
         private CsvLayerLoader csvLayerLoader;
+        private DashboardCataloguePanel dashboardCataloguePanel;
         private Uri startupProjectUri;
         private ProjectDataHandler startupProjectHandler;
         private bool startupProjectReady;
         private bool invalidStartupLink;
+        private bool loadingLinkedProject;
 
         [SerializeField] private Functionality dashboardingFunctionality;
 
@@ -58,15 +60,14 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            dashboardCataloguePanel = new DashboardCataloguePanel(OpenCatalogueProject);
+            startupProjectHandler = ProjectDataHandler.Instance;
+            if (startupProjectHandler != null)
+                startupProjectHandler.OnLoadCompleted.AddListener(OnStartupProjectReady);
 
             try
             {
-                startupProjectUri = DashboardProjectLink.FromViewerUrl(Application.absoluteURL);
-                if (startupProjectUri != null)
-                {
-                    startupProjectHandler = ProjectDataHandler.Instance;
-                    startupProjectHandler.OnLoadCompleted.AddListener(OnStartupProjectReady);
-                }
+                startupProjectUri = DashboardProjectLink.GetStartupProjectUri();
             }
             catch (FormatException)
             {
@@ -83,12 +84,13 @@ namespace Netherlands3D.Dashboarding
             fileOpenService = App.FileOpen;
             initialized = true;
             dashboardingProjectDataHandler.Enable();
+            dashboardCataloguePanel.Enable();
             Subscribe();
 
             if (invalidStartupLink)
                 App.Snackbar.DisplayError("Deze dashboardlink is ongeldig.");
             else if (startupProjectUri != null)
-                StartCoroutine(OpenStartupProject());
+                OpenLinkedProject(startupProjectUri, false);
         }
 
         private void OnStartupProjectReady(ProjectData _)
@@ -97,19 +99,50 @@ namespace Netherlands3D.Dashboarding
             startupProjectHandler.OnLoadCompleted.RemoveListener(OnStartupProjectReady);
         }
 
-        private IEnumerator OpenStartupProject()
+        private void OpenCatalogueProject(Uri uri) => OpenLinkedProject(uri, true);
+
+        private void OpenLinkedProject(Uri uri, bool fromCatalogue)
+        {
+            if (loadingLinkedProject || !isActiveAndEnabled)
+                return;
+
+            if (startupProjectHandler == null)
+            {
+                App.Snackbar.DisplayError("Het dashboard kan niet worden geopend omdat de projectlader ontbreekt.");
+                return;
+            }
+
+            loadingLinkedProject = true;
+            StartCoroutine(LoadLinkedProject(uri, fromCatalogue));
+        }
+
+        private IEnumerator LoadLinkedProject(Uri uri, bool fromCatalogue)
+        {
+            try
+            {
+                yield return DownloadLinkedProject(uri, fromCatalogue);
+            }
+            finally
+            {
+                loadingLinkedProject = false;
+            }
+        }
+
+        private IEnumerator DownloadLinkedProject(Uri uri, bool fromCatalogue)
         {
             var deadline = Time.realtimeSinceStartupAsDouble + 60;
             yield return new WaitUntil(() => startupProjectReady || Time.realtimeSinceStartupAsDouble >= deadline);
 
+            if (!isActiveAndEnabled)
+                yield break;
+
             if (!startupProjectReady)
             {
-                startupProjectHandler.OnLoadCompleted.RemoveListener(OnStartupProjectReady);
                 App.Snackbar.DisplayError("Het dashboard kan niet worden geopend omdat NL3D niet klaar is met opstarten.");
                 yield break;
             }
 
-            using var request = UnityWebRequest.Get(startupProjectUri);
+            using var request = UnityWebRequest.Get(uri);
             request.timeout = 60;
             yield return request.SendWebRequest();
 
@@ -129,6 +162,9 @@ namespace Netherlands3D.Dashboarding
                 DashboardProjectLink.ValidateArchive(filePath);
                 if (startupProjectHandler.LoadFromFile(filePath) == null)
                     throw new InvalidDataException("The viewer did not load the dashboard project.");
+
+                if (fromCatalogue)
+                    App.Tools.GetTool(ToolType.AssetLibrary).Close();
 
                 dashboardingFunctionality.IsEnabled = true;
                 OpenDashboard();
@@ -152,6 +188,7 @@ namespace Netherlands3D.Dashboarding
             if (initialized)
             {
                 dashboardingProjectDataHandler.Enable();
+                dashboardCataloguePanel.Enable();
                 Subscribe();
             }
         }
@@ -173,11 +210,11 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDisable()
         {
-            if (startupProjectHandler != null && !startupProjectReady)
-                startupProjectHandler.OnLoadCompleted.RemoveListener(OnStartupProjectReady);
-
             if (initialized)
+            {
+                dashboardCataloguePanel.Disable();
                 dashboardingProjectDataHandler.Disable();
+            }
             csvLayerLoader.Disable();
 
             if (initialized && toggleDashboardAction != null)
@@ -193,6 +230,12 @@ namespace Netherlands3D.Dashboarding
             }
             CloseDashboard();
             appRoot.UnregisterHUD(dashboardHud);
+        }
+
+        private void OnDestroy()
+        {
+            if (startupProjectHandler != null && !startupProjectReady)
+                startupProjectHandler.OnLoadCompleted.RemoveListener(OnStartupProjectReady);
         }
 
         private void EnableWorkbookExtension() => fileOpenService.AddSupportedDragAndDropExtention("xlsx");
