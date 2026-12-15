@@ -21,7 +21,8 @@ MonoBehaviour:
   configuration: {fileID: 0}
   settingsCategory: 2
   statePersistence: 1
-  enableOnHosts: []
+  enableOnHosts:
+  - protofunk.github.io
   OnEnableFunctionality:
     m_PersistentCalls:
       m_Calls: []
