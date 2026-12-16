@@ -593,7 +593,7 @@ namespace Netherlands3D.Dashboarding
             tableBinding.ShowData(null);
             selectionService.Deselect();
             ClearObjectSelection();
-            dashboardHeader.SelectBlock(null);
+            dashboardHeader.SetBlocks(Array.Empty<string>());
             if (transformHandles != null)
                 transformHandles.gameObject.SetActive(restoreTransformHandles && transformHandles.Target != null);
             restoreTransformHandles = false;
