@@ -48,7 +48,10 @@ namespace Netherlands3D.Functionalities.Wms
         {
             base.OnVisualizationReady();
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            UpdateURL(urlPropertyData.Url);
+            
+            if (credentialHandler.Authorization != null)
+                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
+            
             SetRenderOrder(LayerData.RootId);
             SetLegendActive(ShowLegendOnSelect && LayerData.IsSelected);
         }
@@ -120,11 +123,11 @@ namespace Netherlands3D.Functionalities.Wms
 
         private void UpdateURL(Uri storedUri)
         {
-            if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
-            {
-                HandleCredentials(storedUri, credentialHandler.Authorization);
-                return;
-            }
+            // if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
+            // {
+            //     HandleCredentials(storedUri, credentialHandler.Authorization);
+            //     return;
+            // }
 
             wmsProjectionLayer.WmsUrl = storedUri.ToString();
 
@@ -171,9 +174,9 @@ namespace Netherlands3D.Functionalities.Wms
         public override void OnLayerActiveInHierarchyChanged(bool isActive)
         {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            if (isActive)
+            if (isActive && credentialHandler.Authorization != null)
             {
-                UpdateURL(urlPropertyData.Url);
+                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
             }
             
             //we need to parse the layertype from the getmap request url
