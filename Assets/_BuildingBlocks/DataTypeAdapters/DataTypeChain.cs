@@ -165,7 +165,7 @@ namespace Netherlands3D.DataTypeAdapters
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
                 OnAdapterFound.Invoke(adapter);
-                if(adapter is IAdapterWithStoredAuthorization  adapterWithStoredAuthorization)
+                if(adapter is IAdapterWithStoredAuthorization adapterWithStoredAuthorization)
                     adapterWithStoredAuthorization.SetStoredAuthorization(auth);
                 return adapter.Execute(urlAndData);
             }

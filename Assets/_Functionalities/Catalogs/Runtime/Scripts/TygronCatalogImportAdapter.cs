@@ -5,9 +5,8 @@ using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Events;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
-using Netherlands3D.Web;
 using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using QueryParameters = KindMen.Uxios.Http.QueryParameters;
@@ -18,7 +17,6 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
     public class TygronCatalogImportAdapter : ScriptableObject, IDataTypeAdapter<Task<ICatalogItem>>, IAdapterWithStoredAuthorization
     {
         [SerializeField] private AssetLibrary.AssetLibrary assetLibrary;
-        [SerializeField] private TriggerEvent openAssetLibrary;
         
         private StoredAuthorization storedAuthorization;
 
@@ -84,7 +82,7 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                     Debug.LogError($"cant find the stored catalog with id: {catalogId}");   
                 }
             }
-            openAssetLibrary.Invoke();
+            ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
             return catalog;
         }
 
