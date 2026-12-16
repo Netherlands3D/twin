@@ -22,8 +22,26 @@ namespace Netherlands3D.Dashboarding.UI
             phaseProgress = this.Q("PhaseProgressContent");
             phaseChanges = this.Q("PhaseChangesPanel");
 
+            var phaseComparison = phaseChanges.Q<DashboardPhaseComparisonPanel>();
+            var housingTypes = this.Q<ToggleButtonGroup>("HousingTypes");
+            var nonHousingButton = housingTypes.Q("NonHousingType");
+            housingTypes.RegisterValueChangedCallback(evt => ShowHousingType(evt.newValue));
+            ShowHousingType(housingTypes.value);
+
             phaseView.RegisterValueChangedCallback(evt => ShowPhaseView(evt.newValue));
             ShowPhaseView(phaseView.value);
+
+            void ShowHousingType(ToggleButtonGroupState selection)
+            {
+                for (var i = 0; i < selection.length; i++)
+                {
+                    if (housingTypes.GetButton(i) != nonHousingButton)
+                        continue;
+
+                    phaseComparison.NonHousing = selection[i];
+                    return;
+                }
+            }
         }
 
         private void ShowPhaseView(bool showPhaseProgress)

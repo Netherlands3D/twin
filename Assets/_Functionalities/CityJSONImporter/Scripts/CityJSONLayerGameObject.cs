@@ -89,6 +89,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.HierarchicalObject
             {
                 ApplyStylingToFeature(StylingFeatures[visualizer]);
             }
+            UpdateMeshIsScatterable();
         }
         
         public override void ApplyStylingToFeature(StylingFeature feature)
