@@ -75,7 +75,10 @@ namespace Netherlands3D.UI.Panels
             //we dont want to show the warning first but immediately start with the input of credentials instead
             credentialPanel.StartWithInput();
 
-            RegisterCallback<DetachFromPanelEvent>(_ => { credentialHandler.OnAuthorizationHandled.RemoveListener(HandleCredentials); });
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                credentialHandler.OnAuthorizationHandled.RemoveListener(HandleCredentials);
+            });
 
             importUriField.RegisterCallback<NavigationSubmitEvent>(OnSubmit, TrickleDown.TrickleDown);
 
@@ -189,8 +192,15 @@ namespace Netherlands3D.UI.Panels
 
                 importUriField.value = string.Empty;
                 importSucceeded.Invoke();
-                // Hide(); //todo should this be a listener on importSucceeded?
-                ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                
+                if (auth is SessionToken && layers.Length == 0) //this is a bit hacky but this way we can know we need to open the asset library to view imported catalogs
+                {
+                    ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
+                }
+                else
+                {
+                    ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                }
             }
             catch (Exception e)
             {

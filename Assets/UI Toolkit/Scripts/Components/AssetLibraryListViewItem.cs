@@ -55,6 +55,8 @@ namespace Netherlands3D.UI.Components
         {
             if(toggle.worldBound.Contains(evt.position)) return;
             
+            if(item is ICatalogWithAuthorization catalogWithAuthorization && catalogWithAuthorization.StoredAuthorization == null) return;
+            
             OnClickItem.Invoke(item);
         }
 

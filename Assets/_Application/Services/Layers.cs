@@ -116,9 +116,9 @@ namespace Netherlands3D.Twin.Services
             return new Layer[]{};
         }
 
-        public object AddStoredCatalog(StoredCatalog catalog)
+        public void AddStoredCatalog(StoredCatalog catalog)
         {
-            return fromUrlImporter.RunAdapterChainForCatalog(catalog);
+            fromUrlImporter.RunAdapterChainForCatalog(catalog);
         }
 
         public Layer[] Add(LayerPresetResult result)
