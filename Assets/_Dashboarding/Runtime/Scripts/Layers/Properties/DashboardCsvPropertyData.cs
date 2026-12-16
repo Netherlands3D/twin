@@ -51,6 +51,9 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
 
         internal void SetData(DashboardData data)
         {
+            if (ReferenceEquals(Data, data))
+                return;
+
             Data = data;
             DataChanged.Invoke();
 #if UNITY_EDITOR
