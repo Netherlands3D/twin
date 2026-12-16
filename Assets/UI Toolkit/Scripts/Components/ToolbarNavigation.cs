@@ -19,7 +19,7 @@ namespace Netherlands3D.UI.Components
         private Button DashboardButton => this.Q<Button>("Dashboard");
         private bool isDragging;
 
-        public UnityEvent OnDashboardClicked;
+        public UnityEvent OnDashboardClicked = new();
         
         public ToolbarNavigation()
         {
