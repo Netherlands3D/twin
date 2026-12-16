@@ -11,6 +11,7 @@ using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers.Properties;
+using Netherlands3D.Twin.Services;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using SFB;
@@ -135,9 +136,17 @@ namespace Netherlands3D.Twin.Projects
             tools.GetTool(ToolType.OpenProject).Close();
         }
 
-        public void SaveProject()
+        private void SaveProject()
         {
-            SaveAsFile();
+            if(ProjectData.Current.ReadOnly)
+            {
+                ServiceLocator.GetService<SnackbarService>().DisplayMessage("Dit project staat ingesteld op \"alleen lezen\"");
+            }
+            else
+            {
+                SaveAsFile();
+            }
+            
             ToolService tools = ServiceLocator.GetService<ToolService>();
             tools.GetTool(ToolType.SaveProject).Close();
         }
@@ -166,6 +175,7 @@ namespace Netherlands3D.Twin.Projects
                 Debug.Log("loading nl3d file: " + filePath);
                 App.Layers.Remove(ProjectData.Current.RootLayer);
                 ProjectData.Current.ClearFunctionalityData();
+                ProjectData.Current.ReadOnly = false; //reset to false since older project data did not have this field in the data
             
                 Resources.UnloadUnusedAssets();
 
@@ -195,12 +205,19 @@ namespace Netherlands3D.Twin.Projects
                     zipStream.CopyTo(streamWriter);
                 }
                 var project = ProjectData.Current;
+
+                SetReadOnlyTools(project.ReadOnly);
                 OnLoadCompleted.Invoke(project);
                 return project;
             }
 
             OnLoadFailed.Invoke();
             return null;
+        }
+
+        private void SetReadOnlyTools(bool readOnly)
+        {
+            ServiceLocator.GetService<ToolService>().GetTool(ToolType.DownloadTile).SetAvailability(!readOnly);
         }
 
         private readonly JsonSerializerSettings serializerSettings = new()
@@ -229,7 +246,7 @@ namespace Netherlands3D.Twin.Projects
             ProjectData.Current.LoadVisualizations();
         }
         
-        public void SaveAsFile()
+        private void SaveAsFile()
         {
             ProjectData.Current.RefreshUUID();
 
