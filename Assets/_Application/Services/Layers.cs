@@ -142,9 +142,9 @@ namespace Netherlands3D.Twin.Services
             return layer;
         }
 
-        public LayerData Copy(LayerData source)
+        public LayerData Duplicate(LayerData source)
         {
-            var copy = source.Clone();
+            var copy = source.CreateDuplicate();
             Add(copy);
             copy.Name = $"kopie van {source.Name}";
             copy.SetParent(source.ParentLayer, source.SiblingIndex);

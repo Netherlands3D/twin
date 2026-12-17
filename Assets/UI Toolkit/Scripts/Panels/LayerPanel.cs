@@ -294,7 +294,7 @@ namespace Netherlands3D.UI.Panels
             {
                 if (!layer.HasSelectedAncestor())
                 {
-                    var copy = App.Layers.Copy(layer);
+                    var copy = App.Layers.Duplicate(layer);
                     var originals = layer.GetLayerDataTree();
                     var copies = copy.GetLayerDataTree();
                     for (var i = 0; i < originals.Count; i++)

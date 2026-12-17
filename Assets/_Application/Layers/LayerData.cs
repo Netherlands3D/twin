@@ -274,25 +274,41 @@ namespace Netherlands3D.Twin.Layers
             this.layerProperties = layerProperties ?? new List<LayerPropertyData>();
         }
 
-        public LayerData Clone()
+        public LayerData CreateDuplicate()
         {
-            var copy = new LayerData(name);
-            copy.IsNew = false;
-            copy.prefabId = prefabId;
-            copy.activeSelf = activeSelf;
-            copy.color = color;
-            copy.IsExpanded = IsExpanded;
-            copy.layerProperties = LayerProperties.Select(lp => lp.Clone()).ToList();
-
-            foreach (var child in children)
-            {
-                var childCopy = child.Clone();
-                childCopy.parent = copy;
-                copy.children.Add(childCopy);
-            }
+            var settings = ProjectDataHandler.SerializerSettings;
             
+            var serializedSource = JsonConvert.SerializeObject(this, settings);
+            var copy = (LayerData)JsonConvert.DeserializeObject(serializedSource, GetType(), settings);
+
+            SetUUIDsRecursive(copy);
+            SetParentsRecursive(copy);
             
             return copy;
+
+            void SetUUIDsRecursive(LayerData layerData)
+            {
+                layerData.UUID = Guid.NewGuid();
+                foreach (var layerProperty in copy.layerProperties)
+                {
+                    layerProperty.UUID = Guid.NewGuid();
+                }
+
+                foreach (var child in layerData.children)
+                {
+                    SetUUIDsRecursive(child);
+                    child.parent = layerData;
+                }
+            }
+
+            void SetParentsRecursive(LayerData layerData)
+            {
+                foreach (var child in layerData.children)
+                {
+                    child.parent = layerData;
+                    SetParentsRecursive(child);
+                }
+            }
         }
         
         public void SetParent(LayerData newParent, int siblingIndex = -1)
