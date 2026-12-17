@@ -2,9 +2,11 @@ using System;
 using System.Runtime.CompilerServices;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Twin.Services;
 using Netherlands3D.Twin.Tools;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
+using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
@@ -121,7 +123,16 @@ namespace Netherlands3D.Dashboarding.UI
             var oldReadOnly = ProjectData.Current.ReadOnly;
 
             ProjectData.Current.ReadOnly = true;
-            SaveRequested?.Invoke(password.value);
+            try
+            {
+                SaveRequested?.Invoke(password.value);
+            }
+            catch(Exception e)
+            {
+                Debug.LogError("Could not save encrypted file: " + e.Message);
+                ServiceLocator.GetService<SnackbarService>().DisplayError("Het bestand kon niet worden opgeslagen");
+            }
+
             ProjectData.Current.ReadOnly = oldReadOnly;
         }
 
@@ -131,7 +142,15 @@ namespace Netherlands3D.Dashboarding.UI
             if (hasValidationError)
                 return;
             
-            SaveRequested?.Invoke(null);
+            try
+            {
+                SaveRequested?.Invoke(null);
+            }
+            catch(Exception e)
+            {
+                Debug.LogError("Could not save file: " + e.Message);
+                ServiceLocator.GetService<SnackbarService>().DisplayError("Het bestand kon niet worden opgeslagen");
+            }
         }
 
         public void Show()
