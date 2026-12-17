@@ -44,16 +44,15 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                         assetLibrary.Replace(existingCatalog, catalog); 
                     }
                 }
-                else
+                else //catalog was not existing yet so make and import it as new
                 {
                     storedCatalog = new StoredCatalog(catalog.Id, catalog.Title, catalog.Uri);
                     ProjectData.Current.storedCatalogs.Add(storedCatalog);
                     assetLibrary.Import(catalog);
                 }
             }
-            else
+            else //loading a catalog from previous session
             {
-                
                 var queryParameters = new QueryParameters(uri.Query);
                 var catalogId = queryParameters.Consume("sessionId");
                 if (string.IsNullOrEmpty(catalogId))
@@ -61,14 +60,12 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                     Debug.LogError("Missing catalogId in URL.");
                     return null;
                 }
-                
-                var uriBuilder = new UriBuilder(uri)
-                {
-                    Query = queryParameters.ToString()
-                };
+                var uriBuilder = new UriBuilder(uri) { Query = queryParameters.ToString() };
                 uri = uriBuilder.Uri;
                 
                 catalog = await TygronCatalog.CreateAsync(uri, storedAuthorization);
+                
+                //the catalog should be found here! and if so find the right one and populate the tygron catalog
                 StoredCatalog storedCatalog = ProjectData.Current.storedCatalogs.FirstOrDefault(stored => catalogId == stored.Id); 
                 if (storedCatalog != null)
                 {
