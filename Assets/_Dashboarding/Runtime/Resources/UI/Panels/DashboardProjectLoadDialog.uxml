@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:nl3d="Netherlands3D.UI.Components" editor-extension-mode="False" class="dashboard-project-save-overlay">
+    <ui:VisualElement class="dashboard-project-save-dialog text-base">
+        <nl3d:Header icon="Folder" text="Project openen" />
+        <ui:VisualElement name="Divider" class="panel-divider" />
+        <nl3d:TextCallOut name="OpenMessage" text="Dit project is beveiligd. Vul het wachtwoord in om het te openen." class="dashboard-project-save-dialog__open-message" />
+        <ui:VisualElement name="PasswordFields" class="dashboard-project-save-dialog__password-fields">
+            <ui:VisualElement class="dashboard-project-save-dialog__password-row">
+                <ui:Label text="Wachtwoord" class="text-header" />
+                <nl3d:TextField name="Password" label="Wachtwoord" password="true" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="Error" class="dashboard-project-save-dialog__error hidden" />
+        <ui:VisualElement class="dashboard-project-save-dialog__buttons">
+            <nl3d:Button name="Cancel" LabelText="Annuleren" button-style="Normal" />
+            <nl3d:Button name="Open" LabelText="Openen" button-style="Normal" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
