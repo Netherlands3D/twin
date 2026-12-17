@@ -2,6 +2,7 @@ using System;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.UI.ExtensionMethods;
 using UnityEngine.UIElements;
@@ -47,7 +48,11 @@ namespace Netherlands3D.UI.Panels
             
             //we always want to show the status if credentials are accepted, however we might still want to display the error of the input panel if it was not accepted
             if (accepted)
+            {
                 credentialPanel.SetAcceptedState();
+                ServiceLocator.GetService<ToolService>().CloseAllTools();
+                ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
+            }
             else
                 credentialPanel.ResetState();
         }
