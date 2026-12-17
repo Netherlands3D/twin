@@ -10,6 +10,7 @@ using Netherlands3D.Twin.Cameras;
 using Netherlands3D.Twin.Samplers;
 using Netherlands3D.Twin.Utility;
 using Netherlands3D.SimpleJSON;
+using Netherlands3D.Twin.Heightmap;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Networking;
@@ -64,21 +65,22 @@ namespace Netherlands3D.AddressSearch
         private Coroutine resolveSelectedSuggestionCoroutine;
 
         //Collection relevance weights determine how frequently results from each collection appear in search results.
+        //a relevance of zero means the collection will not be processed
         private static readonly Dictionary<string, string> Collections = new Dictionary<string, string>
             {
-                { "plaats", "0.75" },
-                { "gemeentegebied", "1" },
-                { "woonplaats", "1" },
-                { "provinciegebied", "1" },
-                { "geografisch_gebied", "0.1" },
-                { "functioneel_gebied", "0.1" },
+                { "plaats", "0.7" },
+                { "gemeentegebied", "1.0" },
+                { "woonplaats", "0.8" },
+                { "provinciegebied", "0.9" },
+                { "geografisch_gebied", "0.2" },
+                { "functioneel_gebied", "0.2" },
                 { "perceel", "0.1" },
-                { "gebouw", "0.5" },
-                { "wegdeel", "0.1" },
-                { "waterdeel", "0.1" },
-                { "spoorbaandeel", "0.1" },
-                { "inrichtingselement", "0.1" },
-                { "adres", "0.5" }
+                { "gebouw", "0.3" },
+                { "wegdeel", "0.0" },
+                { "waterdeel", "0.0" },
+                { "spoorbaandeel", "0.0" },
+                { "inrichtingselement", "0.0" },
+                { "adres", "0.25" }
             };
 
         // Alle PDOK Location API data is CRS84 (lon, lat), dat is gelijk aan WGS84 maar dan met de volgorde lon/lat.
@@ -172,15 +174,18 @@ namespace Netherlands3D.AddressSearch
             // Build one request containing all collections and their relevance weights.
             string url = locationApiBaseUrl.TrimEnd('/') + "/search?q=" + UnityWebRequest.EscapeURL(query);
 
-            foreach (string collectionId in Collections.Keys)
+            foreach (var collection in Collections)
             {
-                float relevance = GetCollectionRelevance(collectionId);
+                float relevance = GetCollectionRelevance(collection.Key);
+
+                if (relevance <= 0f)
+                    continue;
 
                 url += "&" + UnityWebRequest.EscapeURL(
-                    $"{collectionId}[version]") + "=1";
+                    $"{collection.Key}[version]") + "=1";
 
                 url += "&" + UnityWebRequest.EscapeURL(
-                           $"{collectionId}[relevance]") + "=" +
+                           $"{collection.Key}[relevance]") + "=" +
                        relevance.ToString(CultureInfo.InvariantCulture);
             }
 
