@@ -49,12 +49,20 @@ namespace Netherlands3D.Twin.Projects
         private static ProjectDataHandler instance;
 
         private string DefaultFileName = "NL3D_Project_";
+        private string EncryptedFileName = "NL3D_Project_Encrypted_";
         private string ProjectFileExtension = "nl3d";
         private string ProjectJsonFileNameInZip = "project.json";
 
         private ZipOutputStream zipOutputStream;
 
         private string lastSavePath;
+        
+        public UnityEvent PasswordRequested = new();
+        public UnityEvent<bool> PasswordAccepted = new();
+        private string password = null;
+        private bool passwordAccepted = false;
+        private bool cancelPasswordRequest = false;
+        private string fileWithPasswordPath;
 
         public static ProjectDataHandler Instance
         {
@@ -225,14 +233,19 @@ namespace Netherlands3D.Twin.Projects
             if (!Directory.Exists(saveDirectory))
                 throw new DirectoryNotFoundException($"Save directory does not exist: {saveDirectory}");
 
-            var lastSavePath = Path.Combine(saveDirectory, $"{DefaultFileName}{readableTimeStamp}.{ProjectFileExtension}");
+            bool hasPassword = !string.IsNullOrEmpty(password);
+            var fileBaseName = DefaultFileName;
+            if (hasPassword)
+                fileBaseName = EncryptedFileName; 
+            
+            var lastSavePath = Path.Combine(saveDirectory, $"{fileBaseName}{readableTimeStamp}.{ProjectFileExtension}");
 
             // Start the ZIP output stream
             using (zipOutputStream = new ZipOutputStream(File.Create(lastSavePath)))
             {
                 zipOutputStream.SetLevel(9); // 0-9, where 9 means best compression
                 
-                if (!string.IsNullOrEmpty(password))
+                if (hasPassword)
                     zipOutputStream.Password = password;
                 
                 var projectData = ProjectData.Current;
@@ -359,13 +372,6 @@ namespace Netherlands3D.Twin.Projects
             
             return false;
         }
-
-        public UnityEvent PasswordRequested = new();
-        public UnityEvent<bool> PasswordAccepted = new();
-        private string password = null;
-        private bool passwordAccepted = false;
-        private bool cancelPasswordRequest = false;
-        private string fileWithPasswordPath;
         
         public async Task<string> RequestPassword(string filePath)
         {
