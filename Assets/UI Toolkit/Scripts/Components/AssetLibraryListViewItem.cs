@@ -47,15 +47,22 @@ namespace Netherlands3D.UI.Components
             label = this.Q<Label>();
             toggle = this.Q<Toggle>("PropertyToggle");
             Image = IconImage.OBJECT;
+            
             toggle.RegisterValueChangedCallback(OnPropertyToggleValueChanged);
             RegisterCallback<ClickEvent>(OnClick);
         }
 
         private void OnClick(ClickEvent evt)
         {
+            if(item is ICatalogWithAuthorization catalogWithAuthorization && catalogWithAuthorization.StoredAuthorization == null) 
+            {
+                if(propertyPanelBehaviour == null)
+                    propertyPanelBehaviour = ServiceLocator.GetService<PropertyPanelBehaviour>();
+                propertyPanelBehaviour.SpawnPanel(item);
+                return;
+            }
+
             if(toggle.worldBound.Contains(evt.position)) return;
-            
-            if(item is ICatalogWithAuthorization catalogWithAuthorization && catalogWithAuthorization.StoredAuthorization == null) return;
             
             OnClickItem.Invoke(item);
         }

@@ -25,7 +25,10 @@
     -unity-background-image-tint-color: var(--color-warning);
 }
 
-/*asset-library-list-view-item__property-toggle*/
+.credentials-needed .asset-library-listview-item .toggle .icon{
+    background-image: var(--icon-settings);
+    -unity-background-image-tint-color: var(--color-warning);
+}
 
 .asset-library-listview-item .asset-library-list-view-item__property-toggle{
     padding: 0 var(--spacing-1) 0 var(--spacing-1);

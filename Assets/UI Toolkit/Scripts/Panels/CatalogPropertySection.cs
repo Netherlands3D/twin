@@ -50,6 +50,8 @@ namespace Netherlands3D.UI.Panels
             if (accepted)
             {
                 credentialPanel.SetAcceptedState();
+                
+                //refresh the asset library panel & open is on authorization
                 ServiceLocator.GetService<ToolService>().CloseAllTools();
                 ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
             }
