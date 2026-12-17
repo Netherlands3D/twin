@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Credentials;
@@ -10,7 +9,6 @@ using Netherlands3D.Functionalities.Wfs;
 using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Web.Extensions;
-using Unity.Properties;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -43,14 +41,6 @@ namespace Netherlands3D.Catalogs.Catalogs
                 credentialHandler.SessionId = tygronToken.SessionId;
             credentialHandler.OnAuthorizationHandled.AddListener(OnCredentialsHandled);
             credentialHandler.OnAuthorizationUnchanged.AddListener(OnCredentialsHandled);
-        }
-        
-        //todo take values from the new credential panel for assetlibrary entries
-        private void ApplyCredentials()
-        {
-            credentialHandler.UserName = "";
-            credentialHandler.PasswordOrKeyOrTokenOrCode = "";
-            credentialHandler.ApplyCredentials();
         }
 
         private void OnCredentialsHandled(Uri uri, StoredAuthorization auth)
@@ -93,8 +83,8 @@ namespace Netherlands3D.Catalogs.Catalogs
             public readonly string Id;
             public readonly string Title;
             public readonly string Description;
-            public readonly string Path;               // endpoint, no query string
-            public readonly string CapabilitiesQuery;  // only used to discover layers
+            public readonly string Path;               
+            public readonly string CapabilitiesQuery; 
             public readonly string Protocol;
 
             public TygronService(string id, string title, string description,
@@ -108,9 +98,7 @@ namespace Netherlands3D.Catalogs.Catalogs
                 Protocol = protocol;
             }
         }
-
-        // NOTE: I kept your paths. Verify them against a real session
-        // (WMS is absolute from the host, WFS is relative to /api/session/).
+       
         private static readonly TygronService[] Services =
         {
             new TygronService("wms", "Tygron WMS", "Tygron Map Service",
@@ -127,10 +115,6 @@ namespace Netherlands3D.Catalogs.Catalogs
 
             return new Uri($"{uri.ToString().TrimEnd('/')}/{path}");
         }
-
-        // ---------------------------------------------------------------
-        // Session info
-        // ---------------------------------------------------------------
 
         public async Task LoadSessionInfoAsync()
         {
@@ -156,10 +140,6 @@ namespace Netherlands3D.Catalogs.Catalogs
             Metadata["loaded"] = info.loaded;
         }
 
-        // ---------------------------------------------------------------
-        // Browse / search
-        // ---------------------------------------------------------------
-
         public async Task<ICatalogItemCollection> BrowseAsync(Pagination pagination = null)
         {
             EnsureAuthorized();
@@ -179,7 +159,6 @@ namespace Netherlands3D.Catalogs.Catalogs
                 }
                 catch (Exception e)
                 {
-                    // One broken service shouldn't kill the whole catalog.
                     Debug.LogWarning($"Tygron {service.Protocol} could not be loaded: {e.Message}");
                 }
             }
@@ -202,32 +181,22 @@ namespace Netherlands3D.Catalogs.Catalogs
         private async Task<ICatalogItem> LoadServiceFolderAsync(TygronService service)
         {
             var endpoint = BuildServiceUrl(service.Path);
-
             var capabilitiesUri = new UriBuilder(endpoint) { Query = service.CapabilitiesQuery }.Uri;
             var sanitized = authorization.SanitizeUrl(capabilitiesUri);
             var xml = await GetAsync(BuildRequestUrl(sanitized, authorization));
-
-            //var records = ParseServiceRecords(service, endpoint, xml).ToArray();
             var records = ParseServiceRecords(service, endpoint, capabilitiesUri, xml).ToArray();
             if (records.Length == 0)
                 return null;
 
-            return new FolderItem(
-                service.Id,
-                service.Title,
-                service.Description,
-                new TygronItemPage(records, new Pagination())
-            );
+            return new FolderItem(service.Id, service.Title, service.Description, new TygronItemPage(records, new Pagination()));
         }
 
         private IEnumerable<ICatalogItem> ParseServiceRecords(TygronService service, Uri endpoint, Uri capabilitiesUri, string xml)
         {
             var records = new List<ICatalogItem>();
-
             if (service.Protocol == "WFS")
             {
                 var capabilities = new WfsGetCapabilities(capabilitiesUri, xml);
-
                 var version = capabilities.GetVersion();
                 var layerParameter = WfsGetCapabilities.ParameterNameOfTypeNameBasedOnVersion(version);
                 var outputFormat = capabilities.GetGeoJsonOutputFormatString();
@@ -262,14 +231,16 @@ namespace Netherlands3D.Catalogs.Catalogs
             else if (service.Protocol == "WMS")
             {
                 var capabilities = new WmsGetCapabilities(capabilitiesUri, xml);
-
                 foreach (var map in capabilities.GetMaps(256, 256, true))
                 {
+                    var crsType = map.spatialReferenceType;
+                    var crsValue = map.spatialReference;
+
                     var query =
                         $"SERVICE=WMS&VERSION={map.version}&REQUEST=GetMap" +
                         $"&LAYERS={Uri.EscapeDataString(map.name)}" +
                         $"&STYLES={Uri.EscapeDataString(map.style ?? "default")}" +
-                        $"&{map.spatialReferenceType}={Uri.EscapeDataString(map.spatialReference)}" +
+                        $"&{crsType}={Uri.EscapeDataString(crsValue)}" +
                         $"&FORMAT={Uri.EscapeDataString("image/png")}" +
                         "&TRANSPARENT=TRUE";
 
@@ -284,7 +255,8 @@ namespace Netherlands3D.Catalogs.Catalogs
                             { "layerName", map.name },
                             { "version", map.version },
                             { "layerParameter", "LAYERS" },
-                            { "requestType", "GetMap" }
+                            { "requestType", "GetMap" },
+                            { "crs", crsValue }
                         }
                     ));
                 }
@@ -293,22 +265,10 @@ namespace Netherlands3D.Catalogs.Catalogs
             return records;
         }
 
-        public RecordItem CreateServiceRecord(string id, string title, string description,
-            Uri url, string protocol, IDictionary<string, object> metadata = null)
+        public RecordItem CreateServiceRecord(string id, string title, string description, Uri url, string protocol, IDictionary<string, object> metadata = null)
         {
-            return new RecordItem(
-                id, title, description,
-                metadata: metadata ?? new Dictionary<string, object>(),
-                url: url,
-                protocol: protocol,
-                null,
-                authorization
-            );
+            return new RecordItem(id, title, description, metadata: metadata ?? new Dictionary<string, object>(), url: url, protocol: protocol, null, authorization);
         }
-
-        // ---------------------------------------------------------------
-        // Helpers
-        // ---------------------------------------------------------------
 
         private void EnsureAuthorized()
         {
@@ -366,8 +326,7 @@ namespace Netherlands3D.Catalogs.Catalogs
         {
             private readonly ICatalogItem[] items;
 
-            public TygronItemPage(ICatalogItem[] items, Pagination pagination)
-                : base(items, pagination)
+            public TygronItemPage(ICatalogItem[] items, Pagination pagination) : base(items, pagination)
             {
                 this.items = items;
             }
@@ -384,30 +343,22 @@ namespace Netherlands3D.Catalogs.Catalogs
                 return Task.FromResult(page);
             }
 
-            public override Task<ICatalogItem> GetAsync(string id)
-                => Task.FromResult(items.FirstOrDefault(i => i.Id == id));
+            public override Task<ICatalogItem> GetAsync(string id) => Task.FromResult(items.FirstOrDefault(i => i.Id == id));
 
             public override Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null)
             {
                 pagination ??= new Pagination();
                 query ??= "";
 
-                var filtered = items
-                    .Where(i => Contains(i.Title, query) || Contains(i.Description, query))
-                    .ToArray();
-
+                var filtered = items.Where(i => Contains(i.Title, query) || Contains(i.Description, query)).ToArray();
                 return Task.FromResult<ICatalogItemCollection>(new TygronItemPage(filtered, pagination));
             }
 
-            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null)
-                => throw new NotSupportedException("Expression-based searching is not supported by Tygron.");
+            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null) => throw new NotSupportedException("Expression-based searching is not supported by Tygron.");
 
-            protected override Task<BaseCatalogItemCollectionPage<ICatalogItem[]>> CreatePageAsyncInternal(
-                ICatalogItem[] src, Pagination p)
-                => Task.FromResult<BaseCatalogItemCollectionPage<ICatalogItem[]>>(new TygronItemPage(src, p));
+            protected override Task<BaseCatalogItemCollectionPage<ICatalogItem[]>> CreatePageAsyncInternal(ICatalogItem[] src, Pagination p) => Task.FromResult<BaseCatalogItemCollectionPage<ICatalogItem[]>>(new TygronItemPage(src, p));
 
-            private static bool Contains(string haystack, string needle)
-                => haystack != null && haystack.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
+            private static bool Contains(string haystack, string needle) => haystack != null && haystack.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }
