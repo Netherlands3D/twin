@@ -68,19 +68,19 @@ namespace Netherlands3D.AddressSearch
         //a relevance of zero means the collection will not be processed
         private static readonly Dictionary<string, string> Collections = new Dictionary<string, string>
             {
-                { "plaats", "0.7" },
+                { "plaats", "0.5" },
                 { "gemeentegebied", "1.0" },
-                { "woonplaats", "0.8" },
-                { "provinciegebied", "0.9" },
-                { "geografisch_gebied", "0.2" },
-                { "functioneel_gebied", "0.2" },
-                { "perceel", "0.1" },
-                { "gebouw", "0.3" },
+                { "woonplaats", "0.9" },
+                { "provinciegebied", "0.7" },
+                { "geografisch_gebied", "0.6" },
+                { "functioneel_gebied", "0.4" },
+                { "perceel", "0.2" },
+                { "gebouw", "0.4" },
                 { "wegdeel", "0.0" },
                 { "waterdeel", "0.0" },
                 { "spoorbaandeel", "0.0" },
                 { "inrichtingselement", "0.0" },
-                { "adres", "0.25" }
+                { "adres", "0.4" }
             };
 
         // Alle PDOK Location API data is CRS84 (lon, lat), dat is gelijk aan WGS84 maar dan met de volgorde lon/lat.
