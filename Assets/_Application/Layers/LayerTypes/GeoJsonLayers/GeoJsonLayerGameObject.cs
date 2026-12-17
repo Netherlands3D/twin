@@ -10,8 +10,8 @@ using Netherlands3D.Functionalities.ObjectInformation;
 using Netherlands3D.LayerStyles;
 using Netherlands3D.Twin.Layers.LayerTypes.Credentials.Properties;
 using Netherlands3D.Twin.Projects;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using Netherlands3D.Twin.Utility;
+using Netherlands3D.Web.Extensions;
 using UnityEngine.Events;
 
 namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
@@ -60,15 +60,22 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
         {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
             UpdateURL(urlPropertyData.Url);
+            
+            if (credentialHandler.Authorization != null)
+                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
         }
 
         protected virtual void UpdateURL(Uri storedUri)
         {
-            if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
-            {
-                HandleCredentials(storedUri, credentialHandler.Authorization);
-                return;
-            }
+            // if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
+            // {
+            //     HandleCredentials(storedUri, credentialHandler.Authorization);
+            //     return;
+            // }
+            
+            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
+            if (urlPropertyData != null) 
+                credentialHandler.SessionId = urlPropertyData.SessionId;
 
             credentialHandler.Uri = storedUri; //apply the URL from what is stored in the Project data
             credentialHandler.ApplyCredentials();
@@ -115,12 +122,19 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
         public override void OnLayerActiveInHierarchyChanged(bool isActive)
         {
             base.OnLayerActiveInHierarchyChanged(isActive);
+            
+            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
+            if (isActive && credentialHandler.Authorization != null)
+            {
+                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
+            }
+            
             if (!LayerData.HasValidCredentials) //in case we activate the layer for the first time, and we have invalid credentials, reset the loading flag and wait for valid credentials
             {
                 startLoadingDataWhenLayerBecomesActive = false;
                 return;
             }
-
+            
             if (isActive && startLoadingDataWhenLayerBecomesActive) //in case we activate the layer with valid credentials for the first time, and we are still waiting for a load, parse the data.
             {
                 var auth = credentialHandler.Authorization;
@@ -128,7 +142,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
                 StartLoadingData(uri, auth);
                 startLoadingDataWhenLayerBecomesActive = false;
             }
-
+            
             foreach (var layer in visualisationLayers)
             {
                 layer.OnLayerActiveInHierarchyChanged(isActive);

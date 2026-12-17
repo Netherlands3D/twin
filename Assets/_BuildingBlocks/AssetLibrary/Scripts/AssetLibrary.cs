@@ -1,20 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.AssetLibrary.Entries;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Catalogs.Catalogs;
-using Netherlands3D.Catalogs.Catalogs.Strategies;
-using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Events;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Functionalities.LayerPresets;
-using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Layers;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 
 namespace Netherlands3D.AssetLibrary
@@ -61,7 +58,7 @@ namespace Netherlands3D.AssetLibrary
             }
         }
         
-        public async Task InitializeCatalogs()
+        public void InitializeCatalogs()
         {
             Catalog = new InMemoryCatalog(
                 "application",
@@ -73,14 +70,6 @@ namespace Netherlands3D.AssetLibrary
             foreach (var entry in items)
             {
                 RegisterEntry(entry);
-            }
-
-            // Register extra catalogs as OGC API catalogs
-            // TODO: when we introduce extra types of remote Catalogs - make a service that detects the type of catalog
-            // and use the correct object construction
-            foreach (var extraCatalog in extraCatalogs)
-            {
-                Import(await OgcApiCatalog.CreateAsync(extraCatalog));
             }
         }
 
@@ -117,7 +106,26 @@ namespace Netherlands3D.AssetLibrary
         {
             if (catalogItem == null) return;
 
+            if(Catalog.Contains(catalogItem)) return;
+            
             Catalog.Add(catalogItem);
+        }
+
+        public void Replace(ICatalogItem oldCatalogItem, ICatalogItem newCatalogItem)
+        {
+            if (oldCatalogItem == null) return;
+            
+            bool removed = Catalog.Remove(oldCatalogItem.Id);
+            if(removed)
+            {
+                Catalog.Add(newCatalogItem);
+                Debug.Log($"{oldCatalogItem.Title} succesfully replaced with {newCatalogItem.Title}");
+            }
+        }
+
+        public async Task<ICatalogItem> GetCatalogItem(string identifier)
+        {
+            return await Catalog.GetAsync(identifier);
         }
 
         public async void Load(string id)
@@ -130,7 +138,7 @@ namespace Netherlands3D.AssetLibrary
         public void Load(RecordItem recordItem)
         {
             if (recordItem.Url.IsRemoteAsset())
-                App.Layers.AddFromUrl(recordItem.Url, new Public(recordItem.Url)); //todo: Exceptions should still be handled
+                App.Layers.AddFromUrl(recordItem.Url, recordItem.StoredAuthorization); //todo: Exceptions should still be handled
             else if (recordItem.Url.IsStreamingAssets())
                 App.Layers.Add(new AssetBundleLayerPreset.Args(recordItem.Url, recordItem.Title));
             else

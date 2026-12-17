@@ -38,6 +38,8 @@ namespace Netherlands3D.Twin.DataTypeAdapters
             //
             // Let op: bij grote bestanden of veel validaties kan performance relevant zijn,
             // dus alleen schema-validatie gebruiken als strikte structuurcontrole gewenst is.
+            
+            if(string.IsNullOrEmpty(localFile.LocalFilePath)) return false;
 
             using var reader = new StreamReader(localFile.LocalFilePath);
             

@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Netherlands3D.Twin.Functionalities.Catalogs;
+using Netherlands3D.Web;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -96,7 +98,7 @@ namespace Netherlands3D.DataTypeAdapters
             }
             
             // Find the proper adapter in a chain of responsibility
-            return AdapterChain(urlAndData);
+            return AdapterChain(urlAndData, auth);
         }
 
         /// <summary>
@@ -154,7 +156,7 @@ namespace Netherlands3D.DataTypeAdapters
         }
 
 
-        private object AdapterChain(LocalFile urlAndData)
+        private object AdapterChain(LocalFile urlAndData, StoredAuthorization auth)
         {
             // Check data type per adapter using order set in inspector
             foreach (var adapter in dataTypeAdapterInterfaces)
@@ -163,11 +165,30 @@ namespace Netherlands3D.DataTypeAdapters
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
                 OnAdapterFound.Invoke(adapter);
+                if(adapter is IAdapterWithStoredAuthorization adapterWithStoredAuthorization)
+                    adapterWithStoredAuthorization.SetStoredAuthorization(auth);
                 return adapter.Execute(urlAndData);
             }
 
             CouldNotFindAdapter.Invoke(urlAndData.SourceUrl);
             return null;
         }
+
+        public object RunAdapterChainForCatalog(StoredCatalog catalog)
+        {
+            var uriBuilder = new UriBuilder(catalog.Uri);
+            uriBuilder.SetQueryParameter("sessionId", catalog.Id.ToString());
+            var localFile = new LocalFile
+            {
+                SourceUrl = uriBuilder.Uri.ToString(),
+                LocalFilePath = ""
+            };
+            return AdapterChain(localFile, null);
+        }
+    }
+
+    internal interface IAdapterWithStoredAuthorization
+    {
+        void SetStoredAuthorization(StoredAuthorization storedAuthorization);
     }
 }

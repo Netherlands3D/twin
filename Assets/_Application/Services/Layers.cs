@@ -1,8 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
@@ -36,10 +36,25 @@ namespace Netherlands3D.Twin.Services
         public UnityEvent<LayerData, bool> LayerRemoved { get; } = new();
         public UnityEvent<LayerGameObject> VisualizationCreated = new();
 
-        private async void Awake()
+        private void Awake()
         {
             InitializeSpawner();
-            await assetLibrary.InitializeCatalogs();
+        }
+
+        private void OnEnable()
+        {
+            ProjectData.Current.OnDataChanged.AddListener(RefreshCatalogs);
+        }
+
+        private void OnDisable()
+        {
+            ProjectData.Current.OnDataChanged.RemoveListener(RefreshCatalogs);
+        }
+
+        private void RefreshCatalogs(ProjectData projectData)
+        {
+            assetLibrary.InitializeCatalogs();
+            ProjectData.Current.LoadCatalogsFromProjectData();
         }
 
         private void InitializeSpawner()
@@ -94,7 +109,16 @@ namespace Netherlands3D.Twin.Services
                 var layers = Add(r);
                 return layers; //NB. An empty array is considered a success
             }
-            throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
+            if(result == null)
+            {
+                throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
+            }
+            return new Layer[]{};
+        }
+
+        public void AddStoredCatalog(StoredCatalog catalog)
+        {
+            fromUrlImporter.RunAdapterChainForCatalog(catalog);
         }
 
         public Layer[] Add(LayerPresetResult result)

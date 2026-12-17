@@ -11,8 +11,12 @@ namespace Netherlands3D.OgcApi
         private readonly Resource<Collections> collectionsResource;
         private readonly Resource<ConformanceDeclaration> conformanceResource;
 
+        public Uri Uri => uri;
+        private Uri uri;
+
         public OgcApi(string baseUrl)
         {
+            this.uri = new Uri(baseUrl);
             baseUrl = baseUrl.TrimEnd('/');
             landingPageResource = new Resource<LandingPage>(new Uri($"{baseUrl}"));
             collectionsResource = new Resource<Collections>(new Uri($"{baseUrl}/collections"));

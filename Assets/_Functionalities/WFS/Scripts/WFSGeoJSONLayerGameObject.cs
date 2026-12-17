@@ -42,6 +42,8 @@ namespace Netherlands3D.Functionalities.Wfs
 
         protected override void HandleCredentials(Uri uri, StoredAuthorization auth)
         {
+            ClearCredentials();
+            
             if (auth.GetType() != typeof(Public))//if it is public, we don't want the property panel to show up
             {
                 InitProperty<CredentialsRequiredPropertyData>(LayerData.LayerProperties);
@@ -67,6 +69,11 @@ namespace Netherlands3D.Functionalities.Wfs
             LayerData.HasValidCredentials = true;
             cartesianTileWFSLayer.isEnabled = LayerData.ActiveInHierarchy;
             StartLoadingData(uri, auth);
+        }
+        
+        public void ClearCredentials()
+        {
+            cartesianTileWFSLayer.ClearConfig();
         }
         
         public void SetBoundingBox(BoundingBoxContainer boundingBoxContainer)

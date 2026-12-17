@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Netherlands3D.Coordinates;
 using Netherlands3D.Twin.Functionalities;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers.LayerTypes;
 using Netherlands3D.Twin.Layers.Properties;
 #if UNITY_EDITOR
@@ -50,6 +52,7 @@ namespace Netherlands3D.Twin.Projects
         public bool UseCurrentTime = false;
         [SerializeField, JsonProperty] public List<FunctionalityData> functionalities = new();
         [SerializeField, JsonProperty] private RootLayer rootLayer;
+        [SerializeField, JsonProperty] public List<StoredCatalog> storedCatalogs = new();
        
         [JsonIgnore]
         public RootLayer RootLayer
@@ -81,6 +84,7 @@ namespace Netherlands3D.Twin.Projects
             current = initialProjectTemplate;
             current.RootLayer = new RootLayer("RootLayer");
             current.functionalities = new();
+            current.storedCatalogs = new();
         }
 
         public void LoadVisualizations()
@@ -91,6 +95,24 @@ namespace Netherlands3D.Twin.Projects
                 if (layer.IsDisposed) continue; // the layerData was disposed by external initialization logic before the initial call to this function 
                 
                 App.Layers.VisualizeData(layer);
+            }
+        }
+
+        public void LoadCatalogsFromProjectData()
+        {
+            foreach (var storedCatalog in Current.storedCatalogs) 
+            {
+                try
+                {
+                    if(storedCatalog.Uri == null)continue;
+                    
+                    //App.Layers.AddFromUrl(storedCatalog.Uri, null);
+                    App.Layers.AddStoredCatalog(storedCatalog);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"Failed to load catalog {storedCatalog}: {e}");
+                }
             }
         }
         
@@ -123,6 +145,11 @@ namespace Netherlands3D.Twin.Projects
         public void ClearFunctionalityData()
         {
             functionalities.Clear();
+        }
+        
+        public void ClearCatalogData()
+        {
+            storedCatalogs.Clear();
         }
     }
 }

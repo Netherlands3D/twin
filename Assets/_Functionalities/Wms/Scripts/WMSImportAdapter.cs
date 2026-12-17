@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Functionalities.Wms.LayerPresets;
 using Netherlands3D.Legend;
@@ -11,14 +12,17 @@ using UnityEngine;
 namespace Netherlands3D.Functionalities.Wms
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/WMSImportAdapter", fileName = "WMSImportAdapter", order = 0)]
-    public class WMSImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>
+    public class WMSImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>, IAdapterWithStoredAuthorization
     {
         [SerializeField] private WMSLayerGameObject layerPrefab;
+        private StoredAuthorization storedAuthorization;
 
         public bool Supports(LocalFile localFile)
         {
             var cachedDataPath = localFile.LocalFilePath;
             var url = OgcWebServicesUtility.NormalizeUrl(localFile.SourceUrl);
+            
+            if(string.IsNullOrEmpty(cachedDataPath)) return false;
 
             var bodyContents = File.ReadAllText(cachedDataPath);
 
@@ -90,7 +94,15 @@ namespace Netherlands3D.Functionalities.Wms
 
         private LayerPresetArgs CreatePreset(MapFilters mapFilters, Uri url, bool defaultEnabled)
         {
-            return new WmsLayerPreset.Args(url, mapFilters, defaultEnabled);
+            string sessionId = null;
+            if(storedAuthorization != null && storedAuthorization is SessionToken)//todo make generic
+                sessionId = ((SessionToken)storedAuthorization).SessionId;
+            return new WmsLayerPreset.Args(url, mapFilters, defaultEnabled, sessionId);
+        }
+
+        public void SetStoredAuthorization(StoredAuthorization storedAuthorization)
+        {
+            this.storedAuthorization  = storedAuthorization;
         }
     }
 }

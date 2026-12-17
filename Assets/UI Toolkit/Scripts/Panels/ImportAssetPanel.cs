@@ -1,12 +1,15 @@
 using System;
+using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
@@ -20,6 +23,7 @@ namespace Netherlands3D.UI.Panels
     {
         public override string Title => "Importeren";
         
+        private AssetLibrary.AssetLibrary assetLibrary;
         private Breadcrumb breadcrumb;
         private ListViewItem uploadButton;
         private ListViewItem goToAssetLibraryButton;
@@ -36,9 +40,13 @@ namespace Netherlands3D.UI.Panels
 
         private VisualElement mainSection;
         private SelectionAreaPanel selectionAreaSection;
-        
-        public ImportAssetPanel() 
+
+        public ImportAssetPanel(){
+        }
+
+        public ImportAssetPanel(AssetLibrary.AssetLibrary assetLibrary) : this()
         {
+            this.assetLibrary = assetLibrary;
             this.CloneComponentTree("Panels");
             this.AddComponentStylesheet("Panels");
             
@@ -67,7 +75,10 @@ namespace Netherlands3D.UI.Panels
             //we dont want to show the warning first but immediately start with the input of credentials instead
             credentialPanel.StartWithInput();
 
-            RegisterCallback<DetachFromPanelEvent>(_ => { credentialHandler.OnAuthorizationHandled.RemoveListener(HandleCredentials); });
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                credentialHandler.OnAuthorizationHandled.RemoveListener(HandleCredentials);
+            });
 
             importUriField.RegisterCallback<NavigationSubmitEvent>(OnSubmit, TrickleDown.TrickleDown);
 
@@ -126,6 +137,7 @@ namespace Netherlands3D.UI.Panels
             {
                 credentialPanel.SetAcceptedState();
                 credentialPanel.Show(false);
+               
                 AddLayerFromUrl(uri, auth);
             }
             else
@@ -180,7 +192,7 @@ namespace Netherlands3D.UI.Panels
 
                 importUriField.value = string.Empty;
                 importSucceeded.Invoke();
-                // Hide(); //todo should this be a listener on importSucceeded?
+                
                 ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
             }
             catch (Exception e)

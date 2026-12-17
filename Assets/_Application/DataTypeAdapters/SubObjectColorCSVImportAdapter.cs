@@ -21,6 +21,8 @@ namespace Netherlands3D.Twin.DataTypeAdapters
 
         public bool Supports(LocalFile localFile)
         {
+            if(string.IsNullOrEmpty(localFile.LocalFilePath)) return false;
+            
             return new CartesianTileSubObjectColorCsv(localFile.LocalFilePath).IsValid();
         }
 

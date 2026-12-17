@@ -1,7 +1,7 @@
+using System;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Twin.Layers.LayerTypes;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit.Scripts;
@@ -9,6 +9,7 @@ using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.UI_Toolkit;
+using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
@@ -37,6 +38,7 @@ namespace Netherlands3D.UI.Panels
             breadcrumb = this.Q<Breadcrumb>();
             importButton = this.Q<Button>("ImportButton");
             importButton.RegisterCallback<ClickEvent>(ImportAssets);
+           
 
             // Virtualization and selection
             listView.virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight;
@@ -44,6 +46,7 @@ namespace Netherlands3D.UI.Panels
 
             listView.makeItem = MakeListViewItem;
             listView.bindItem = BindListViewItem;
+            listView.unbindItem = UnBindListViewItem;
             breadcrumb.CrumbClicked += OnBreadcrumbClicked;
 
             RegisterCallback<AttachToPanelEvent>(_ =>
@@ -105,26 +108,6 @@ namespace Netherlands3D.UI.Panels
         { 
             var assetLibraryListViewItem = new AssetLibraryListViewItem();
             var listViewItem = new ListViewItem(assetLibraryListViewItem);
-            listViewItem.RegisterCallback<ClickEvent>(async _ =>
-            {
-                if (listViewItem.userData is not ICatalogItem item)
-                    return;
-
-                switch (item)
-                {
-                    case ICatalog catalog:
-                        {                            
-                            await OpenFolder(catalog.Title, await catalog.BrowseAsync());
-                            break;
-                        }
-
-                    case ICatalogItemCollection collection:
-                        {
-                            await OpenFolder(item.Title, collection);
-                            break;
-                        }
-                }
-            });
             return listViewItem;
         }
 
@@ -167,18 +150,31 @@ namespace Netherlands3D.UI.Panels
 
         private void BindListViewItem(VisualElement item, int index)
         {
-            if (item is not ListViewItem listViewItem) return;
-
-            AssetLibraryListViewItem assetItem = listViewItem.Q<AssetLibraryListViewItem>();
-
+            AssetLibraryListViewItem assetItem = item.Q<AssetLibraryListViewItem>();
             ICatalogItem catalogItem = listView.itemsSource[index] as ICatalogItem;
+            assetItem.SetCatalogItem(catalogItem);
             assetItem.LabelText = catalogItem.Title;
+            assetItem.OnClickItem.AddListener(OnClick);
+            
             var icon = catalogItem switch
             {
                 ICatalogItemCollection => IconImage.FOLDER,
                 ICatalog => IconImage.LIBRARY,
                 _ => IconImage.MAP
             };
+
+            if (catalogItem is ICatalogWithAuthorization catalogWithAuthorization)
+            {
+                bool isCredentialsNeeded = catalogWithAuthorization.StoredAuthorization == null;
+                item.EnableInClassList("credentials-needed", isCredentialsNeeded);
+                assetItem.SetToggleVisible(isCredentialsNeeded);
+                
+            }
+            else
+            {
+                item.EnableInClassList("credentials-needed", false);
+                assetItem.SetToggleVisible(false);
+            }
 
             RecordItem recordItem = catalogItem as RecordItem;
             if(recordItem != null)
@@ -201,7 +197,31 @@ namespace Netherlands3D.UI.Panels
             }
 
             assetItem.Image = icon;
-            listViewItem.userData = catalogItem;
+            item.userData = catalogItem;
+        }
+        
+        private void UnBindListViewItem(VisualElement item, int index)
+        {
+            AssetLibraryListViewItem assetItem = item.Q<AssetLibraryListViewItem>();
+            assetItem.OnClickItem.RemoveListener(OnClick);
+        }
+
+        private async void OnClick(ICatalogItem item)
+        {
+            switch (item)
+            {
+                case ICatalog catalog:
+                {       
+                    await OpenFolder(catalog.Title, await catalog.BrowseAsync());
+                    break;
+                }
+
+                case ICatalogItemCollection collection:
+                {
+                    await OpenFolder(item.Title, collection);
+                    break;
+                }
+            }
         }
     }
 }

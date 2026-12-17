@@ -9,9 +9,10 @@ namespace Netherlands3D.Catalogs
     /// </summary>
     public interface ICatalogItem
     {
-        string Id { get; }
+        public string Id { get; }
         string Title { get; }
         string Description { get; }
         IDictionary<string, object> Metadata { get; }
+        Uri Uri  { get; }
     }
 }

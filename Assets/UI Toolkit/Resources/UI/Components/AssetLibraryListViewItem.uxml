@@ -7,4 +7,5 @@
 >   
     <nl3d:Icon/>
     <ui:Label class="asset-library-listview-item__label"/>
+    <nl3d:Toggle name="PropertyToggle" icon="AdjustmentsHorizontal" toggle-style="IconOnly" tooltip="Credentials invoeren" class="asset-library-list-view-item__property-toggle"/>
 </ui:UXML>

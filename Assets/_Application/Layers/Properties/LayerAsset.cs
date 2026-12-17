@@ -1,6 +1,6 @@
 using System;
 using Netherlands3D.Twin.Layers.Properties;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
+using Netherlands3D.Web.Extensions;
 
 namespace Netherlands3D.Twin.Layers.Properties
 {

@@ -10,6 +10,7 @@ namespace Netherlands3D.Twin.Layers.Properties
     public class LayerURLPropertyData : LayerPropertyData, ILayerPropertyDataWithAssets
     {
         [DataMember] protected Uri url;
+        [DataMember] protected string sessionId;
 
         [JsonIgnore] public readonly UnityEvent<Uri> OnUrlChanged = new();
 
@@ -24,14 +25,22 @@ namespace Netherlands3D.Twin.Layers.Properties
             }
         }
 
+        [JsonIgnore]
+        public string SessionId
+        {
+            get => sessionId;
+            set => sessionId = value;
+        }
+
         public LayerURLPropertyData()
         {
             
         }
 
-        public LayerURLPropertyData(Uri url)
+        public LayerURLPropertyData(Uri url, string sessionId = null)
         {
             this.url = url;
+            this.sessionId = sessionId;
         }
 
         public IEnumerable<LayerAsset> GetAssets()

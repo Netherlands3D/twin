@@ -32,7 +32,8 @@ MonoBehaviour:
   panelType:
     _assemblyQualifiedName: Netherlands3D.UI.Panels.ImportAssetPanel, eu.netherlands3d.twin,
       Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-  panelArgs: []
+  panelArgs:
+  - {fileID: 11400000, guid: 3bf729bef28e27c42b3fbea257a6a5a4, type: 2}
   functionalityPrefabs: []
   open: 0
   available: 1

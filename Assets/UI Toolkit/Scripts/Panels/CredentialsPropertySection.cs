@@ -56,7 +56,9 @@ namespace Netherlands3D.UI.Panels
 
         public void LoadProperties(List<LayerPropertyData> properties)
         {
-            credentialHandler.Uri = properties.Get<LayerURLPropertyData>().Url;
+            LayerURLPropertyData propertyData = properties.Get<LayerURLPropertyData>();
+            credentialHandler.Uri = propertyData.Url;
+            credentialHandler.SessionId = propertyData.SessionId;
             credentialHandler.ApplyCredentials();
         }
     }
