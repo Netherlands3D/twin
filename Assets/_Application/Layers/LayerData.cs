@@ -282,7 +282,7 @@ namespace Netherlands3D.Twin.Layers
             var copy = (LayerData)JsonConvert.DeserializeObject(serializedSource, GetType(), settings);
 
             SetUUIDsRecursive(copy);
-            SetParentsRecursive(copy);
+            InitializeParentsRecursive(copy);
             
             return copy;
 
@@ -297,18 +297,19 @@ namespace Netherlands3D.Twin.Layers
                 foreach (var child in layerData.children)
                 {
                     SetUUIDsRecursive(child);
-                    child.parent = layerData;
                 }
             }
 
-            void SetParentsRecursive(LayerData layerData)
+            void InitializeParentsRecursive(LayerData layerData)
             {
                 foreach (var child in layerData.children)
                 {
-                    child.parent = layerData;
-                    SetParentsRecursive(child);
+                    child.InitializeParent(layerData);
+                    InitializeParentsRecursive(child);
                 }
             }
+
+            
         }
         
         public void SetParent(LayerData newParent, int siblingIndex = -1)
