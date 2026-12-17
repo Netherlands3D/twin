@@ -50,7 +50,7 @@ public class FirstPersonViewManipulator : DragManipulator
         isPointerOverUI = isPointerOverUI && picked != draggedElement;
         if (!isPointerOverUI)
         {
-            App.UIRoot.EnableFPVUI();
+            ServiceLocator.GetService<FirstPersonViewerUIBehaviour>().EnableFPVUI();
             EnterFPVMode();
         }
 

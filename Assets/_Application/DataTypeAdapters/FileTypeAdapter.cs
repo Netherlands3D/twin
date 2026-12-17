@@ -66,17 +66,32 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 if (adapter.Supports(localFile))
                 {
                     var preset = adapter.Execute(localFile);
+
+                    if (preset is ProjectData)
+                        return;
                     
                     if (preset is LayerPresetResult result)
                     {
                         App.Layers.Add(result);
+                        return;
                     }
-                    else if (preset is LayerPresetArgs layerPresetArgs) 
+                    
+                    if (preset is LayerPresetArgs layerPresetArgs) 
                     {
                         App.Layers.Add(layerPresetArgs);
+                        return;
                     }
                 }
             }
+            
+            Debug.LogError("Geen enkele importadapter ondersteunt dit formaat.");
+            //TODO: Show snackbar message
+            
+            App.Snackbar.DisplayError("Dit bestand kan niet worden ingeladen.");
+            
         }
+        
+        
+        
     }
 }

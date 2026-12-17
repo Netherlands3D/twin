@@ -2,6 +2,7 @@ using System.IO;
 using Netherlands3D.Coordinates;
 using System.Runtime.InteropServices;
 using System.Text; //used in the preprocessor block
+using Netherlands3D.Twin.Projects;
 using RuntimeHandle;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +17,7 @@ namespace Netherlands3D.Twin.Utility
         void Update()
         {
             // Using new inputsystem to detect if shift+E is pressed
-            if (Keyboard.current.leftShiftKey.isPressed && Keyboard.current.cKey.wasPressedThisFrame)
+            if (Keyboard.current.leftShiftKey.isPressed && Keyboard.current.cKey.wasPressedThisFrame && !ProjectData.Current.ReadOnly)
             {
                 Debug.Log("Exporting selected object to CityJSON");
                 ExportSelectedObjectCityJSON();

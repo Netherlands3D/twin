@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Projects;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI.ExtensionMethods;
 using UnityEditor;
@@ -66,13 +67,28 @@ namespace Netherlands3D.UI.Components
 
                 UpdateExpandedClass(value);
 
+                ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
                 // Mark last button (for override border radius)
                 schedule.Execute(UpdateLastButtonClass).ExecuteLater(0);
+            });
+            
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                ProjectData.Current.OnDataChanged.RemoveListener(OnProjectDataChanged);
             });
             
 #if !UNITY_EDITOR && UNITY_WEBGL
             ExitButton.EnableInClassList(UtilityClassConstants.HIDDEN, true);
 #endif
+        }
+
+        private void OnProjectDataChanged(ProjectData newProject)
+        {
+            SaveProjectButton.SetEnabled(!newProject.ReadOnly);
+            if (newProject.ReadOnly)
+                SaveProjectButton.tooltip = "Dit project staat ingesteld op \"alleen lezen\"";
+            else
+                SaveProjectButton.tooltip = "Sla het huidige project op";
         }
 
         public void Open()

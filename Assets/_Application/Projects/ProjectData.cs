@@ -24,6 +24,7 @@ namespace Netherlands3D.Twin.Projects
         [Header("Serialized data")] public int Version = 2;
         public string SavedTimestamp = "";
         public string UUID = "";
+        public bool ReadOnly = false;
         private double[] cameraPosition = new double[3]; //X, Y, Z,- Assume RD for now
 
         public double[] CameraPosition
@@ -44,7 +45,6 @@ namespace Netherlands3D.Twin.Projects
             set
             {
                 currentDateTime = value;
-                OnCurrentDateTimeChanged.Invoke(value);
             }
         }
         public bool UseCurrentTime = false;
@@ -61,8 +61,7 @@ namespace Netherlands3D.Twin.Projects
                 rootLayer.ReconstructParentsRecursive();
             }
         }
-
-        [NonSerialized] public UnityEvent<DateTime> OnCurrentDateTimeChanged = new();
+      
         [NonSerialized] public UnityEvent<ProjectData> OnDataChanged = new();
         [NonSerialized] public UnityEvent<Coordinate> OnCameraPositionChanged = new();
 
