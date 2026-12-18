@@ -12,6 +12,7 @@ using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers.Properties;
 using Netherlands3D.Twin.Services;
+using Netherlands3D.Twin.Utility;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using SFB;
@@ -328,7 +329,7 @@ namespace Netherlands3D.Twin.Projects
             var extensions = new[]{new ExtensionFilter("Netherlands3D Project", ProjectFileExtension)};
             var downloadsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
             var fileTargetPath = StandaloneFileBrowser.SaveFilePanel("Save project", downloadsDirectory, fileName, extensions);
-            if (!string.IsNullOrEmpty(fileTargetPath))
+            if (!string.IsNullOrEmpty(fileTargetPath) && !FilePathUtils.AreEqual(lastSavePath, fileTargetPath))
             {
                 try
                 {
@@ -344,7 +345,8 @@ namespace Netherlands3D.Twin.Projects
             // Request using file write dialog of unity editor where to copy the file from lastSavePath path
             var fileName = Path.GetFileName(lastSavePath);
             var fileTargetPath = EditorUtility.SaveFilePanel("Save project", Application.persistentDataPath, fileName, ProjectFileExtension);
-            if (fileTargetPath.Length > 0)
+
+            if (fileTargetPath.Length > 0 && !FilePathUtils.AreEqual(lastSavePath, fileTargetPath))
             {
                 File.Copy(lastSavePath, fileTargetPath, true);
             }
