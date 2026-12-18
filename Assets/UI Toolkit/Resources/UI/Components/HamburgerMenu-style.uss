@@ -86,3 +86,6 @@
     margin-right: var(--spacing-2);
 }
 
+.hamburger-menu__group .button:disabled {
+    border-color: transparent;
+}
