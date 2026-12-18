@@ -328,7 +328,7 @@ namespace Netherlands3D.Twin.Projects
             var extensions = new[]{new ExtensionFilter("Netherlands3D Project", ProjectFileExtension)};
             var downloadsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
             var fileTargetPath = StandaloneFileBrowser.SaveFilePanel("Save project", downloadsDirectory, fileName, extensions);
-            if (!string.IsNullOrEmpty(fileTargetPath))
+            if (!string.IsNullOrEmpty(fileTargetPath) && lastSavePath != fileTargetPath)
             {
                 try
                 {
@@ -344,7 +344,7 @@ namespace Netherlands3D.Twin.Projects
             // Request using file write dialog of unity editor where to copy the file from lastSavePath path
             var fileName = Path.GetFileName(lastSavePath);
             var fileTargetPath = EditorUtility.SaveFilePanel("Save project", Application.persistentDataPath, fileName, ProjectFileExtension);
-            if (fileTargetPath.Length > 0)
+            if (fileTargetPath.Length > 0 && lastSavePath != fileTargetPath)
             {
                 File.Copy(lastSavePath, fileTargetPath, true);
             }
