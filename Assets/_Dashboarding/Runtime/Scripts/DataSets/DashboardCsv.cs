@@ -14,7 +14,7 @@ namespace Netherlands3D.Dashboarding.DataSets
     {
         private static readonly string[] RequiredHeaders =
         {
-            "Type", "Blok", "Planproduct", "Datum indiening", "Segment", "Kamers", "Min GBO",
+            "Type", "Blok", "Planproduct", "Segment", "Kamers", "Min GBO",
             "Aantal woningen", "Categorie", "BVO", "Programma", "Afwijking"
         };
 
@@ -131,16 +131,17 @@ namespace Netherlands3D.Dashboarding.DataSets
 
                 var block = ReadText("Blok");
                 var phase = ReadText("Planproduct");
+                if (!string.IsNullOrEmpty(phase) && !DashboardData.Phases.Contains(phase, StringComparer.OrdinalIgnoreCase))
+                    issues.Add("'Planproduct': kies BBP, SO, VO of DO");
                 switch (ReadText("Type"))
                 {
                     case "Wonen":
-                        Require("Blok", "Planproduct", "Segment", "Kamers");
-                        var date = ReadValue<DateTime>("Datum indiening", ReadDate, "gebruik JJJJ-MM-DD");
+                        Require("Blok", "Planproduct", "Segment");
                         var rooms = ReadValue<int>("Kamers", ReadInteger, "vul een geheel getal vanaf 0 in");
                         var area = ReadValue<decimal>("Min GBO", ReadDecimal, "vul een getal vanaf 0 in");
                         var count = ReadValue<int>("Aantal woningen", ReadInteger, "vul een geheel getal vanaf 0 in");
                         if (issues.Count == 0)
-                            housing.Add(new DashboardData.HousingRow(block, phase, date, ReadText("Segment"), rooms, area, count));
+                            housing.Add(new DashboardData.HousingRow(block, phase, ReadText("Segment"), rooms, area, count));
                         break;
                     case "Niet-wonen":
                         Require("Blok", "Planproduct", "Categorie");
@@ -250,11 +251,6 @@ namespace Netherlands3D.Dashboarding.DataSets
             while (csv.Context.Record.Length == 0);
 
             return true;
-        }
-
-        private static DateTime? ReadDate(string value)
-        {
-            return string.IsNullOrEmpty(value) ? null : DateTime.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         private static int? ReadInteger(string value)
