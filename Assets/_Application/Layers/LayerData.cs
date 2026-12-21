@@ -24,7 +24,7 @@ namespace Netherlands3D.Twin.Layers
         [JsonIgnore] public bool IsNew { get; private set; } = true;
         [SerializeField, DataMember] protected string name;
         [SerializeField, DataMember] protected bool activeSelf = true;
-        
+
         /// <summary>
         /// The default color of a layer.
         /// 
@@ -41,7 +41,7 @@ namespace Netherlands3D.Twin.Layers
         [SerializeField, DataMember] protected List<LayerData> children = new();
         [JsonIgnore] protected LayerData parent; //not serialized to avoid a circular reference
         [JsonIgnore] protected int rootId = -1;
-        [SerializeField, DataMember] protected List<LayerPropertyData> layerProperties = new();        
+        [SerializeField, DataMember] protected List<LayerPropertyData> layerProperties = new();
 
         [JsonIgnore] private bool hasValidCredentials = true; //assume credentials are not needed. not serialized because we don't save credentials
 
@@ -125,6 +125,17 @@ namespace Netherlands3D.Twin.Layers
 
                 return ParentLayer.ActiveInHierarchy && activeSelf;
             }
+        }
+        
+        public bool HasSelectedAncestor() 
+        {
+            var parentLayer = this.ParentLayer;
+            while (parentLayer != null)
+            {
+                if (parentLayer.IsSelected)  return true;
+                parentLayer = parentLayer.ParentLayer;
+            }
+            return false;
         }
 
         [JsonIgnore] public List<LayerPropertyData> LayerProperties
@@ -263,6 +274,44 @@ namespace Netherlands3D.Twin.Layers
             this.layerProperties = layerProperties ?? new List<LayerPropertyData>();
         }
 
+        public LayerData CreateDuplicate()
+        {
+            var settings = ProjectDataHandler.SerializerSettings;
+            
+            var serializedSource = JsonConvert.SerializeObject(this, settings);
+            var copy = (LayerData)JsonConvert.DeserializeObject(serializedSource, GetType(), settings);
+
+            SetUUIDsRecursive(copy);
+            InitializeParentsRecursive(copy);
+            
+            return copy;
+
+            void SetUUIDsRecursive(LayerData layerData)
+            {
+                layerData.UUID = Guid.NewGuid();
+                foreach (var layerProperty in copy.layerProperties)
+                {
+                    layerProperty.UUID = Guid.NewGuid();
+                }
+
+                foreach (var child in layerData.children)
+                {
+                    SetUUIDsRecursive(child);
+                }
+            }
+
+            void InitializeParentsRecursive(LayerData layerData)
+            {
+                foreach (var child in layerData.children)
+                {
+                    child.InitializeParent(layerData);
+                    InitializeParentsRecursive(child);
+                }
+            }
+
+            
+        }
+        
         public void SetParent(LayerData newParent, int siblingIndex = -1)
         {
             if (newParent == null)
