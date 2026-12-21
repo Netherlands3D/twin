@@ -1,12 +1,10 @@
-using System;
 using System.Collections.Generic;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Projects;
-using Netherlands3D.UI_Toolkit;
+using Netherlands3D.UI_Toolkit; //used in preprocessor block
 using Netherlands3D.UI.ExtensionMethods;
-using UnityEditor;
-using UnityEngine.Events;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Netherlands3D.UI.Components
@@ -67,20 +65,21 @@ namespace Netherlands3D.UI.Components
 
                 UpdateExpandedClass(value);
 
-                ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
+                ProjectData.Current?.OnDataChanged.AddListener(OnProjectDataChanged);
                 // Mark last button (for override border radius)
                 schedule.Execute(UpdateLastButtonClass).ExecuteLater(0);
             });
             
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
-                ProjectData.Current.OnDataChanged.RemoveListener(OnProjectDataChanged);
+                ProjectData.Current?.OnDataChanged.RemoveListener(OnProjectDataChanged);
             });
             
 #if !UNITY_EDITOR && UNITY_WEBGL
             ExitButton.EnableInClassList(UtilityClassConstants.HIDDEN, true);
 #endif
         }
+        
 
         private void OnProjectDataChanged(ProjectData newProject)
         {
