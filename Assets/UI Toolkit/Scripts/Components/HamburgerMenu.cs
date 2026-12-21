@@ -1,12 +1,9 @@
-using System;
 using System.Collections.Generic;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
 using Netherlands3D.Twin.Projects;
-using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI.ExtensionMethods;
-using UnityEditor;
-using UnityEngine.Events;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Netherlands3D.UI.Components
@@ -68,10 +65,11 @@ namespace Netherlands3D.UI.Components
                 UpdateExpandedClass(value);
 
                 #if UNITY_EDITOR //in the editor we have usually start from the main scene for convenience, but then the ProjectData.Current is not initialized yet. Somehow this exception causes the builds to fail in the pipeline, so we add a frame delay to fix this
-                schedule.Execute(RegisterProjectDataChangedListener).ExecuteLater(0);
-                #else
-                RegisterProjectDataChangedListener();
+                if (ProjectData.Current == null)
+                    Debug.LogError("ProjectData.Current is null, this should only happen when starting the app from the main scene. You should not get this error after the ConfigLoader scene.");
+                else
                 #endif
+                    ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
                 // Mark last button (for override border radius)
                 schedule.Execute(UpdateLastButtonClass).ExecuteLater(0);
             });
@@ -85,11 +83,7 @@ namespace Netherlands3D.UI.Components
             ExitButton.EnableInClassList(UtilityClassConstants.HIDDEN, true);
 #endif
         }
-
-        private void RegisterProjectDataChangedListener()
-        {
-            ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
-        }
+        
 
         private void OnProjectDataChanged(ProjectData newProject)
         {
