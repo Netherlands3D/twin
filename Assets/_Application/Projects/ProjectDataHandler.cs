@@ -1,20 +1,17 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using ICSharpCode.SharpZipLib.Core;
 using ICSharpCode.SharpZipLib.Zip;
 using JetBrains.Annotations;
 using Netherlands3D.Credentials;
 using Netherlands3D.DataTypeAdapters;
-using Netherlands3D.Functionalities.AssetBundles;
 using Netherlands3D.Services;
 using Netherlands3D.Twin.Layers.Properties;
-using Netherlands3D.Twin.Services;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using SFB;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -30,7 +27,7 @@ namespace Netherlands3D.Twin.Projects
         [DllImport("__Internal")]
         [UsedImplicitly]
         private static extern void PreventDefaultShortcuts();
-        
+
         [DllImport("__Internal")]
         private static extern void DownloadFromIndexedDB(string filename, string callbackObjectName, string callbackMethodName);
 
@@ -41,7 +38,7 @@ namespace Netherlands3D.Twin.Projects
         [UsedImplicitly] private DataTypeChain fileImporter; // don't remove, this is used in LoadDefaultProject()
         [UsedImplicitly] private CredentialHandler credentialHandler; // don't remove, this is used in LoadDefaultProject()
         [SerializeField] private string defaultProjectFileName = "ProjectTemplate.nl3d";
-       [SerializeField] private InputActionAsset applicationActionMap;
+        [SerializeField] private InputActionAsset applicationActionMap;
 
         public UnityEvent OnSaveStarted;
         public UnityEvent OnSaveCompleted;
@@ -50,14 +47,22 @@ namespace Netherlands3D.Twin.Projects
         public UnityEvent OnLoadFailed;
 
         private static ProjectDataHandler instance;
-        
+
         private string DefaultFileName = "NL3D_Project_";
+        private string EncryptedFileName = "NL3D_Project_Encrypted_";
         private string ProjectFileExtension = "nl3d";
         private string ProjectJsonFileNameInZip = "project.json";
 
         private ZipOutputStream zipOutputStream;
 
         private string lastSavePath;
+        
+        public UnityEvent PasswordRequested = new();
+        public UnityEvent<bool> PasswordAccepted = new();
+        private string password = null;
+        private bool passwordAccepted = false;
+        private bool cancelPasswordRequest = false;
+        private string fileWithPasswordPath;
 
         public static ProjectDataHandler Instance
         {
@@ -74,7 +79,7 @@ namespace Netherlands3D.Twin.Projects
         private void Awake()
         {
             gameObject.name = gameObject.name + Guid.NewGuid();
-            
+
             if (ProjectData.Current == null)
             {
                 Debug.LogError("Current ProjectData object reference is not set in ProjectData", this.gameObject);
@@ -88,7 +93,6 @@ namespace Netherlands3D.Twin.Projects
             //Prevent default browser shortcuts for saving and undo/redo
             PreventDefaultShortcuts();
 #endif
-          
         }
 
         private void Start()
@@ -100,55 +104,13 @@ namespace Netherlands3D.Twin.Projects
         {
             FileOpenService fileOpenService = ServiceLocator.GetService<FileOpenService>();
             fileOpenService.AddSupportedDragAndDropExtention("nl3d");
-            
+
             credentialHandler.OnAuthorizationHandled.AddListener(fileImporter.DetermineAdapter);
-            
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).onOpen.AddListener(OpenProject);
-            tools.GetTool(ToolType.SaveProject).onOpen.AddListener(SaveProject);
-            
-            InputService input =  ServiceLocator.GetService<InputService>();
-            input.OpenProjectAction.performed += OpenProject;
-            input.SaveProjectAction.performed += SaveProject;
         }
 
         private void OnDisable()
         {
             credentialHandler.OnAuthorizationHandled.RemoveListener(fileImporter.DetermineAdapter);
-            
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).onOpen.RemoveListener(OpenProject);
-            tools.GetTool(ToolType.SaveProject).onOpen.RemoveListener(SaveProject);
-            
-            InputService input =  ServiceLocator.GetService<InputService>();
-            input.OpenProjectAction.performed -= OpenProject;
-            input.SaveProjectAction.performed -= SaveProject;
-        }
-
-        private void OpenProject(InputAction.CallbackContext ctx) => OpenProject();
-        private void SaveProject(InputAction.CallbackContext ctx) => SaveProject();
-
-        private void OpenProject()
-        {
-            FileOpenService fileOpenService = ServiceLocator.GetService<FileOpenService>();
-            fileOpenService.OpenFile("nl3d");
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.OpenProject).Close();
-        }
-
-        private void SaveProject()
-        {
-            if(ProjectData.Current.ReadOnly)
-            {
-                ServiceLocator.GetService<SnackbarService>().DisplayMessage("Dit project staat ingesteld op \"alleen lezen\"");
-            }
-            else
-            {
-                SaveAsFile();
-            }
-            
-            ToolService tools = ServiceLocator.GetService<ToolService>();
-            tools.GetTool(ToolType.SaveProject).Close();
         }
 
         private void LoadDefaultProject()
@@ -162,48 +124,45 @@ namespace Netherlands3D.Twin.Projects
 #else
             var filePath = Path.Combine(Application.persistentDataPath, Application.streamingAssetsPath, defaultProjectFileName);
             Debug.Log("loading default project file: " + filePath);
-            LoadFromFile(filePath);
+            LoadFromFile(filePath, null);
 #endif
         }
 
-        public ProjectData LoadFromFile(string filePath)
+        public ProjectData LoadFromFile(string filePath, string password)
         {
             OnLoadStarted.Invoke();
 
             if (filePath.ToLower().EndsWith(".nl3d"))
             {
                 Debug.Log("loading nl3d file: " + filePath);
-                App.Layers.Remove(ProjectData.Current.RootLayer);
-                ProjectData.Current.ClearFunctionalityData();
-                ProjectData.Current.ReadOnly = false; //reset to false since older project data did not have this field in the data
-            
-                Resources.UnloadUnusedAssets();
-
-                // Open the zip file
+                // // Open the zip file
                 using FileStream fs = File.OpenRead(filePath);
 
                 //Extract specific project.json from zip using CsharpLib
                 using ZipFile zf = new(fs);
-
+                zf.Password = password;
+                
                 foreach (ZipEntry zipEntry in zf)
                 {
                     // TODO: this does not yet support directories
                     if (!zipEntry.IsFile) continue;
-
+                    
                     using Stream zipStream = zf.GetInputStream(zipEntry);
                     if (zipEntry.Name == ProjectJsonFileNameInZip)
                     {
                         using StreamReader sr = new(zipStream);
                         string json = sr.ReadToEnd();
 
+                        ClearCurrentProject();
                         LoadJSON(json);
                         continue;
                     }
-                
+
                     string fullZipToPath = Path.Combine(Application.persistentDataPath, zipEntry.Name);
                     using FileStream streamWriter = File.Create(fullZipToPath);
                     zipStream.CopyTo(streamWriter);
                 }
+
                 var project = ProjectData.Current;
 
                 SetReadOnlyTools(project.ReadOnly);
@@ -213,6 +172,15 @@ namespace Netherlands3D.Twin.Projects
 
             OnLoadFailed.Invoke();
             return null;
+        }
+
+        private static void ClearCurrentProject()
+        {
+            App.Layers.Remove(ProjectData.Current.RootLayer);
+            ProjectData.Current.ClearFunctionalityData();
+            ProjectData.Current.ReadOnly = false; //reset to false since older project data did not have this field in the data
+
+            Resources.UnloadUnusedAssets();
         }
 
         private void SetReadOnlyTools(bool readOnly)
@@ -226,14 +194,14 @@ namespace Netherlands3D.Twin.Projects
             Formatting = Formatting.Indented,
             SerializationBinder = new DataContractSerializationBinder(new DefaultSerializationBinder())
         };
-        
+
         private void LoadJSON(string json)
         {
             try
             {
                 JsonConvert.PopulateObject(json, ProjectData.Current, serializerSettings);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 Debug.LogException(e);
             }
@@ -245,8 +213,8 @@ namespace Netherlands3D.Twin.Projects
             ProjectData.Current.OnDataChanged.Invoke(ProjectData.Current);
             ProjectData.Current.LoadVisualizations();
         }
-        
-        private void SaveAsFile()
+
+        internal void SaveAsFile(string password = null)
         {
             ProjectData.Current.RefreshUUID();
 
@@ -264,14 +232,22 @@ namespace Netherlands3D.Twin.Projects
 #endif
             if (!Directory.Exists(saveDirectory))
                 throw new DirectoryNotFoundException($"Save directory does not exist: {saveDirectory}");
+
+            bool hasPassword = !string.IsNullOrEmpty(password);
+            var fileBaseName = DefaultFileName;
+            if (hasPassword)
+                fileBaseName = EncryptedFileName; 
             
-            var lastSavePath = Path.Combine(saveDirectory, $"{DefaultFileName}{readableTimeStamp}.{ProjectFileExtension}");
+            var lastSavePath = Path.Combine(saveDirectory, $"{fileBaseName}{readableTimeStamp}.{ProjectFileExtension}");
 
             // Start the ZIP output stream
             using (zipOutputStream = new ZipOutputStream(File.Create(lastSavePath)))
             {
                 zipOutputStream.SetLevel(9); // 0-9, where 9 means best compression
-
+                
+                if (hasPassword)
+                    zipOutputStream.Password = password;
+                
                 var projectData = ProjectData.Current;
 
                 WriteProjectToZip(projectData, zipOutputStream);
@@ -290,7 +266,7 @@ namespace Netherlands3D.Twin.Projects
             var projectAssets = projectData
                 .GetAssets().Where(asset => asset.IsStoredInProject)
                 .ToList();
-            
+
             foreach (var layerAsset in projectAssets)
             {
                 WriteProjectAssetToZipFile(layerAsset, zipOutputStream);
@@ -301,7 +277,7 @@ namespace Netherlands3D.Twin.Projects
         {
             var relativePath = layerAsset.Uri.LocalPath.TrimStart('\\', '/');
             var absolutePath = Path.Combine(Application.persistentDataPath, relativePath);
-            
+
             var entry = new ZipEntry(relativePath);
             zipOutputStream.PutNextEntry(entry);
             byte[] fileBytes = File.ReadAllBytes(absolutePath);
@@ -348,6 +324,7 @@ namespace Netherlands3D.Twin.Projects
             {
                 File.Copy(lastSavePath, fileTargetPath, true);
             }
+
             // Open the folder where the file is saved
             if (!string.IsNullOrEmpty(fileTargetPath))
             {
@@ -368,16 +345,70 @@ namespace Netherlands3D.Twin.Projects
             using FileStream fs = File.OpenRead(persistentDataPath);
             StreamUtils.Copy(fs, zipOutputStream, buffer);
         }
-        
+
         public void ProjectSavedToIndexedDB()
         {
             var fileName = Path.GetFileName(lastSavePath);
             DownloadFromIndexedDB($"{fileName}", gameObject.name, "DownloadedProject");
         }
-        
+
         public void DownloadedProject()
         {
             Debug.Log("Downloading project file succeeded");
+        }
+
+        public bool IsPasswordRequired(string filePath)
+        {
+            using FileStream fs = File.OpenRead(filePath);
+
+            //Extract specific project.json from zip using CsharpLib
+            using ZipFile zf = new(fs);
+            
+            foreach (ZipEntry zipEntry in zf)
+            {
+                if(zipEntry.IsCrypted)
+                    return true;
+            }
+            
+            return false;
+        }
+        
+        public async Task<string> RequestPassword(string filePath)
+        {
+            password = null;
+            cancelPasswordRequest = false;
+            fileWithPasswordPath = filePath;
+            PasswordRequested.Invoke(); //Signal the UI to show a dialog
+            await new WaitUntil(() => passwordAccepted || cancelPasswordRequest); //todo: this can now wait infinitely if the password is not set. We need to make a better system for this after the Dashboarding deadline
+            return password;
+        }
+
+        public void SetPassword(string password)
+        {
+            this.password = password;
+            passwordAccepted = IsPasswordCorrect(fileWithPasswordPath, password);
+            PasswordAccepted.Invoke(passwordAccepted);
+        }
+
+        private bool IsPasswordCorrect(string filePath, string password)
+        {
+            using FileStream fs = File.OpenRead(filePath);
+            using ZipFile zf = new(fs);
+            zf.Password = password;
+
+            try
+            {
+                return zf.TestArchive(true);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public void CancelPasswordRequest()
+        {
+            cancelPasswordRequest = true;
         }
     }
 }

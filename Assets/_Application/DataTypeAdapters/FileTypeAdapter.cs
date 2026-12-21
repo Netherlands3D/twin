@@ -67,20 +67,14 @@ namespace Netherlands3D.Twin.DataTypeAdapters
                 {
                     var preset = adapter.Execute(localFile);
 
-                    if (preset is ProjectData)
-                        return;
-                    
                     if (preset is LayerPresetResult result)
-                    {
                         App.Layers.Add(result);
-                        return;
-                    }
+                    
                     
                     if (preset is LayerPresetArgs layerPresetArgs) 
-                    {
                         App.Layers.Add(layerPresetArgs);
-                        return;
-                    }
+                    
+                    return;
                 }
             }
             

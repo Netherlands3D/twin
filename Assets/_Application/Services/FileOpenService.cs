@@ -50,6 +50,7 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     private bool multiSelect = false;
 
     public UnityEvent<string> onFilesSelected = new();
+    public UnityEvent onNoFilesSelected = new();
     public UnityEvent<string> onFilesNotSupported = new();
     
     private List<string> allowedDragAndDropFileTypes = new();
@@ -188,7 +189,11 @@ public class FileOpenService : MonoBehaviour //todo: the FileOpener prefab shoul
     public void SendResults(string filePaths)
     {
         Debug.Log("button received: " + filePaths);
-        onFilesSelected.Invoke(filePaths);
+        
+        if(string.IsNullOrEmpty(filePaths)) 
+            onNoFilesSelected.Invoke();
+        else
+            onFilesSelected.Invoke(filePaths);
     }
 
     public void AddSupportedDragAndDropExtention(string extension)
