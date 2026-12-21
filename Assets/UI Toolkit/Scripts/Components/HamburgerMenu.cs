@@ -67,7 +67,11 @@ namespace Netherlands3D.UI.Components
 
                 UpdateExpandedClass(value);
 
-                ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
+                #if UNITY_EDITOR //in the editor we have usually start from the main scene for convenience, but then the ProjectData.Current is not initialized yet. Somehow this exception causes the builds to fail in the pipeline, so we add a frame delay to fix this
+                schedule.Execute(RegisterProjectDataChangedListener).ExecuteLater(0);
+                #else
+                RegisterProjectDataChangedListener();
+                #endif
                 // Mark last button (for override border radius)
                 schedule.Execute(UpdateLastButtonClass).ExecuteLater(0);
             });
@@ -80,6 +84,11 @@ namespace Netherlands3D.UI.Components
 #if !UNITY_EDITOR && UNITY_WEBGL
             ExitButton.EnableInClassList(UtilityClassConstants.HIDDEN, true);
 #endif
+        }
+
+        private void RegisterProjectDataChangedListener()
+        {
+            ProjectData.Current.OnDataChanged.AddListener(OnProjectDataChanged);
         }
 
         private void OnProjectDataChanged(ProjectData newProject)
