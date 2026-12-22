@@ -162,7 +162,6 @@ namespace Netherlands3D.DataTypeAdapters
             // Check data type per adapter using order set in inspector
             foreach (var adapter in dataTypeAdapterInterfaces)
             {
-                if(string.IsNullOrEmpty(urlAndData.LocalFilePath)) continue;
                 if (!adapter.Supports(urlAndData)) continue;
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
@@ -180,9 +179,10 @@ namespace Netherlands3D.DataTypeAdapters
         {
             var uriBuilder = new UriBuilder(catalog.Uri);
             uriBuilder.SetQueryParameter("sessionId", catalog.Id.ToString());
+            string url = uriBuilder.Uri.ToString();
             var localFile = new LocalFile
             {
-                SourceUrl = uriBuilder.Uri.ToString(),
+                SourceUrl = url,
                 LocalFilePath = ""
             };
             return AdapterChain(localFile, null);

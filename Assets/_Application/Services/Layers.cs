@@ -40,23 +40,7 @@ namespace Netherlands3D.Twin.Services
         {
             InitializeSpawner();
         }
-
-        private void OnEnable()
-        {
-            ProjectData.Current.OnDataChanged.AddListener(RefreshCatalogs);
-        }
-
-        private void OnDisable()
-        {
-            ProjectData.Current.OnDataChanged.RemoveListener(RefreshCatalogs);
-        }
-
-        private void RefreshCatalogs(ProjectData projectData)
-        {
-            assetLibrary.InitializeCatalogs();
-            ProjectData.Current.LoadCatalogsFromProjectData();
-        }
-
+        
         private void InitializeSpawner()
         {
             if (spawner != null) return;
@@ -116,10 +100,7 @@ namespace Netherlands3D.Twin.Services
             return new Layer[]{};
         }
 
-        public void AddStoredCatalog(StoredCatalog catalog)
-        {
-            fromUrlImporter.RunAdapterChainForCatalog(catalog);
-        }
+        
 
         public Layer[] Add(LayerPresetResult result)
         {

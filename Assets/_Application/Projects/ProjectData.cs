@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Netherlands3D.Coordinates;
+using Netherlands3D.Services;
 using Netherlands3D.Twin.Functionalities;
 using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers.LayerTypes;
@@ -104,8 +105,7 @@ namespace Netherlands3D.Twin.Projects
             {
                 if(storedCatalog.Uri == null)continue;
                 
-                App.Layers.AddStoredCatalog(storedCatalog);
-                
+                ServiceLocator.GetService<CatalogService>().AddStoredCatalog(storedCatalog);
             }
         }
         
