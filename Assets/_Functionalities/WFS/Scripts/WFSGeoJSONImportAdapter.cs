@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using KindMen.Uxios;
 using KindMen.Uxios.Http;
+using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Functionalities.Wfs.LayerPresets;
@@ -16,7 +17,7 @@ using UnityEngine;
 namespace Netherlands3D.Functionalities.Wfs
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/WFSImportAdapter", fileName = "WFSImportAdapter", order = 0)]
-    public class WFSGeoJSONImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>,IAdapterWithStoredAuthorization
+    public class WFSGeoJSONImportAdapter : ScriptableObject, IDataTypeAdapter<LayerPresetResult>, IAdapterWithStoredAuthorization
     {
         [SerializeField] private WFSGeoJsonLayerGameObject layerPrefab;
 

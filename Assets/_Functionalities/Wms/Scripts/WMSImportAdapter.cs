@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Functionalities.Wms.LayerPresets;

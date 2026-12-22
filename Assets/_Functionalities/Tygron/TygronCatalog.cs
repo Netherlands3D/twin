@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.CatalogItems;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
@@ -12,7 +13,7 @@ using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace Netherlands3D.Catalogs.Catalogs
+namespace Netherlands3D.Tygron
 {
     public class TygronCatalog : ICatalogWithAuthorization
     {

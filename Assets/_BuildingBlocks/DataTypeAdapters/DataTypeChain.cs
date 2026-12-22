@@ -10,6 +10,7 @@ using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Web;
 using UnityEngine;
 using UnityEngine.Events;
+using Netherlands3D.Credentials;
 
 namespace Netherlands3D.DataTypeAdapters
 {
@@ -185,10 +186,5 @@ namespace Netherlands3D.DataTypeAdapters
             };
             return AdapterChain(localFile, null);
         }
-    }
-
-    internal interface IAdapterWithStoredAuthorization
-    {
-        void SetStoredAuthorization(StoredAuthorization storedAuthorization);
     }
 }

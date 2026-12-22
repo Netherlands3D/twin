@@ -23,6 +23,8 @@ namespace Netherlands3D.Credentials
         public UnityEvent<StoredAuthorization.StoredAuthorization> OnAuthorizationTypeDetermined = new();
         public UnityEvent<StoredAuthorization.StoredAuthorization> OnAuthorizationTypeDeterminationFailed = new();
         public UnityEvent<string, string> UntestedQueryStringAuthFound = new ();
+        private readonly List<IAuthorizationProvider> authorizationProviders = new();
+        
         
         public Dictionary<string, Type> expectedAuthorizationTypes = new()
         {
@@ -52,6 +54,11 @@ namespace Netherlands3D.Credentials
             }
 
             throw new InvalidOperationException($"Unsupported authorization type: {storedAuthorizationType.Name}");
+        }
+
+        public void RegisterAuthorizationProvider(IAuthorizationProvider provider)
+        {
+            authorizationProviders.Add(provider);
         }
 
         /// <summary>
@@ -95,21 +102,22 @@ namespace Netherlands3D.Credentials
                 //this event is triggered just to give back the pre authorized query parameters
                 UntestedQueryStringAuthFound.Invoke(potentialAuthorisation.QueryKeyName, potentialAuthorisation.QueryKeyValue);
                 StoredAuthorization.StoredAuthorization potentialAuth = potentialAuthorisation;
-                
-                if (domain.IsTygron())
+              
+                foreach (var provider in authorizationProviders)
                 {
-                    StoredAuthorization.StoredAuthorization tygronAuth = null;
-                    yield return UpgradeToTygronToken(domain, potentialAuthorisation.QueryKeyValue, a => tygronAuth = a);
+                    if (!provider.CanHandle(domain))
+                        continue;
 
-                    if (tygronAuth == null)
+                    StoredAuthorization.StoredAuthorization upgradedAuth = null;
+                    yield return provider.UpgradeToken(domain, potentialAuthorisation.QueryKeyValue, auth => upgradedAuth = auth);
+                    if (upgradedAuth == null)
                     {
                         OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
                         yield break;
                     }
-
-                    potentialAuth = tygronAuth; // overwrite, its Domain is now domain + session id
+                    potentialAuth = upgradedAuth;
+                    break;
                 }
-                
                 
                 var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
@@ -131,21 +139,24 @@ namespace Netherlands3D.Credentials
 
                 // pass usernameOrKey before username for constructor order
                 var potentialAuth = CreateStoredAuthorization(expectedType, inputUri, passwordOrKey, username);
-                
-                if (domain.IsTygron() && potentialAuth is Token token)
+                if (potentialAuth is Token token)
                 {
-                    StoredAuthorization.StoredAuthorization tygronAuth = null;
-                    yield return UpgradeToTygronToken(domain, token.QueryKeyValue, a => tygronAuth = a);
-
-                    if (tygronAuth == null)
+                    foreach (var provider in authorizationProviders)
                     {
-                        OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
-                        yield break;
-                    }
+                        if (!provider.CanHandle(domain))
+                            continue;
 
-                    potentialAuth = tygronAuth; // overwrite, its Domain is now domain + session id
+                        StoredAuthorization.StoredAuthorization upgradedAuth = null;
+                        yield return provider.UpgradeToken(domain, token.QueryKeyValue, auth => upgradedAuth = auth);
+                        if (upgradedAuth == null)
+                        {
+                            OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
+                            yield break;
+                        }
+                        potentialAuth = upgradedAuth;
+                        break;
+                    }
                 }
-                
                 var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
                 // Needed because this is all coroutines at the moment
@@ -261,60 +272,6 @@ namespace Netherlands3D.Credentials
             storedAuthorizations.Add(auth.Domain, auth);
             OnAuthorizationTypeDetermined.Invoke(auth);
         }
-
-        //keep the domain fixed to the api with session
-        public IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
-        {
-            var endpoint = new Uri("https://engine.tygron.com/api/session/info/?f=JSON");
-            var requestUrl = BuildRequestUrl(endpoint, token);
-            int sessionId = 0;
-
-            using (var request = UnityWebRequest.Get(requestUrl))
-            {
-                yield return request.SendWebRequest();
-
-                if (request.result != UnityWebRequest.Result.Success)
-                    Debug.LogError($"Tygron request failed: {request.error}");
-                else
-                {
-                    var info = JsonUtility.FromJson<TygronSessionInfo>(request.downloadHandler.text);
-                    if (info != null && info.id > 0) sessionId = info.id;
-                    else Debug.LogError("Tygron authentication failed!");
-                }
-            }
-
-            onComplete?.Invoke(sessionId);
-        }
         
-        public IEnumerator UpgradeToTygronToken(Uri domain, string token, Action<StoredAuthorization.StoredAuthorization> onComplete)
-        {
-            int sessionId = 0;
-            yield return GetTygronSessionId( token, id => sessionId = id);
-
-            onComplete(sessionId > 0 ? new SessionToken(domain, token, sessionId.ToString()) : null);
-        }
-        
-        private string BuildRequestUrl(Uri uri, string token)
-        {
-            var builder = new UriBuilder(uri);
-            var query = builder.Query.TrimStart('?');
-            if (!string.IsNullOrEmpty(query)) query += "&";
-            query += $"token=" + $"{Uri.EscapeDataString(token)}";
-            builder.Query = query;
-            return builder.Uri.ToString();
-        }
-        
-        [Serializable]
-        private class TygronSessionInfo
-        {
-            public int id;
-            public string name;
-            public string projectDomain;
-            public string language;
-            public string state;
-            public string type;
-            public int clients;
-            public float loaded;
-        }
     }
 }

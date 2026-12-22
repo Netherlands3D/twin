@@ -3,15 +3,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Netherlands3D.Catalogs;
 using Netherlands3D.Catalogs.Catalogs;
+using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Services;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Projects;
 using Netherlands3D.Web.Extensions;
 using UnityEngine;
 using QueryParameters = KindMen.Uxios.Http.QueryParameters;
 
-namespace Netherlands3D.Twin.Functionalities.Catalogs
+namespace Netherlands3D.Tygron
 {
     [CreateAssetMenu(menuName = "Netherlands3D/Adapters/TygronCatalogImportAdapter", fileName = "TygronCatalogImportAdapter", order = 0)]
     public class TygronCatalogImportAdapter : ScriptableObject, IDataTypeAdapter<Task<ICatalogItem>>, IAdapterWithStoredAuthorization
