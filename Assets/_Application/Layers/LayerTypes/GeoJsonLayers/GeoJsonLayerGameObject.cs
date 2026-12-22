@@ -67,12 +67,6 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
 
         protected virtual void UpdateURL(Uri storedUri)
         {
-            // if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
-            // {
-            //     HandleCredentials(storedUri, credentialHandler.Authorization);
-            //     return;
-            // }
-            
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
             if (urlPropertyData != null) 
                 credentialHandler.SessionId = urlPropertyData.SessionId;

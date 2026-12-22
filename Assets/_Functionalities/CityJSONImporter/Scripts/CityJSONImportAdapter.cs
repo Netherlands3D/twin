@@ -12,8 +12,6 @@ namespace Netherlands3D.Functionalities.CityJSON
     {
         public bool Supports(LocalFile localFile)
         {
-            if(string.IsNullOrEmpty(localFile.LocalFilePath)) return false;
-            
             using var reader = new StreamReader(localFile.LocalFilePath);
             
             return ContentMatches.JsonObject(reader) 

@@ -21,7 +21,9 @@ namespace Netherlands3D.Web.Extensions
 
         public static bool IsTygron(this Uri uri)
         {
-            return uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase);
+            return uri.Host.Equals("engine.tygron.com", StringComparison.OrdinalIgnoreCase) || uri.Host.Equals("geo.tygron.com", StringComparison.OrdinalIgnoreCase);
+            
         }
+        
     }
 }

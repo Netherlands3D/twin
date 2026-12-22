@@ -162,6 +162,7 @@ namespace Netherlands3D.DataTypeAdapters
             // Check data type per adapter using order set in inspector
             foreach (var adapter in dataTypeAdapterInterfaces)
             {
+                if(string.IsNullOrEmpty(urlAndData.LocalFilePath)) continue;
                 if (!adapter.Supports(urlAndData)) continue;
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");

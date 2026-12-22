@@ -102,17 +102,10 @@ namespace Netherlands3D.Twin.Projects
         {
             foreach (var storedCatalog in Current.storedCatalogs) 
             {
-                try
-                {
-                    if(storedCatalog.Uri == null)continue;
-                    
-                    //App.Layers.AddFromUrl(storedCatalog.Uri, null);
-                    App.Layers.AddStoredCatalog(storedCatalog);
-                }
-                catch (Exception e)
-                {
-                    Debug.LogError($"Failed to load catalog {storedCatalog}: {e}");
-                }
+                if(storedCatalog.Uri == null)continue;
+                
+                App.Layers.AddStoredCatalog(storedCatalog);
+                
             }
         }
         

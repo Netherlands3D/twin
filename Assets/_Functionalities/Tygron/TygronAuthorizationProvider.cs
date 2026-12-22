@@ -57,7 +57,7 @@ namespace Netherlands3D.Tygron
         }
         
         [Serializable]
-        private class TygronSessionInfo
+        public class TygronSessionInfo
         {
             public int id;
             public string name;

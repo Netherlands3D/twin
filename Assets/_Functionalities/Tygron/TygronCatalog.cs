@@ -126,8 +126,8 @@ namespace Netherlands3D.Tygron
             var endpoint = new Uri($"{this.uri.ToString().TrimEnd('/')}/info/?f=JSON");
             var uri = authorization.SanitizeUrl(endpoint);
             var response = await GetAsync(BuildRequestUrl(uri, authorization));
-
-            var info = JsonUtility.FromJson<TygronSessionInfo>(response);
+            
+            var info = JsonUtility.FromJson<TygronAuthorizationProvider.TygronSessionInfo>(response);
 
             Id = info.id.ToString();
             Title = info.name;
@@ -308,19 +308,6 @@ namespace Netherlands3D.Tygron
                 throw new Exception($"Tygron request failed: {request.error}");
 
             return request.downloadHandler.text;
-        }
-
-        [Serializable]
-        private class TygronSessionInfo
-        {
-            public int id;
-            public string name;
-            public string projectDomain;
-            public string language;
-            public string state;
-            public string type;
-            public int clients;
-            public float loaded;
         }
 
         private class TygronItemPage : BaseCatalogItemCollectionPage<ICatalogItem[]>

@@ -7,9 +7,14 @@ namespace Netherlands3D.Tygron
 {
     public class TygronService : MonoBehaviour
     {
+        public TygronAuthorizationProvider Provider => provider;
+        
+        private TygronAuthorizationProvider provider;
+        
         private void Start()
         {
-            ServiceLocator.GetService<KeyVaultService>().KeyVault.RegisterAuthorizationProvider(new TygronAuthorizationProvider());
+            provider = new TygronAuthorizationProvider();
+            ServiceLocator.GetService<KeyVaultService>().KeyVault.RegisterAuthorizationProvider(provider);
         }
     }
 }
