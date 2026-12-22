@@ -1,4 +1,5 @@
 @import url("../_DashboardTheme.uss");
+@import url("../Components/Chart-style.uss");
 
 .dashboard-phase-comparison {
     --phase-comparison-heading-height: var(--spacing-8);
@@ -23,7 +24,6 @@
     min-height: 0;
 }
 
-.dashboard-phase-comparison__description,
 .dashboard-phase-comparison__toolbar > .header {
     flex-shrink: 1;
     flex-basis: 304px;
@@ -63,10 +63,6 @@
 
 .dashboard-phase-comparison__empty {
     margin-top: var(--spacing-2);
-}
-
-.dashboard-phase-comparison__explanation {
-    flex-shrink: 0;
 }
 
 .dashboard-phase-comparison__scroll {
@@ -126,12 +122,7 @@
 }
 
 .dashboard-phase-comparison__phase-cell > .dashboard-phase-comparison__phase-badge {
-    min-width: var(--spacing-12);
-    height: var(--spacing-6);
-    margin: 0;
     padding: 0 var(--spacing-2);
-    border-radius: var(--spacing-3);
-    color: var(--color-white);
 }
 
 .dashboard-phase-comparison__phase-badge--bbp {
