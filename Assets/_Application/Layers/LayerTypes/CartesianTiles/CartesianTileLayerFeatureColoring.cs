@@ -53,7 +53,7 @@ namespace Netherlands3D.Twin.layers.properties
                 visualization.StylingFeatures.Add(layerFeature.Geometry, layerFeature);
                 var symbolizer =  visualization.GetStyling(layerFeature);
                 var color = symbolizer.GetFillColor();
-                featureColorPropertyData.SetColor(layerFeature, color.GetValueOrDefault(Color.white), Symbolizer.FillColorProperty);
+                featureColorPropertyData.SetColor(layerFeature, color.GetValueOrDefault(material.color), Symbolizer.FillColorProperty);
             }
         }
         
