@@ -166,13 +166,13 @@ namespace Netherlands3D.UI.Panels
             if (catalogItem is ICatalogWithAuthorization catalogWithAuthorization)
             {
                 bool isCredentialsNeeded = catalogWithAuthorization.StoredAuthorization == null;
-                item.EnableInClassList("credentials-needed", isCredentialsNeeded);
+                item.EnableInClassList(UtilityClassConstants.CREDENTIALS_NEEDED, isCredentialsNeeded);
                 assetItem.SetToggleVisible(isCredentialsNeeded);
                 
             }
             else
             {
-                item.EnableInClassList("credentials-needed", false);
+                item.EnableInClassList(UtilityClassConstants.CREDENTIALS_NEEDED, false);
                 assetItem.SetToggleVisible(false);
             }
 

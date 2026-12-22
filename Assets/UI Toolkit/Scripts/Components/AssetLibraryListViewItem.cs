@@ -62,7 +62,9 @@ namespace Netherlands3D.UI.Components
                 return;
             }
 
-            if(toggle.worldBound.Contains(evt.position)) return;
+            //if we click on the toggle we dont want to pass through it and also click the label.
+            //this was done because the trickle down was not working specifically for this element
+            if(toggle.worldBound.Contains(evt.position)) return; 
             
             OnClickItem.Invoke(item);
         }

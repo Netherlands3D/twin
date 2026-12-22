@@ -123,12 +123,6 @@ namespace Netherlands3D.Functionalities.Wms
 
         private void UpdateURL(Uri storedUri)
         {
-            // if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
-            // {
-            //     HandleCredentials(storedUri, credentialHandler.Authorization);
-            //     return;
-            // }
-
             wmsProjectionLayer.WmsUrl = storedUri.ToString();
 
             string testUrl = storedUri.ToString().Replace("{0}", testBBox);

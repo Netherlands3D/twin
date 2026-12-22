@@ -81,6 +81,7 @@ namespace Netherlands3D.Tygron
                     Debug.LogError($"cant find the stored catalog with id: {catalogId}");   
                 }
             }
+            //todo this should be moved to a generic place after importing any catalog
             ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
             return catalog;
         }

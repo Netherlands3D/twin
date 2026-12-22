@@ -22,8 +22,6 @@ namespace Netherlands3D.UI.Panels
     public partial class ImportAssetPanel : BaseInspectorContentPanel
     {
         public override string Title => "Importeren";
-        
-        private AssetLibrary.AssetLibrary assetLibrary;
         private Breadcrumb breadcrumb;
         private ListViewItem uploadButton;
         private ListViewItem goToAssetLibraryButton;
@@ -41,12 +39,8 @@ namespace Netherlands3D.UI.Panels
         private VisualElement mainSection;
         private SelectionAreaPanel selectionAreaSection;
 
-        public ImportAssetPanel(){
-        }
-
-        public ImportAssetPanel(AssetLibrary.AssetLibrary assetLibrary) : this()
+        public ImportAssetPanel() 
         {
-            this.assetLibrary = assetLibrary;
             this.CloneComponentTree("Panels");
             this.AddComponentStylesheet("Panels");
             

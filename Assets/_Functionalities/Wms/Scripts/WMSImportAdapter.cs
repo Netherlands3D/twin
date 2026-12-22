@@ -96,7 +96,7 @@ namespace Netherlands3D.Functionalities.Wms
         private LayerPresetArgs CreatePreset(MapFilters mapFilters, Uri url, bool defaultEnabled)
         {
             string sessionId = null;
-            if(storedAuthorization != null && storedAuthorization is SessionToken)//todo make generic
+            if(storedAuthorization != null && storedAuthorization is SessionToken)
                 sessionId = ((SessionToken)storedAuthorization).SessionId;
             return new WmsLayerPreset.Args(url, mapFilters, defaultEnabled, sessionId);
         }

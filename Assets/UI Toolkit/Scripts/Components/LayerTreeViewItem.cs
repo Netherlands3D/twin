@@ -300,7 +300,7 @@ namespace Netherlands3D.UI.Components
         {
             var validCredentials = layerData.HasValidCredentials;
             isActiveToggle.SetEnabled(validCredentials);
-            ItemRoot.EnableInClassList("credentials-needed", !validCredentials);
+            ItemRoot.EnableInClassList(UtilityClassConstants.CREDENTIALS_NEEDED, !validCredentials);
             ItemRoot.EnableInClassList("layer-tree-view-item--unavailable", !layerData.IsAvailable);
             propertyToggle.SetEnabled(layerData.IsAvailable);
             tooltip = layerData.IsAvailable ? null : "Deze laag is niet beschikbaar.";
