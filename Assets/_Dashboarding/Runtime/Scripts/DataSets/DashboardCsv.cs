@@ -136,23 +136,23 @@ namespace Netherlands3D.Dashboarding.DataSets
                 switch (ReadText("Type"))
                 {
                     case "Wonen":
-                        Require("Blok", "Planproduct", "Segment");
+                        Require("Blok", "Planproduct", "Segment", "Kamers");
                         var rooms = ReadValue<int>("Kamers", ReadInteger, "vul een geheel getal vanaf 0 in");
                         var area = ReadValue<decimal>("Min GBO", ReadDecimal, "vul een getal vanaf 0 in");
                         var count = ReadValue<int>("Aantal woningen", ReadInteger, "vul een geheel getal vanaf 0 in");
-                        if (issues.Count == 0)
-                            housing.Add(new DashboardData.HousingRow(block, phase, ReadText("Segment"), rooms, area, count));
+                        if (issues.Count == 0 && !TryAddRow(housing, new DashboardData.HousingRow(block, phase, ReadText("Segment"), rooms, area, count), DashboardData.IsValid))
+                            issues.Add("Ongeldige woongegevens of onbekend planproduct");
                         break;
                     case "Niet-wonen":
                         Require("Blok", "Planproduct", "Categorie");
                         var grossArea = ReadValue<decimal>("BVO", ReadDecimal, "vul een getal vanaf 0 in");
-                        if (issues.Count == 0)
-                            nonHousing.Add(new DashboardData.NonHousingRow(block, phase, ReadText("Categorie"), grossArea));
+                        if (issues.Count == 0 && !TryAddRow(nonHousing, new DashboardData.NonHousingRow(block, phase, ReadText("Categorie"), grossArea), DashboardData.IsValid))
+                            issues.Add("Ongeldige niet-woongegevens of onbekend planproduct");
                         break;
                     case "Programmawijziging":
                         Require("Blok", "Planproduct", "Afwijking");
-                        if (issues.Count == 0)
-                            programChanges.Add(new DashboardData.ProgramChangeRow(block, phase, ReadText("Programma"), ReadText("Afwijking")));
+                        if (issues.Count == 0 && !TryAddRow(programChanges, new DashboardData.ProgramChangeRow(block, phase, ReadText("Programma"), ReadText("Afwijking")), DashboardData.IsValid))
+                            issues.Add("Ongeldige programmawijziging of onbekend planproduct");
                         break;
                     default:
                         if (string.IsNullOrEmpty(ReadText("Type")))
@@ -167,6 +167,15 @@ namespace Netherlands3D.Dashboarding.DataSets
             }
 
             onComplete(new DashboardData(housing, nonHousing, programChanges, skippedRows, projectTitle));
+        }
+
+        private static bool TryAddRow<T>(List<T> rows, T row, Func<T, bool> isValid)
+        {
+            if (!isValid(row))
+                return false;
+
+            rows.Add(row);
+            return true;
         }
 
         private static CsvReader Open(TextReader reader)
