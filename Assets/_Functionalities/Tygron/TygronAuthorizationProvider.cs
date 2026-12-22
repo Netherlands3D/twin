@@ -17,17 +17,17 @@ namespace Netherlands3D.Tygron
 
         public IEnumerator UpgradeToken(Uri domain, string token, Action<StoredAuthorization> onComplete)
         {
-            int sessionId = 0;
+            string sessionId = null;
             yield return GetTygronSessionId(token, id => sessionId = id);
-            onComplete?.Invoke(sessionId > 0 ? new SessionToken(domain, token, sessionId.ToString()) : null);
+            onComplete?.Invoke(string.IsNullOrEmpty(sessionId) == false ? new SessionToken(domain, token, sessionId) : null);
         }
 
         //keep the domain fixed to the api with session
-        public IEnumerator GetTygronSessionId(string token, Action<int> onComplete)
+        private IEnumerator GetTygronSessionId(string token, Action<string> onComplete)
         {
             var endpoint = new Uri("https://engine.tygron.com/api/session/info/?f=JSON");
             var requestUrl = BuildRequestUrl(endpoint, token);
-            int sessionId = 0;
+            string sessionId = null;
 
             using (var request = UnityWebRequest.Get(requestUrl))
             {
@@ -38,7 +38,7 @@ namespace Netherlands3D.Tygron
                 else
                 {
                     var info = JsonUtility.FromJson<TygronSessionInfo>(request.downloadHandler.text);
-                    if (info != null && info.id > 0) sessionId = info.id;
+                    if (info != null && info.id > 0) sessionId = info.id.ToString();
                     else Debug.LogError("Tygron authentication failed!");
                 }
             }

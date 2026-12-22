@@ -100,8 +100,6 @@ namespace Netherlands3D.Twin.Services
             return new Layer[]{};
         }
 
-        
-
         public Layer[] Add(LayerPresetResult result)
         {
             bool hasParent = result.parent != null;

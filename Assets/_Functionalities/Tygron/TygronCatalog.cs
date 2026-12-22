@@ -88,8 +88,7 @@ namespace Netherlands3D.Tygron
             public readonly string CapabilitiesQuery; 
             public readonly string Protocol;
 
-            public TygronService(string id, string title, string description,
-                string path, string capabilitiesQuery, string protocol)
+            public TygronService(string id, string title, string description, string path, string capabilitiesQuery, string protocol)
             {
                 Id = id;
                 Title = title;
@@ -119,8 +118,6 @@ namespace Netherlands3D.Tygron
 
         public async Task LoadSessionInfoAsync()
         {
-            EnsureAuthorized();
-            
             if(authorization == null) return;
 
             var endpoint = new Uri($"{this.uri.ToString().TrimEnd('/')}/info/?f=JSON");
@@ -143,7 +140,6 @@ namespace Netherlands3D.Tygron
 
         public async Task<ICatalogItemCollection> BrowseAsync(Pagination pagination = null)
         {
-            EnsureAuthorized();
             pagination ??= new Pagination();
             var folders = new List<ICatalogItem>();
             
@@ -195,7 +191,7 @@ namespace Netherlands3D.Tygron
         private IEnumerable<ICatalogItem> ParseServiceRecords(TygronService service, Uri endpoint, Uri capabilitiesUri, string xml)
         {
             var records = new List<ICatalogItem>();
-            if (service.Protocol == "WFS")
+            if (string.Equals(service.Protocol, "WFS", StringComparison.OrdinalIgnoreCase))
             {
                 var capabilities = new WfsGetCapabilities(capabilitiesUri, xml);
                 var version = capabilities.GetVersion();
@@ -229,7 +225,7 @@ namespace Netherlands3D.Tygron
                     ));
                 }
             }
-            else if (service.Protocol == "WMS")
+            else if (string.Equals(service.Protocol, "WMS", StringComparison.OrdinalIgnoreCase))
             {
                 var capabilities = new WmsGetCapabilities(capabilitiesUri, xml);
                 foreach (var map in capabilities.GetMaps(256, 256, true))
@@ -269,12 +265,6 @@ namespace Netherlands3D.Tygron
         public RecordItem CreateServiceRecord(string id, string title, string description, Uri url, string protocol, IDictionary<string, object> metadata = null)
         {
             return new RecordItem(id, title, description, metadata: metadata ?? new Dictionary<string, object>(), url: url, protocol: protocol, null, authorization);
-        }
-
-        private void EnsureAuthorized()
-        {
-            if (authorization == null || authorization is FailedOrUnsupported)
-                Debug.LogError("Tygron authentication is required.");
         }
 
         private string BuildRequestUrl(Uri uri, StoredAuthorization storedAuthorization)
@@ -333,16 +323,9 @@ namespace Netherlands3D.Tygron
 
             public override Task<ICatalogItem> GetAsync(string id) => Task.FromResult(items.FirstOrDefault(i => i.Id == id));
 
-            public override Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null)
-            {
-                pagination ??= new Pagination();
-                query ??= "";
+            public override Task<ICatalogItemCollection> SearchAsync(string query, Pagination pagination = null) => throw new NotImplementedException();
 
-                var filtered = items.Where(i => Contains(i.Title, query) || Contains(i.Description, query)).ToArray();
-                return Task.FromResult<ICatalogItemCollection>(new TygronItemPage(filtered, pagination));
-            }
-
-            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null) => throw new NotSupportedException("Expression-based searching is not supported by Tygron.");
+            public override Task<ICatalogItemCollection> SearchAsync(Expression expression, Pagination pagination = null) => throw new NotImplementedException();
 
             protected override Task<BaseCatalogItemCollectionPage<ICatalogItem[]>> CreatePageAsyncInternal(ICatalogItem[] src, Pagination p) => Task.FromResult<BaseCatalogItemCollectionPage<ICatalogItem[]>>(new TygronItemPage(src, p));
 

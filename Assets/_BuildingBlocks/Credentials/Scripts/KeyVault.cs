@@ -68,13 +68,13 @@ namespace Netherlands3D.Credentials
         {
             var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path)); 
             
-            if (inputUri.IsStoredInProject()) //todo reference to uri extentions
+            if (inputUri.IsStoredInProject()) 
             {
                 OnAuthorizationTypeDetermined.Invoke(new Public(domain));
                 return;
             }
 
-            if (sessionId != null)
+            if (!string.IsNullOrEmpty(sessionId))
             {
                 domain = SessionToken.MakeSessionDomain(domain, sessionId);
             }
