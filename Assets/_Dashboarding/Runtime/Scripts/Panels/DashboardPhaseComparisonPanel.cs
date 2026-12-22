@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Netherlands3D.UI.Components;
 using Netherlands3D.UI.ExtensionMethods;
 using Netherlands3D.UI_Toolkit;
+using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UIElements;
 using Button = Netherlands3D.UI.Components.Button;
 
@@ -18,7 +20,7 @@ namespace Netherlands3D.Dashboarding.UI
         private const string RowClass = "dashboard-phase-comparison__row";
         private const int PhaseCount = 4;
 
-        private enum ComparisonTab
+        internal enum ComparisonTab
         {
             KeyFigures,
             Segments,
@@ -26,6 +28,9 @@ namespace Netherlands3D.Dashboarding.UI
             SocialFacilities,
             Rooms
         }
+
+        internal ComparisonTab SelectedTab => GetSelectedTab(tabs.value);
+        internal UnityEvent ViewChanged { get; } = new();
 
         private readonly Header header;
         private readonly ToggleButtonGroup tabs;
@@ -36,6 +41,7 @@ namespace Netherlands3D.Dashboarding.UI
         private readonly Button roomsButton;
         private readonly UnityEngine.UIElements.ScrollView scrollView;
         private readonly VisualElement columnHeadings;
+        private readonly List<VisualElement> phaseHeadings;
         private readonly Label rowHeading;
         private readonly VisualElement tableRows;
         private readonly Label emptyBreakdown;
@@ -59,7 +65,6 @@ namespace Netherlands3D.Dashboarding.UI
             get => nonHousing;
             set
             {
-                var selectedTab = GetSelectedTab(tabs.value);
                 nonHousing = value;
                 header.LabelText = value ? "Gebiedsprogramma \u2013 Niet-wonen" : "Gebiedsprogramma \u2013 Wonen";
                 SetTabVisible(segmentsButton, !value);
@@ -67,19 +72,7 @@ namespace Netherlands3D.Dashboarding.UI
                 SetTabVisible(categoriesButton, value);
                 SetTabVisible(socialFacilitiesButton, value);
 
-                var replacement = selectedTab switch
-                {
-                    ComparisonTab.Segments when value => categoriesButton,
-                    ComparisonTab.Categories when !value => segmentsButton,
-                    ComparisonTab.Rooms when value => keyFiguresButton,
-                    ComparisonTab.SocialFacilities when !value => keyFiguresButton,
-                    _ => null
-                };
-
-                if (replacement != null)
-                    SelectTab(replacement);
-
-                ShowTab(GetSelectedTab(tabs.value));
+                ResetView();
             }
         }
 
@@ -97,6 +90,7 @@ namespace Netherlands3D.Dashboarding.UI
             roomsButton = tabs.Q<Button>("RoomsTab");
             scrollView = this.Q<UnityEngine.UIElements.ScrollView>("ComparisonScrollView");
             columnHeadings = this.Q("ColumnHeadings");
+            phaseHeadings = columnHeadings.Query(className: PhaseCellClass).ToList();
             rowHeading = this.Q<Label>("RowHeading");
             tableRows = this.Q("BreakdownRows");
             emptyBreakdown = this.Q<Label>("EmptyBreakdown");
@@ -137,6 +131,13 @@ namespace Netherlands3D.Dashboarding.UI
         }
 
         internal void Refresh() => ShowTab(GetSelectedTab(tabs.value));
+
+        internal void ResetView()
+        {
+            SelectTab(keyFiguresButton);
+            ShowTab(ComparisonTab.KeyFigures);
+            scrollView.scrollOffset = Vector2.zero;
+        }
 
         private static void SetTabVisible(Button button, bool visible)
         {
@@ -196,12 +197,12 @@ namespace Netherlands3D.Dashboarding.UI
             RenderRows(rows ?? Array.Empty<(string Label, string[] Cells)>());
             var hasData = tab == ComparisonTab.KeyFigures ? (nonHousing ? hasNonHousingData : hasHousingData) : rows?.Count > 0;
             var sources = nonHousing ? nonHousingSources : housingSources;
-            var headings = columnHeadings.Query(className: PhaseCellClass).ToList();
-            for (var i = 0; i < headings.Count; i++)
-                headings[i].tooltip = sources != null && i < sources.Length ? sources[i] : string.Empty;
+            for (var i = 0; i < phaseHeadings.Count; i++)
+                phaseHeadings[i].tooltip = sources != null && i < sources.Length ? sources[i] : string.Empty;
 
             scrollView.EnableInClassList(UtilityClassConstants.HIDDEN, !hasData);
             emptyBreakdown.EnableInClassList(UtilityClassConstants.HIDDEN, hasData);
+            ViewChanged.Invoke();
         }
 
         private IReadOnlyList<(string Label, string[] Cells)> GetKeyFigureRows()
@@ -257,7 +258,7 @@ namespace Netherlands3D.Dashboarding.UI
 
         private static string GetPhaseValue(string[] values, int index)
         {
-            var value = values != null && index < values.Length ? values[index].Trim() : null;
+            var value = values != null && index < values.Length ? values[index]?.Trim() : null;
             return string.IsNullOrEmpty(value) ? EmptyValue : value;
         }
     }
