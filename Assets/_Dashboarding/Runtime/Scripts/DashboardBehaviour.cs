@@ -65,6 +65,7 @@ namespace Netherlands3D.Dashboarding
             appRoot = App.UIRoot;
             csvLayerLoader = new CsvLayerLoader(this);
             dashboardingProjectDataHandler = new DashboardingProjectDataHandler();
+            tableBinding = new DashboardTableBinding(dashboardHud);
         }
 
         private void Start()
@@ -298,7 +299,9 @@ namespace Netherlands3D.Dashboarding
             tableBinding.Enable();
             dataBinding = new DashboardDataBinding(App.Layers);
             dataBinding.Changed.AddListener(RefreshProjectTitle);
+            dataBinding.Changed.AddListener(RefreshTables);
             RefreshProjectTitle();
+            RefreshTables();
             mapColorCoroutine = StartCoroutine(ApplyMapColors());
         }
 
@@ -323,9 +326,13 @@ namespace Netherlands3D.Dashboarding
             tableBinding.Disable();
             ObjectBinding.Disable();
             dataBinding.Changed.RemoveListener(RefreshProjectTitle);
+            dataBinding.Changed.RemoveListener(RefreshTables);
             dataBinding.Dispose();
             dataBinding = null;
+            tableBinding.ShowData(null);
             SetLogoSource(null);
         }
+
+        private void RefreshTables() => tableBinding.ShowData(dataBinding.Data);
     }
 }

@@ -16,7 +16,7 @@ namespace Netherlands3D.Dashboarding.Layers.Properties
 
         [JsonIgnore] public readonly UnityEvent<Uri> OnLogoFileChanged = new();
         [JsonIgnore] public DashboardData Data { get; private set; }
-        [JsonIgnore] internal UnityEvent DataChanged { get; } = new();
+        [JsonIgnore] public readonly UnityEvent DataChanged = new();
 
         [JsonIgnore]
         public Uri LogoFile

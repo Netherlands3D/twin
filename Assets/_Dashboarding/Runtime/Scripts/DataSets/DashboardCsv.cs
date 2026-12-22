@@ -131,6 +131,8 @@ namespace Netherlands3D.Dashboarding.DataSets
 
                 var block = ReadText("Blok");
                 var phase = ReadText("Planproduct");
+                if (!string.IsNullOrEmpty(phase) && !DashboardData.Phases.Contains(phase, StringComparer.OrdinalIgnoreCase))
+                    issues.Add("'Planproduct': kies BBP, SO, VO of DO");
                 switch (ReadText("Type"))
                 {
                     case "Wonen":
