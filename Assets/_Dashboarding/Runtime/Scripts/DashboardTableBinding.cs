@@ -139,7 +139,7 @@ namespace Netherlands3D.Dashboarding
 
         private void OnDataChanged() => ShowData(source?.Data);
 
-        private void ShowData(DashboardData data)
+        public void ShowData(DashboardData data)
         {
             if (ReferenceEquals(displayedData, data))
                 return;
