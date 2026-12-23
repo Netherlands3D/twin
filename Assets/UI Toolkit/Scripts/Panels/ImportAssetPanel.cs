@@ -1,8 +1,12 @@
 using System;
+using System.Threading;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
+using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Functionalities.Catalogs;
+using Netherlands3D.Twin.Services;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
@@ -19,7 +23,6 @@ namespace Netherlands3D.UI.Panels
     public partial class ImportAssetPanel : BaseInspectorContentPanel
     {
         public override string Title => "Importeren";
-        
         private Breadcrumb breadcrumb;
         private ListViewItem uploadButton;
         private ListViewItem goToAssetLibraryButton;
@@ -36,12 +39,12 @@ namespace Netherlands3D.UI.Panels
 
         private VisualElement mainSection;
         private SelectionAreaPanel selectionAreaSection;
-        
-        public ImportAssetPanel() 
+
+        public ImportAssetPanel()
         {
             this.CloneComponentTree("Panels");
             this.AddComponentStylesheet("Panels");
-            
+
             uploadButton = this.Q<ListViewItem>("FileUploadButton");
             goToAssetLibraryButton = this.Q<ListViewItem>("GoToAssetLibraryButton");
             selectionAreaButton = this.Q<ListViewItem>("SelectionAreaButton");
@@ -52,7 +55,7 @@ namespace Netherlands3D.UI.Panels
             breadcrumb.CrumbClicked += OnCrumbClicked;
             mainSection = this.Q<VisualElement>("ImportAssetMainSection");
             selectionAreaSection = this.Q<SelectionAreaPanel>();
-            
+
             goToAssetLibraryButton.RegisterCallback<ClickEvent>(OnOpenAssetLibrary);
             selectionAreaButton.RegisterCallback<ClickEvent>(GoToSelectionAreaButtonClicked);
             uploadButton.RegisterCallback<ClickEvent>(OnUploadStarted);
@@ -63,7 +66,7 @@ namespace Netherlands3D.UI.Panels
             credentialPanel.EnableInClassList(UtilityClassConstants.HIDDEN, true);
             credentialPanel.OnConfirmCredentials.AddListener(ApplyCredentials);
             credentialHandler.OnAuthorizationHandled.AddListener(HandleCredentials);
-            
+
             //we dont want to show the warning first but immediately start with the input of credentials instead
             credentialPanel.StartWithInput();
 
@@ -80,7 +83,7 @@ namespace Netherlands3D.UI.Panels
             {
                 case 1:
                     SetSelectionAreaSectionActive(true);
-                    break; 
+                    break;
                 default:
                     SetSelectionAreaSectionActive(false);
                     break;
@@ -96,8 +99,8 @@ namespace Netherlands3D.UI.Panels
         {
             mainSection.EnableInClassList(UtilityClassConstants.HIDDEN, active);
             selectionAreaSection.EnableInClassList(UtilityClassConstants.HIDDEN, !active);
-            
-            if(active)
+
+            if (active)
                 breadcrumb.AddCrumb("Selectiegebied", selectionAreaSection);
             else
             {
@@ -126,7 +129,8 @@ namespace Netherlands3D.UI.Panels
             {
                 credentialPanel.SetAcceptedState();
                 credentialPanel.Show(false);
-                AddLayerFromUrl(uri, auth);
+
+                AddFromUrl(uri, auth);
             }
             else
             {
@@ -169,19 +173,36 @@ namespace Netherlands3D.UI.Panels
             }
         }
 
-        private async void AddLayerFromUrl(Uri uri, StoredAuthorization auth)
+        private async void AddFromUrl(Uri uri, StoredAuthorization auth)
         {
             try
             {
-                var layers = await App.Layers.AddFromUrl(uri, auth);
+                bool success = false;
+                var token = new CancellationTokenSource();
+                var localFile = await DataTypeChain.Download(uri, auth, token.Token);
+                var catalogService = ServiceLocator.GetService<CatalogService>();
+                var supportedCatalog = await catalogService.AddFromLocalFile(localFile, auth);
+                if (supportedCatalog != null)
+                {
+                    ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetLibrary).Open();
+                    return;
+                }
 
-                if (layers.Length == 0)
-                    Debug.LogWarning("The import of the dataset succeeded, but the dataset is empty and contains no layers");
+                var layers = App.Layers.AddFromLocalFile(localFile, auth);
 
-                importUriField.value = string.Empty;
-                importSucceeded.Invoke();
-                // Hide(); //todo should this be a listener on importSucceeded?
-                ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                if (layers != null)
+                {
+                    if (layers.Length == 0)
+                    {
+                        Debug.LogWarning("The import of the dataset succeeded, but the dataset is empty and contains no layers");
+                    }
+                    importUriField.value = string.Empty;
+                    importSucceeded.Invoke();
+                    ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                    return;
+                }
+                
+                ServiceLocator.GetService<SnackbarService>().DisplayError("Deze url kon niet worden geïmporteerd");
             }
             catch (Exception e)
             {

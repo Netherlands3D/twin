@@ -16,14 +16,14 @@ namespace Netherlands3D.Functionalities.Wfs.LayerPresets
         {
             public Uri FeatureUrl { get; }
             public string Title { get; }
+            public string SessionId { get; }
 
-            public Args(
-                Uri featureUrl, 
-                string title
-            ) {
+            public Args(Uri featureUrl, string title, string sessionId = null)
+            {
                 FeatureUrl = featureUrl ?? throw new ArgumentNullException(nameof(featureUrl));
                 Title = !string.IsNullOrWhiteSpace(title) ? title
                     : throw new ArgumentException("Title is required.", nameof(title));
+                SessionId = sessionId;
             }
         }
 
@@ -38,7 +38,7 @@ namespace Netherlands3D.Functionalities.Wfs.LayerPresets
                 .NamedAs(args.Title)
                 .WithColor(color)
                 .SetDefaultStyling(styling)
-                .AddProperty(new LayerURLPropertyData(args.FeatureUrl));
+                .AddProperty(new LayerURLPropertyData(args.FeatureUrl, args.SessionId));
         }
 
         public ILayerBuilder Apply(ILayerBuilder builder, LayerPresetArgs args) => Apply(builder, (Args)args);

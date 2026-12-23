@@ -15,7 +15,8 @@ namespace Netherlands3D.Catalogs.Catalogs
         public string Title { get; }
         public string Description { get; }
         public IDictionary<string, object> Metadata { get; }
-        
+        public Uri Uri { get; }
+
         private readonly List<ICatalogItem> allRecords;
 
         public InMemoryCatalog(
@@ -46,6 +47,11 @@ namespace Netherlands3D.Catalogs.Catalogs
                 if (item is RecordItem recordItem && recordItem.Id == id)
                 {
                     return recordItem;
+                }
+
+                if (item is ICatalogItem catalogItem && catalogItem.Id == id)
+                {
+                    return catalogItem;
                 }
 
                 if (item is ICatalogItemCollection collection)
@@ -109,6 +115,13 @@ namespace Netherlands3D.Catalogs.Catalogs
             if (id == null) throw new ArgumentNullException(nameof(id));
             
             return allRecords.RemoveAll(r => r.Id == id) > 0;
+        }
+
+        public bool Contains(ICatalogItem item)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+
+            return allRecords.Contains(item);
         }
 
         public void Clear() => allRecords.Clear();

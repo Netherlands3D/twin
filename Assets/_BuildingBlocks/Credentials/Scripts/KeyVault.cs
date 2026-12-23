@@ -4,11 +4,12 @@ using UnityEngine.Events;
 using System;
 using System.Collections;
 using Netherlands3D.Credentials.StoredAuthorization;
+using Netherlands3D.Web.Extensions;
 using KindMen.Uxios;
 using KindMen.Uxios.Errors;
 using KindMen.Uxios.Errors.Http;
-using Netherlands3D.Twin.Projects.ExtensionMethods;
 using RSG;
+using UnityEngine.Networking;
 
 namespace Netherlands3D.Credentials
 {
@@ -22,6 +23,8 @@ namespace Netherlands3D.Credentials
         public UnityEvent<StoredAuthorization.StoredAuthorization> OnAuthorizationTypeDetermined = new();
         public UnityEvent<StoredAuthorization.StoredAuthorization> OnAuthorizationTypeDeterminationFailed = new();
         public UnityEvent<string, string> UntestedQueryStringAuthFound = new ();
+        private readonly List<IAuthorizationProvider> authorizationProviders = new();
+        
         
         public Dictionary<string, Type> expectedAuthorizationTypes = new()
         {
@@ -53,17 +56,27 @@ namespace Netherlands3D.Credentials
             throw new InvalidOperationException($"Unsupported authorization type: {storedAuthorizationType.Name}");
         }
 
+        public void RegisterAuthorizationProvider(IAuthorizationProvider provider)
+        {
+            authorizationProviders.Add(provider);
+        }
+
         /// <summary>
         /// Get the stored authorization for a specific URL
         /// </summary>
-        public void Authorize(Uri inputUri, string username, string passwordOrKey)
+        public void Authorize(Uri inputUri, string username, string passwordOrKey, string sessionId)
         {
-            var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
+            var domain = new Uri(inputUri.GetLeftPart(UriPartial.Path)); 
             
-            if (inputUri.IsStoredInProject())
+            if (inputUri.IsStoredInProject()) 
             {
                 OnAuthorizationTypeDetermined.Invoke(new Public(domain));
                 return;
+            }
+
+            if (!string.IsNullOrEmpty(sessionId))
+            {
+                domain = SessionToken.MakeSessionDomain(domain, sessionId);
             }
             
             //check if we already have an authorization for this url 
@@ -73,32 +86,45 @@ namespace Netherlands3D.Credentials
                 return;
             }
 
-            KeyVaultCoroutineRunner
-                .Instance()
-                .StartCoroutine(TryFindAuthorization(inputUri, username, passwordOrKey));
+            KeyVaultCoroutineRunner.Instance().StartCoroutine(TryFindAuthorization(inputUri, username, passwordOrKey));
         }
 
        
         private IEnumerator TryFindAuthorization(Uri inputUri, string username, string passwordOrKey)
         {
-            Uri domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
-
+             Uri domain = new Uri(inputUri.GetLeftPart(UriPartial.Path));
+             
             // 1. Try to find credentials in the url, and if found, we verify that this is a valid Auth method
             if (TryToFindAuthorizationInUriQuery(inputUri, out var potentialAuthorisation))
             {
-                if (log) Debug.Log(
-                    $"Found potential query key type in url: {potentialAuthorisation.GetType()} with key {potentialAuthorisation.QueryKeyValue}"
-                );
+                if (log) Debug.Log($"Found potential query key type in url: {potentialAuthorisation.GetType()} with key {potentialAuthorisation.QueryKeyValue}");
                 
                 //this event is triggered just to give back the pre authorized query parameters
                 UntestedQueryStringAuthFound.Invoke(potentialAuthorisation.QueryKeyName, potentialAuthorisation.QueryKeyValue);
+                StoredAuthorization.StoredAuthorization potentialAuth = potentialAuthorisation;
+              
+                foreach (var provider in authorizationProviders)
+                {
+                    if (!provider.CanHandle(domain))
+                        continue;
+
+                    StoredAuthorization.StoredAuthorization upgradedAuth = null;
+                    yield return provider.UpgradeToken(domain, potentialAuthorisation.QueryKeyValue, auth => upgradedAuth = auth);
+                    if (upgradedAuth == null)
+                    {
+                        OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
+                        yield break;
+                    }
+                    potentialAuth = upgradedAuth;
+                    break;
+                }
                 
-                var request = TrySupportedAuthorization(potentialAuthorisation, inputUri);
+                var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
                 // Needed because this is all coroutines at the moment
                 yield return Uxios.WaitForRequest(request);
 
-                if (storedAuthorizations.ContainsKey(domain)) yield break; // if the Auth test was succesful, stop looking.
+                if (storedAuthorizations.ContainsKey(potentialAuth.Domain)) yield break; // if the Auth test was succesful, stop looking.
             }
 
             // 2. In case we know the type for this base Uri, try that first
@@ -113,13 +139,31 @@ namespace Netherlands3D.Credentials
 
                 // pass usernameOrKey before username for constructor order
                 var potentialAuth = CreateStoredAuthorization(expectedType, inputUri, passwordOrKey, username);
+                if (potentialAuth is Token token)
+                {
+                    foreach (var provider in authorizationProviders)
+                    {
+                        if (!provider.CanHandle(domain))
+                            continue;
+
+                        StoredAuthorization.StoredAuthorization upgradedAuth = null;
+                        yield return provider.UpgradeToken(domain, token.QueryKeyValue, auth => upgradedAuth = auth);
+                        if (upgradedAuth == null)
+                        {
+                            OnAuthorizationTypeDetermined.Invoke(new FailedOrUnsupported(inputUri));
+                            yield break;
+                        }
+                        potentialAuth = upgradedAuth;
+                        break;
+                    }
+                }
                 var request = TrySupportedAuthorization(potentialAuth, inputUri);
                 
                 // Needed because this is all coroutines at the moment
                 yield return Uxios.WaitForRequest(request);
 
                 // if the Auth test was succesful, stop looking.
-                if (storedAuthorizations.ContainsKey(domain)) yield break; 
+                if (storedAuthorizations.ContainsKey(potentialAuth.Domain)) yield break; 
             }
 
             // 3. Try all supported authorization types
@@ -160,10 +204,7 @@ namespace Netherlands3D.Credentials
             foreach (var supportedAuthorization in supportedAuthorizationTypes.Keys)
             {
                 // pass usernameOrKey before username for constructor order
-                var potentialAuth = CreateStoredAuthorization(
-                    supportedAuthorization, uri, passwordOrKey, username
-                ); 
-
+                var potentialAuth = CreateStoredAuthorization(supportedAuthorization, uri, passwordOrKey, username); 
                 var promisedAuthorization = TrySupportedAuthorization(potentialAuth, uri) as Promise<IResponse>;
 
                 yield return Uxios.WaitForRequest(promisedAuthorization);
@@ -177,14 +218,12 @@ namespace Netherlands3D.Credentials
             }
         }
 
-        private IPromise<IResponse> TrySupportedAuthorization(
-            StoredAuthorization.StoredAuthorization potentialAuth, 
-            Uri uri
-        ) {
+        private IPromise<IResponse> TrySupportedAuthorization(StoredAuthorization.StoredAuthorization potentialAuth, Uri uri) {
             void OnAccepted(IResponse _)
             {
                 if (log) Debug.Log($"Access GRANTED for {uri} with authorization type: {potentialAuth.GetType()}");
                 NewAuthorizationDetermined(potentialAuth);
+               
             }
 
             void OnError(Exception exception)
@@ -233,5 +272,6 @@ namespace Netherlands3D.Credentials
             storedAuthorizations.Add(auth.Domain, auth);
             OnAuthorizationTypeDetermined.Invoke(auth);
         }
+        
     }
 }

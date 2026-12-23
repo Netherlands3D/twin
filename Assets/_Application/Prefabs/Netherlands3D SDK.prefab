@@ -78,6 +78,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 88768754e3348f846a9dbe83309eddc8, type: 2}
   - {fileID: 11400000, guid: f96e9f956c2024f139d92b4db6418a40, type: 2}
   - {fileID: 11400000, guid: 34a0a43923df4aa5a2865dfcdaeb0846, type: 2}
+  - {fileID: 11400000, guid: ce01d95a3df8fb90e98f4e919a5db8e6, type: 2}
   OnAdapterFound:
     m_PersistentCalls:
       m_Calls: []

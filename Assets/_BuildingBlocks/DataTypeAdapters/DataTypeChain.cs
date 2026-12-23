@@ -1,6 +1,5 @@
 using KindMen.Uxios;
 using Netherlands3D.Credentials.StoredAuthorization;
-using Netherlands3D.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Events;
+using Netherlands3D.Credentials;
 
 namespace Netherlands3D.DataTypeAdapters
 {
@@ -24,8 +24,9 @@ namespace Netherlands3D.DataTypeAdapters
 
         [Header("Events invoked on failures")] [Space(5)]
         public UnityEvent<string> CouldNotFindAdapter = new();
-        public UnityEvent<string> OnDownloadFailed = new();
-        public UnityEvent<string> OnLocalCacheFailed = new();
+
+        public static UnityEvent<string> OnDownloadFailed = new();
+        public static UnityEvent<string> OnLocalCacheFailed = new();
 
         private CancellationTokenSource cancellationTokenSource;
 
@@ -43,9 +44,10 @@ namespace Netherlands3D.DataTypeAdapters
                     if (debugLog) Debug.LogError("ScriptableObject does not have the IDataTypeAdapter interface implemented. Removing from chain.", dataTypeAdapters[i]);
                     continue;
                 }
+
                 list.Add(dataTypeAdapters[i] as IDataTypeAdapter<object>);
             }
-            
+
             dataTypeAdapterInterfaces = list.ToArray();
         }
 
@@ -59,16 +61,23 @@ namespace Netherlands3D.DataTypeAdapters
         {
             DetermineAdapterAndReturnResult(sourceUri, auth);
         }
-        
+
         /// <summary>
         /// Determine the type of data using chain of responsibility
         /// </summary>
         /// <param name="url">Url to file or service</param>
-        public Task<object> DetermineAdapterAndReturnResult(Uri sourceUri, StoredAuthorization auth)
+        public async Task<object> DetermineAdapterAndReturnResult(Uri sourceUri, StoredAuthorization auth)
         {
             AbortChain();
             cancellationTokenSource = new CancellationTokenSource();
-            return DownloadAndCheckSupport(sourceUri, auth, cancellationTokenSource.Token);
+            var localFile = await Download(sourceUri, auth, cancellationTokenSource.Token);
+            if (Supports(localFile, out var adapter))
+            {
+                return Execute(adapter, localFile, auth);
+            }
+            
+            CouldNotFindAdapter.Invoke(localFile.SourceUrl);
+            return null;
         }
 
         private void AbortChain()
@@ -81,8 +90,9 @@ namespace Netherlands3D.DataTypeAdapters
             cancellationTokenSource = null;
         }
 
-        private async Task<object> DownloadAndCheckSupport(Uri sourceUri, StoredAuthorization auth, CancellationToken token)
+        public static async Task<LocalFile> Download(Uri sourceUri, StoredAuthorization auth, CancellationToken token)
         {
+            // cancellationTokenSource = new CancellationTokenSource();
             // Start by download the file, so we can do a detailed check of the content to determine the type
             var urlAndData = await DownloadDataToLocalCache(sourceUri, auth, token);
             token.ThrowIfCancellationRequested();
@@ -94,9 +104,8 @@ namespace Netherlands3D.DataTypeAdapters
                 OnLocalCacheFailed?.Invoke(urlAndData.SourceUrl);
                 return null;
             }
-            
-            // Find the proper adapter in a chain of responsibility
-            return AdapterChain(urlAndData);
+
+            return urlAndData;
         }
 
         /// <summary>
@@ -105,7 +114,7 @@ namespace Netherlands3D.DataTypeAdapters
         /// </summary>
         /// <param name="urlAndData">The local file object where the path will set</param>
         /// <returns></returns>
-        private Task<LocalFile> DownloadDataToLocalCache(Uri url, StoredAuthorization auth, CancellationToken token)
+        private static Task<LocalFile> DownloadDataToLocalCache(Uri url, StoredAuthorization auth, CancellationToken token)
         {
             var tcs = new TaskCompletionSource<LocalFile>();
 
@@ -128,7 +137,7 @@ namespace Netherlands3D.DataTypeAdapters
                     tcs.TrySetCanceled(token);
                     return;
                 }
-                
+
                 var info = response.Data as FileInfo;
                 localFile.LocalFilePath = info.FullName;
                 tcs.TrySetResult(localFile);
@@ -140,11 +149,9 @@ namespace Netherlands3D.DataTypeAdapters
                     tcs.TrySetCanceled(token);
                     return;
                 }
+
                 localFile.LocalFilePath = "";
-                if (debugLog)
-                {
-                    Debug.LogError("Download failed: " + error.Message);
-                }
+                Debug.LogError("Download failed: " + error.Message);
 
                 tcs.TrySetException(error);
                 OnDownloadFailed.Invoke(localFile.SourceUrl);
@@ -153,21 +160,32 @@ namespace Netherlands3D.DataTypeAdapters
             return tcs.Task;
         }
 
-
-        private object AdapterChain(LocalFile urlAndData)
+        public bool Supports(LocalFile urlAndData, out IDataTypeAdapter<object> supportingAdapter) //todo: this only returns the first supported adapter
         {
-            // Check data type per adapter using order set in inspector
+            supportingAdapter = null;
             foreach (var adapter in dataTypeAdapterInterfaces)
             {
                 if (!adapter.Supports(urlAndData)) continue;
 
-                if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
-                OnAdapterFound.Invoke(adapter);
-                return adapter.Execute(urlAndData);
+                supportingAdapter = adapter;
+                return true;
             }
 
-            CouldNotFindAdapter.Invoke(urlAndData.SourceUrl);
-            return null;
+            return false;
+        }
+
+
+        public object Execute(IDataTypeAdapter<object> adapter, LocalFile urlAndData, StoredAuthorization auth)
+        {
+            //todo we want this check here, but this will not work for the catalog importing because it has no localfilepath assigned, make this generic in the future
+            //if(string.IsNullOrEmpty(urlAndData.LocalFilePath)) return false;
+
+
+            if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");
+            OnAdapterFound.Invoke(adapter);
+            if (adapter is IAdapterWithStoredAuthorization adapterWithStoredAuthorization)
+                adapterWithStoredAuthorization.SetStoredAuthorization(auth);
+            return adapter.Execute(urlAndData);
         }
     }
 }

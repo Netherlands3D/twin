@@ -1,8 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Layers;
 using Netherlands3D.Twin.Layers.LayerPresets;
 using Netherlands3D.Twin.Projects;
@@ -36,12 +37,11 @@ namespace Netherlands3D.Twin.Services
         public UnityEvent<LayerData, bool> LayerRemoved { get; } = new();
         public UnityEvent<LayerGameObject> VisualizationCreated = new();
 
-        private async void Awake()
+        private void Awake()
         {
             InitializeSpawner();
-            await assetLibrary.InitializeCatalogs();
         }
-
+        
         private void InitializeSpawner()
         {
             if (spawner != null) return;
@@ -82,21 +82,38 @@ namespace Netherlands3D.Twin.Services
 
         public async Task<Layer[]> AddFromUrl(Uri uri, StoredAuthorization authorization)
         {
-            var result = await fromUrlImporter.DetermineAdapterAndReturnResult(uri, authorization);
-            if (result is LayerPresetArgs preset)
-            {
-                var layer = Add(preset);
-                return new[] { layer };
-            }
-
-            if (result is LayerPresetResult r)
-            {
-                var layers = Add(r);
-                return layers; //NB. An empty array is considered a success
-            }
-            throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
+            var token = new CancellationTokenSource();
+            var localFile = await DataTypeChain.Download(uri, authorization, token.Token);
+            return AddFromLocalFile(localFile, authorization);
         }
 
+        public Layer[] AddFromLocalFile(LocalFile localFile, StoredAuthorization authorization)
+        {
+            if (fromUrlImporter.Supports(localFile, out var adapter))
+            {
+                var result = fromUrlImporter.Execute(adapter, localFile, authorization);
+
+                if (result is LayerPresetArgs preset)
+                {
+                    var layer = Add(preset);
+                    return new[] { layer };
+                }
+
+                if (result is LayerPresetResult r)
+                {
+                    var layers = Add(r);
+                    return layers; //NB. An empty array is considered a success
+                }
+
+                if (result == null)
+                {
+                    throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + localFile.SourceUrl);
+                }
+            }
+
+            return null;
+        }        
+        
         public Layer[] Add(LayerPresetResult result)
         {
             bool hasParent = result.parent != null;

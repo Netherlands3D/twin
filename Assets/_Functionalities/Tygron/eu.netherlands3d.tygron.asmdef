@@ -1,0 +1,22 @@
+{
+    "name": "eu.netherlands3d.tygron",
+    "rootNamespace": "Netherlands3D.Tygron",
+    "references": [
+        "GUID:b4e7823291cab33428d7143e062b1438",
+        "GUID:58cb2660dd085a94b9be658725eddbf3",
+        "GUID:0a456d7057b7fb3459ed423fc64840f9",
+        "GUID:62201132dbbaf094ea723182597cd288",
+        "GUID:b350e99bab43dcc4eb0c8ba8ceda5e79",
+        "GUID:1df0b7bb1df97858cbdb84e0571b0923",
+        "GUID:89a9652a8b22fb74b912223ceba2da14"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -46,9 +46,9 @@ namespace Netherlands3D.Functionalities.Wms
 
         protected override void OnVisualizationReady()
         {
-            base.OnVisualizationReady();
-            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            UpdateURL(urlPropertyData.Url);
+            if (credentialHandler.Authorization != null)
+                HandleCredentials(credentialHandler.Uri, credentialHandler.Authorization);
+            
             SetRenderOrder(LayerData.RootId);
             SetLegendActive(ShowLegendOnSelect && LayerData.IsSelected);
         }
@@ -110,22 +110,14 @@ namespace Netherlands3D.Functionalities.Wms
             wmsProjectionLayer.ClearConfig();
         }
 
-        public virtual void LoadProperties(List<LayerPropertyData> properties)
+        public void LoadProperties(List<LayerPropertyData> properties)
         {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            if (urlPropertyData == null) return;
-            
             UpdateURL(urlPropertyData.Url);
         }
 
         private void UpdateURL(Uri storedUri)
         {
-            if (storedUri == credentialHandler.Uri && credentialHandler.Authorization != null)
-            {
-                HandleCredentials(storedUri, credentialHandler.Authorization);
-                return;
-            }
-
             wmsProjectionLayer.WmsUrl = storedUri.ToString();
 
             string testUrl = storedUri.ToString().Replace("{0}", testBBox);
@@ -133,6 +125,10 @@ namespace Netherlands3D.Functionalities.Wms
             testUrl = HeightRegex.Replace(testUrl, "${1}1");
 
             credentialHandler.Uri = new Uri(testUrl);
+            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
+            if (urlPropertyData != null) 
+                credentialHandler.SessionId = urlPropertyData.SessionId;
+            
             credentialHandler.ApplyCredentials();
         }
 
@@ -167,9 +163,9 @@ namespace Netherlands3D.Functionalities.Wms
         public override void OnLayerActiveInHierarchyChanged(bool isActive)
         {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            if (isActive)
+            if (isActive && credentialHandler.Authorization != null)
             {
-                UpdateURL(urlPropertyData.Url);
+                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
             }
             
             //we need to parse the layertype from the getmap request url

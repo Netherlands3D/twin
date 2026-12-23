@@ -342,6 +342,18 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b90594a975d054701bfdf28a1dff4ecc, type: 3}
+--- !u!114 &449078071 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5293280108772047473, guid: 80765dcb688c655e5b56f3030751d6f8,
+    type: 3}
+  m_PrefabInstance: {fileID: 3451608024849006241}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b258de7d0c67bb438bcc70b871ecf0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: eu.netherlands3d.twin::Netherlands3D.DataTypeAdapters.DataTypeChain
 --- !u!1001 &452902734
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2476,6 +2488,79 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0d52ffd9c87ab484b88610c4acf5db24, type: 3}
+--- !u!1001 &3451608024849006241
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1232053548592094334, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_Name
+      value: CatalogService
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 9.35493
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -7.84486
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 460.9712
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2878670877104132992, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8637231252651366950, guid: 80765dcb688c655e5b56f3030751d6f8,
+        type: 3}
+      propertyPath: fromUrlImporter
+      value: 
+      objectReference: {fileID: 449078071}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 80765dcb688c655e5b56f3030751d6f8, type: 3}
 --- !u!1001 &3851980152403317963
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2824,6 +2909,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1444499676158243795, guid: 57e1548322e7bff4ca39eda5c7285fab,
+        type: 3}
+      propertyPath: dataTypeAdapters.Array.size
+      value: 11
+      objectReference: {fileID: 0}
     - target: {fileID: 3021768553629858417, guid: 57e1548322e7bff4ca39eda5c7285fab,
         type: 3}
       propertyPath: m_Name
@@ -3455,3 +3545,4 @@ SceneRoots:
   - {fileID: 2776663393198188358}
   - {fileID: 489896381}
   - {fileID: 675732737}
+  - {fileID: 3451608024849006241}

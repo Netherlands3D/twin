@@ -64,7 +64,7 @@ namespace Netherlands3D.UI.Components
             layerTypeImage.Image = ui.LayerTypeIcon;
             layerNameText.text = ui.LayerData.Name;
 
-            EnableInClassList("credentials-needed", !validCredentials);
+            EnableInClassList(UtilityClassConstants.CREDENTIALS_NEEDED, !validCredentials);
         }
 
         private void UpdateColorBar(Color? newColor)

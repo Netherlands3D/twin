@@ -12,9 +12,7 @@ namespace Netherlands3D.Functionalities.LASImporter
     {
         public bool Supports(LocalFile localFile)
         {
-            if (localFile == null || string.IsNullOrEmpty(localFile.LocalFilePath) || !File.Exists(localFile.LocalFilePath))
-                return false;
-
+            if(string.IsNullOrEmpty(localFile.LocalFilePath)) return false;
             try
             {
                 using var fs = new FileStream(localFile.LocalFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);

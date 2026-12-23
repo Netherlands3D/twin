@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using KindMen.Uxios;
 using Netherlands3D.OgcWebServices.Shared;
 using UnityEngine;
@@ -34,10 +35,9 @@ namespace Netherlands3D.Functionalities.Wms
                 height = height,
                 transparent = transparent
             };
-
-            var crs = parameters.Single(wmsParam.spatialReferenceType);
+            
+            var crs = parameters.FirstOrDefault(x => string.Equals(x.Key, wmsParam.spatialReferenceType, StringComparison.OrdinalIgnoreCase)).Value?.Single;
             wmsParam.spatialReference = !string.IsNullOrEmpty(crs) ? crs : defaultCoordinateSystemReference;
-
             return wmsParam;
         }
     }

@@ -49,8 +49,8 @@ namespace Netherlands3D.Twin.Services
             foreach (var chain in chains)
             {
                 chain.CouldNotFindAdapter.AddListener(CouldNotFindAdapterMessage);
-                chain.OnDownloadFailed.AddListener(DownloadFailedMessage);
-                chain.OnLocalCacheFailed.AddListener(LocalCacheFailedMessage);
+                DataTypeChain.OnDownloadFailed.AddListener(DownloadFailedMessage);
+                DataTypeChain.OnLocalCacheFailed.AddListener(LocalCacheFailedMessage);
             }
         }
 
@@ -66,8 +66,8 @@ namespace Netherlands3D.Twin.Services
             foreach (var chain in chains)
             {
                 chain.CouldNotFindAdapter.RemoveListener(CouldNotFindAdapterMessage);
-                chain.OnDownloadFailed.RemoveListener(DownloadFailedMessage);
-                chain.OnLocalCacheFailed.RemoveListener(LocalCacheFailedMessage);
+                DataTypeChain.OnDownloadFailed.RemoveListener(DownloadFailedMessage);
+                DataTypeChain.OnLocalCacheFailed.RemoveListener(LocalCacheFailedMessage);
             }
         }
 
