@@ -25,8 +25,8 @@ namespace Netherlands3D.DataTypeAdapters
         [Header("Events invoked on failures")] [Space(5)]
         public UnityEvent<string> CouldNotFindAdapter = new();
 
-        public UnityEvent<string> OnDownloadFailed = new();
-        public UnityEvent<string> OnLocalCacheFailed = new();
+        public static UnityEvent<string> OnDownloadFailed = new();
+        public static UnityEvent<string> OnLocalCacheFailed = new();
 
         private CancellationTokenSource cancellationTokenSource;
 
@@ -90,9 +90,9 @@ namespace Netherlands3D.DataTypeAdapters
             cancellationTokenSource = null;
         }
 
-        public async Task<LocalFile> Download(Uri sourceUri, StoredAuthorization auth, CancellationToken token)
+        public static async Task<LocalFile> Download(Uri sourceUri, StoredAuthorization auth, CancellationToken token)
         {
-            cancellationTokenSource = new CancellationTokenSource();
+            // cancellationTokenSource = new CancellationTokenSource();
             // Start by download the file, so we can do a detailed check of the content to determine the type
             var urlAndData = await DownloadDataToLocalCache(sourceUri, auth, token);
             token.ThrowIfCancellationRequested();
@@ -114,7 +114,7 @@ namespace Netherlands3D.DataTypeAdapters
         /// </summary>
         /// <param name="urlAndData">The local file object where the path will set</param>
         /// <returns></returns>
-        private Task<LocalFile> DownloadDataToLocalCache(Uri url, StoredAuthorization auth, CancellationToken token)
+        private static Task<LocalFile> DownloadDataToLocalCache(Uri url, StoredAuthorization auth, CancellationToken token)
         {
             var tcs = new TaskCompletionSource<LocalFile>();
 
@@ -151,10 +151,7 @@ namespace Netherlands3D.DataTypeAdapters
                 }
 
                 localFile.LocalFilePath = "";
-                if (debugLog)
-                {
-                    Debug.LogError("Download failed: " + error.Message);
-                }
+                Debug.LogError("Download failed: " + error.Message);
 
                 tcs.TrySetException(error);
                 OnDownloadFailed.Invoke(localFile.SourceUrl);

@@ -83,7 +83,12 @@ namespace Netherlands3D.Twin.Services
         public async Task<Layer[]> AddFromUrl(Uri uri, StoredAuthorization authorization)
         {
             var token = new CancellationTokenSource();
-            var localFile = await fromUrlImporter.Download(uri, authorization, token.Token);
+            var localFile = await DataTypeChain.Download(uri, authorization, token.Token);
+            return AddFromLocalFile(localFile, authorization);
+        }
+
+        public Layer[] AddFromLocalFile(LocalFile localFile, StoredAuthorization authorization)
+        {
             if (fromUrlImporter.Supports(localFile, out var adapter))
             {
                 var result = fromUrlImporter.Execute(adapter, localFile, authorization);
@@ -102,13 +107,13 @@ namespace Netherlands3D.Twin.Services
 
                 if (result == null)
                 {
-                    throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
+                    throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + localFile.SourceUrl);
                 }
             }
 
             return null;
-        }
-
+        }        
+        
         public Layer[] Add(LayerPresetResult result)
         {
             bool hasParent = result.parent != null;

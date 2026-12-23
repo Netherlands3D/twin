@@ -44,10 +44,8 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
                 fromUrlImporter.Execute(adapter, localFile, null);
             }
 
-        public async Task<ICatalogItem> AddFromUrl(Uri uri, StoredAuthorization auth)
+        public async Task<ICatalogItem> AddFromLocalFile(LocalFile localFile, StoredAuthorization auth)
         {
-            var token = new CancellationTokenSource();
-            var localFile = await DataTypeChain.Download(uri, auth, token.Token);
             if (fromUrlImporter.Supports(localFile, out var adapter))
             {
                 var task = fromUrlImporter.Execute(adapter, localFile, auth) as Task<ICatalogItem>;
