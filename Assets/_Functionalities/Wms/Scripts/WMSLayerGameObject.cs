@@ -46,11 +46,8 @@ namespace Netherlands3D.Functionalities.Wms
 
         protected override void OnVisualizationReady()
         {
-            base.OnVisualizationReady();
-            var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            
             if (credentialHandler.Authorization != null)
-                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
+                HandleCredentials(credentialHandler.Uri, credentialHandler.Authorization);
             
             SetRenderOrder(LayerData.RootId);
             SetLegendActive(ShowLegendOnSelect && LayerData.IsSelected);
@@ -113,11 +110,9 @@ namespace Netherlands3D.Functionalities.Wms
             wmsProjectionLayer.ClearConfig();
         }
 
-        public virtual void LoadProperties(List<LayerPropertyData> properties)
+        public void LoadProperties(List<LayerPropertyData> properties)
         {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
-            if (urlPropertyData == null) return;
-            
             UpdateURL(urlPropertyData.Url);
         }
 

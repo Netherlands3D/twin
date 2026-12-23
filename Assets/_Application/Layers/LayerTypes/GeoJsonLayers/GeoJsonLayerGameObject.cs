@@ -17,7 +17,7 @@ using UnityEngine.Events;
 namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
 {
     [RequireComponent(typeof(ICredentialHandler))]
-    public class GeoJsonLayerGameObject : LayerGameObject
+    public class GeoJsonLayerGameObject : LayerGameObject, IVisualizationWithPropertyData
     {
         public override BoundingBox Bounds
         {
@@ -58,11 +58,14 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
 
         protected override void OnVisualizationReady()
         {
+            if (credentialHandler.Authorization != null)
+                HandleCredentials(credentialHandler.Uri, credentialHandler.Authorization);
+        }
+
+        public void LoadProperties(List<LayerPropertyData> properties)
+        {
             var urlPropertyData = LayerData.GetProperty<LayerURLPropertyData>();
             UpdateURL(urlPropertyData.Url);
-            
-            if (credentialHandler.Authorization != null)
-                HandleCredentials(urlPropertyData.Url, credentialHandler.Authorization);
         }
 
         protected virtual void UpdateURL(Uri storedUri)
@@ -328,5 +331,7 @@ namespace Netherlands3D.Twin.Layers.LayerTypes.GeoJsonLayers
                 }
             }
         }
+
+      
     }
 }

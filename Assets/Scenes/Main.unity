@@ -342,18 +342,18 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b90594a975d054701bfdf28a1dff4ecc, type: 3}
---- !u!114 &372642095 stripped
+--- !u!114 &449078071 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1444499676158243795, guid: 57e1548322e7bff4ca39eda5c7285fab,
+  m_CorrespondingSourceObject: {fileID: 5293280108772047473, guid: 80765dcb688c655e5b56f3030751d6f8,
     type: 3}
-  m_PrefabInstance: {fileID: 5667869193476798216}
+  m_PrefabInstance: {fileID: 3451608024849006241}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3b258de7d0c67bb438bcc70b871ecf0c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier: eu.netherlands3d.twin::Netherlands3D.DataTypeAdapters.DataTypeChain
 --- !u!1001 &452902734
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2555,7 +2555,7 @@ PrefabInstance:
         type: 3}
       propertyPath: fromUrlImporter
       value: 
-      objectReference: {fileID: 372642095}
+      objectReference: {fileID: 449078071}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
