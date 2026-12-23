@@ -1,10 +1,13 @@
 using System;
+using Codice.Utils;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.Services;
 using Netherlands3D.Twin;
+using Netherlands3D.Twin.Functionalities.Catalogs;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Twin.Services;
 using Netherlands3D.UI_Toolkit;
 using Netherlands3D.UI_Toolkit.Scripts.Panels;
 using Netherlands3D.UI.Components;
@@ -177,22 +180,34 @@ namespace Netherlands3D.UI.Panels
 
         private async void AddFromUrl(Uri uri, StoredAuthorization auth)
         {
-            
             try
             {
-                //catalogservice.tryimportcatalog
-                //if result != null
-                //succeeded
-                
-                var layers = await App.Layers.AddFromUrl(uri, auth);
+                bool success = false;
+                var catalogService = ServiceLocator.GetService<CatalogService>();
+                var supportedCatalog = await catalogService.AddFromUrl(uri, auth); //todo: the download to local file now happens twice
+                if (supportedCatalog != null)
+                {
+                    success = true;
+                }
+                else
+                {
+                    var layers = await App.Layers.AddFromUrl(uri, auth); //todo: add a supports check here too
+                    if (layers.Length == 0)
+                        Debug.LogWarning("The import of the dataset succeeded, but the dataset is empty and contains no layers");
+                    
+                    success = layers != null;
+                }
 
-                if (layers.Length == 0)
-                    Debug.LogWarning("The import of the dataset succeeded, but the dataset is empty and contains no layers");
-
-                importUriField.value = string.Empty;
-                importSucceeded.Invoke();
-                
-                ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                if (success)
+                {
+                    importUriField.value = string.Empty;
+                    importSucceeded.Invoke();
+                    ServiceLocator.GetService<ToolService>().GetTool(ToolType.AssetImport).Close();
+                }
+                else
+                {
+                    ServiceLocator.GetService<SnackbarService>().DisplayError("Deze url kon niet worden geïmporteerd");
+                }
             }
             catch (Exception e)
             {

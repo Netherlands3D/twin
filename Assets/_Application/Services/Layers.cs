@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
@@ -81,22 +82,30 @@ namespace Netherlands3D.Twin.Services
 
         public async Task<Layer[]> AddFromUrl(Uri uri, StoredAuthorization authorization)
         {
-            var result = await fromUrlImporter.DetermineAdapterAndReturnResult(uri, authorization);
-            if (result is LayerPresetArgs preset)
+            var token = new CancellationTokenSource();
+            var localFile = await fromUrlImporter.Download(uri, authorization, token.Token);
+            if (fromUrlImporter.Supports(localFile, out var adapter))
             {
-                var layer = Add(preset);
-                return new[] { layer };
+                var result = fromUrlImporter.Execute(adapter, localFile, authorization);
+
+                if (result is LayerPresetArgs preset)
+                {
+                    var layer = Add(preset);
+                    return new[] { layer };
+                }
+
+                if (result is LayerPresetResult r)
+                {
+                    var layers = Add(r);
+                    return layers; //NB. An empty array is considered a success
+                }
+
+                if (result == null)
+                {
+                    throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
+                }
             }
 
-            if (result is LayerPresetResult r)
-            {
-                var layers = Add(r);
-                return layers; //NB. An empty array is considered a success
-            }
-            if(result == null)
-            {
-                throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
-            }
             return null;
         }
 

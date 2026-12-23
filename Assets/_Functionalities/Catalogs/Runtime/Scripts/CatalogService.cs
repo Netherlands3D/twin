@@ -1,7 +1,11 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Netherlands3D.Catalogs;
 using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin.Projects;
+using Netherlands3D.Web;
 using UnityEngine;
 
 namespace Netherlands3D.Twin.Functionalities.Catalogs
@@ -28,12 +32,28 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         
         public void AddStoredCatalog(StoredCatalog catalog)
         {
-            fromUrlImporter.RunAdapterChainForCatalog(catalog);
-        }
+                var uriBuilder = new UriBuilder(catalog.Uri);
+                uriBuilder.SetQueryParameter("sessionId", catalog.Id.ToString());
+                string url = uriBuilder.Uri.ToString();
+                var localFile = new LocalFile
+                {
+                    SourceUrl = url,
+                    LocalFilePath = ""
+                };
+                var supports = fromUrlImporter.Supports(localFile, out var adapter);
+                fromUrlImporter.Execute(adapter, localFile, null);
+            }
 
-        public void AddFromUrl(Uri uri, StoredAuthorization auth)
+        public async Task<ICatalogItem> AddFromUrl(Uri uri, StoredAuthorization auth)
         {
-            fromUrlImporter.
+            var token = new CancellationTokenSource();
+            var localFile = await DataTypeChain.Download(uri, auth, token.Token);
+            if (fromUrlImporter.Supports(localFile, out var adapter))
+            {
+                var task = fromUrlImporter.Execute(adapter, localFile, auth) as Task<ICatalogItem>;
+                return await task;
+            }
+            return null;
         }
     }
 }
