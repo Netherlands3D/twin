@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using Codice.Utils;
 using Netherlands3D.Catalogs.Catalogs;
 using Netherlands3D.Credentials;
 using Netherlands3D.Credentials.StoredAuthorization;
