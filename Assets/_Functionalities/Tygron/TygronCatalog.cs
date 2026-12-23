@@ -11,6 +11,7 @@ using Netherlands3D.Functionalities.Wms;
 using Netherlands3D.SerializableGisExpressions;
 using Netherlands3D.Web.Extensions;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Networking;
 
 namespace Netherlands3D.Tygron
@@ -28,6 +29,9 @@ namespace Netherlands3D.Tygron
         private readonly Uri uri;
         private StoredAuthorization authorization;
         private ICredentialHandler credentialHandler;
+
+        public UnityEvent OnTygronServiceFailed = new();
+        
 
         private TygronCatalog(Uri uri, StoredAuthorization auth)
         {
@@ -214,14 +218,7 @@ namespace Netherlands3D.Tygron
                         string.IsNullOrWhiteSpace(featureType.Title) ? featureType.Name : featureType.Title,
                         $"WFS feature type: {featureType.Name}",
                         new UriBuilder(endpoint) { Query = query }.Uri,
-                        service.Protocol,
-                        new Dictionary<string, object>
-                        {
-                            { "layerName", featureType.Name },
-                            { "version", version },
-                            { "layerParameter", layerParameter },
-                            { "requestType", "GetFeature" }
-                        }
+                        service.Protocol
                     ));
                 }
             }
@@ -246,15 +243,8 @@ namespace Netherlands3D.Tygron
                         string.IsNullOrWhiteSpace(map.title) ? map.name : map.title,
                         $"WMS layer: {map.name}",
                         new UriBuilder(endpoint) { Query = query }.Uri,
-                        service.Protocol,
-                        new Dictionary<string, object>
-                        {
-                            { "layerName", map.name },
-                            { "version", map.version },
-                            { "layerParameter", "LAYERS" },
-                            { "requestType", "GetMap" },
-                            { "crs", crsValue }
-                        }
+                        service.Protocol
+                        
                     ));
                 }
             }

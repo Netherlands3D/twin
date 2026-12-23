@@ -19,7 +19,7 @@ namespace Netherlands3D.Tygron
         {
             string sessionId = null;
             yield return GetTygronSessionId(token, id => sessionId = id);
-            onComplete?.Invoke(string.IsNullOrEmpty(sessionId) == false ? new SessionToken(domain, token, sessionId) : null);
+            onComplete?.Invoke(string.IsNullOrEmpty(sessionId) == false ? new SessionToken(domain, token, sessionId) : new FailedOrUnsupported(domain));
         }
 
         //keep the domain fixed to the api with session
