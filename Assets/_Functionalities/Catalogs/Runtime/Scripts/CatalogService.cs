@@ -1,3 +1,5 @@
+using System;
+using Netherlands3D.Credentials.StoredAuthorization;
 using Netherlands3D.DataTypeAdapters;
 using Netherlands3D.Twin.Projects;
 using UnityEngine;
@@ -27,6 +29,11 @@ namespace Netherlands3D.Twin.Functionalities.Catalogs
         public void AddStoredCatalog(StoredCatalog catalog)
         {
             fromUrlImporter.RunAdapterChainForCatalog(catalog);
+        }
+
+        public void AddFromUrl(Uri uri, StoredAuthorization auth)
+        {
+            fromUrlImporter.
         }
     }
 }

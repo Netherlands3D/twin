@@ -97,7 +97,7 @@ namespace Netherlands3D.Twin.Services
             {
                 throw new AdapterNotFoundException("Could not determine Layer adapter(s) for the url:  " + uri);
             }
-            return new Layer[]{};
+            return null;
         }
 
         public Layer[] Add(LayerPresetResult result)

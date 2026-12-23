@@ -162,6 +162,9 @@ namespace Netherlands3D.DataTypeAdapters
             // Check data type per adapter using order set in inspector
             foreach (var adapter in dataTypeAdapterInterfaces)
             {
+                //todo we want this check here, but this will not work for the catalog importing because it has no localfilepath assigned, make this generic in the future
+                //if(string.IsNullOrEmpty(urlAndData.LocalFilePath)) return false;
+                
                 if (!adapter.Supports(urlAndData)) continue;
 
                 if (debugLog) Debug.Log("<color=green>Adapter found: " + adapter.GetType().Name + "</color>");

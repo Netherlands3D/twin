@@ -132,7 +132,7 @@ namespace Netherlands3D.UI.Panels
                 credentialPanel.SetAcceptedState();
                 credentialPanel.Show(false);
                
-                AddLayerFromUrl(uri, auth);
+                AddFromUrl(uri, auth);
             }
             else
             {
@@ -175,10 +175,15 @@ namespace Netherlands3D.UI.Panels
             }
         }
 
-        private async void AddLayerFromUrl(Uri uri, StoredAuthorization auth)
+        private async void AddFromUrl(Uri uri, StoredAuthorization auth)
         {
+            
             try
             {
+                //catalogservice.tryimportcatalog
+                //if result != null
+                //succeeded
+                
                 var layers = await App.Layers.AddFromUrl(uri, auth);
 
                 if (layers.Length == 0)
